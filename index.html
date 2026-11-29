@@ -110,7 +110,41 @@ footer { border-top: 1px solid var(--border); color: var(--muted); padding: 22px
     <button class="tab" data-league="NCAAF">NCAA Football</button>
     <button class="tab" data-league="NCAAH">NCAA Men's Hockey</button>
   </div>
-
+<div style="margin: 20px 0;">
+  <label for="season" style="display:block;margin-bottom:8px;font-weight:bold;">
+    Select Season
+  </label>
+  <select id="season" style="width:100%;max-width:300px;">
+    <option value="2027">2027–28</option>
+    <option value="2026" selected>2026–27</option>
+    <option value="2025">2025–26</option>
+    <option value="2024">2024–25</option>
+    <option value="2023">2023–24</option>
+    <option value="2022">2022–23</option>
+    <option value="2021">2021–22</option>
+    <option value="2020">2020–21</option>
+    <option value="2019">2019–20</option>
+    <option value="2018">2018–19</option>
+    <option value="2017">2017–18</option>
+    <option value="2016">2016–17</option>
+    <option value="2015">2015–16</option>
+    <option value="2014">2014–15</option>
+    <option value="2013">2013–14</option>
+    <option value="2012">2012–13</option>
+    <option value="2011">2011–12</option>
+    <option value="2010">2010–11</option>
+    <option value="2009">2009–10</option>
+    <option value="2008">2008–09</option>
+    <option value="2007">2007–08</option>
+    <option value="2006">2006–07</option>
+    <option value="2005">2005–06</option>
+    <option value="2004">2004–05</option>
+    <option value="2003">2003–04</option>
+    <option value="2002">2002–03</option>
+    <option value="2001">2001–02</option>
+    <option value="2000">2000–01</option>
+  </select>
+</div>
   <div class="controls">
     <input id="search" placeholder="Search teams..." />
     <select id="filter"><option value="">All divisions / conferences</option></select>
@@ -163,7 +197,17 @@ const hockey = [
 
 let current = "NFL";
 let data = {NFL:nfl,NHL:nhl,NCAAH:hockey,NCAAF:[]};
+const seasonSelector = document.getElementById("season");
 
+seasonSelector.addEventListener("change", function() {
+  const selectedSeason = this.value;
+  const seasonLabel = this.options[this.selectedIndex].text;
+
+  document.querySelector("h1").textContent =
+    "Explore Teams — " + seasonLabel;
+
+  console.log("Selected season:", selectedSeason);
+});
 const tabs = document.getElementById("tabs");
 const teamsEl = document.getElementById("teams");
 const filterEl = document.getElementById("filter");
