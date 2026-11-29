@@ -174,6 +174,11 @@ footer { border-top: 1px solid var(--border); color: var(--muted); padding: 22px
   </div>
 
   <div id="score-games" class="team-grid"></div>
+  <div id="game-details" style="display:none; margin-top:25px; padding:20px; background:#172235; border-radius:12px;">
+  <button id="close-game-details" class="tab">← Back to Games</button>
+  <h2 id="game-details-title">Game Details</h2>
+  <div id="game-details-content"></div>
+</div>
 </section>
   <div class="notice">
     <strong>About Sports Edge</strong><br>
@@ -435,6 +440,26 @@ function addTeamProfileInfo(teamName) {
         : game.status + (game.clock ? " • " + game.clock : "");
 
       card.append(league, matchup, status);
+      card.addEventListener("click", function () {
+  const details = document.getElementById("game-details");
+  const title = document.getElementById("game-details-title");
+  const content = document.getElementById("game-details-content");
+
+  title.textContent = game.away + " vs " + game.home;
+
+  content.innerHTML = `
+    <h3>Game Information</h3>
+    <p><strong>League:</strong> ${game.league}</p>
+    <p><strong>Status:</strong> ${game.status}</p>
+    <p><strong>Score:</strong> ${game.away} ${game.awayScore} - ${game.homeScore} ${game.home}</p>
+    <p><strong>Period / Quarter:</strong> ${game.period || "Not available"}</p>
+    <p><strong>Game Clock:</strong> ${game.clock || "Not available"}</p>
+    <p>More detailed team and player statistics will be added next.</p>
+  `;
+
+  details.style.display = "block";
+  details.scrollIntoView({ behavior: "smooth" });
+});
       scoreContainer.appendChild(card);
     });
   }
@@ -486,7 +511,12 @@ function addTeamProfileInfo(teamName) {
       renderScores();
     });
   });
-
+document.getElementById("close-game-details").addEventListener("click", function () {
+  document.getElementById("game-details").style.display = "none";
+  document.getElementById("live-scoreboard").scrollIntoView({
+    behavior: "smooth"
+  });
+});
   refreshScores();
   setInterval(refreshScores, 30000);
 })();
