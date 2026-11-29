@@ -209,6 +209,7 @@ function showProfile(team) {
   note.textContent = "Team profile selected. Player statistics, schedules and matchup analytics will be added when verified data sources are connected.";
   profileEl.append(h,p,note);
   profileEl.scrollIntoView({behavior:"smooth",block:"nearest"});
+  addTeamProfileInfo(team[0]);
 }
 
 function loadCollegeFootball() {
@@ -254,6 +255,38 @@ filterEl.addEventListener("change",render);
 sortEl.addEventListener("change",render);
 refreshFilters();
 loadCollegeFootball();
+  // SPORTS EDGE TEAM PROFILE ENHANCEMENTS
+const teamProfiles = {
+  "NFL": {
+    description: "National Football League",
+    details: "Professional American football team profile."
+  },
+  "NHL": {
+    description: "National Hockey League",
+    details: "Professional ice hockey team profile."
+  }
+};
+
+function addTeamProfileInfo(teamName) {
+  const profile = document.getElementById("profile");
+  if (!profile) return;
+
+  const heading = document.createElement("h3");
+  heading.textContent = "Team Information";
+
+  const description = document.createElement("p");
+  description.textContent =
+    (teamProfiles[current] || {}).description || current;
+
+  const details = document.createElement("p");
+  details.textContent =
+    "Selected team: " + teamName +
+    ". Verified roster, schedule, standings and statistics will be connected in future updates.";
+
+  profile.appendChild(heading);
+  profile.appendChild(description);
+  profile.appendChild(details);
+}
 </script>
 </body>
 </html>
