@@ -157,7 +157,24 @@ footer { border-top: 1px solid var(--border); color: var(--muted); padding: 22px
   <div id="count" class="section-title"></div>
   <div id="teams" class="team-grid"></div>
   <div id="profile" class="profile"></div>
+<section id="live-scoreboard" style="margin:30px 0;">
+  <h2>Live Scores & Games</h2>
+  <p style="color:#9aa9bd;">Scores refresh automatically every 30 seconds.</p>
 
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin:15px 0;">
+    <button class="tab active" data-score-league="all">All Leagues</button>
+    <button class="tab" data-score-league="NFL">NFL</button>
+    <button class="tab" data-score-league="NHL">NHL</button>
+    <button class="tab" data-score-league="NCAAF">NCAA Football</button>
+    <button class="tab" data-score-league="NCAAH">NCAA Hockey</button>
+  </div>
+
+  <div id="score-status" style="color:#9aa9bd;margin-bottom:12px;">
+    Loading games...
+  </div>
+
+  <div id="score-games" class="team-grid"></div>
+</section>
   <div class="notice">
     <strong>About Sports Edge</strong><br>
     This is the team-directory foundation of Sports Edge. Live statistics, schedules, player profiles, matchup analytics, predictions and odds comparisons are not connected yet. No statistics, betting odds or predictions are being invented or displayed as real data.
@@ -331,6 +348,149 @@ function addTeamProfileInfo(teamName) {
   profile.appendChild(description);
   profile.appendChild(details);
 }
+  
+// SPORTS EDGE LIVE SCOREBOARD
+(function () {
+  const scoreContainer = document.getElementById("score-games");
+  const scoreStatus = document.getElementById("score-status");
+
+  if (!scoreContainer || !scoreStatus) return;
+
+  const feeds = [
+    { id: "NFL", name: "NFL", url: "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard" },
+    { id: "NHL", name: "NHL", url: "https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/scoreboard" },
+    { id: "NCAAF", name: "NCAA Football", url: "https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard" },
+    { id: "NCAAH", name: "NCAA Men's Hockey", url: "https://site.api.espn.com/apis/site/v2/sports/hockey/mens-college-hockey/scoreboard" }
+  ];
+
+  let selectedLeague = "all";
+  let games = [];
+  let lastUpdated = null;
+
+  function getGameInfo(event, league) {
+    const competition = event.competitions?.[0];
+    if (!competition) return null;
+
+    const competitors = competition.competitors || [];
+    const home = competitors.find(t => t.homeAway === "home");
+    const away = competitors.find(t => t.homeAway === "away");
+    if (!home || !away) return null;
+
+    const status = event.status?.type;
+    return {
+      league,
+      date: event.date,
+      home: home.team?.displayName || "Home",
+      away: away.team?.displayName || "Away",
+      homeScore: home.score ?? "-",
+      awayScore: away.score ?? "-",
+      status: status?.description || "Scheduled",
+      clock: event.status?.displayClock || "",
+      period: event.status?.period || "",
+      completed: status?.completed || false
+    };
+  }
+
+  async function loadLeague(feed) {
+    const response = await fetch(feed.url);
+    if (!response.ok) throw new Error("Feed unavailable");
+    const data = await response.json();
+    return (data.events || [])
+      .map(event => getGameInfo(event, feed.name))
+      .filter(Boolean);
+  }
+
+  function renderScores() {
+    scoreContainer.innerHTML = "";
+
+    const visibleGames = games.filter(game =>
+      selectedLeague === "all" || game.league === selectedLeague
+    );
+
+    if (!visibleGames.length) {
+      scoreContainer.textContent =
+        "No games are currently listed for this selection.";
+      return;
+    }
+
+    visibleGames.forEach(game => {
+      const card = document.createElement("div");
+      card.className = "team";
+      card.style.cursor = "default";
+
+      const league = document.createElement("div");
+      league.className = "team-meta";
+      league.textContent = game.league;
+
+      const matchup = document.createElement("div");
+      matchup.className = "team-name";
+      matchup.textContent =
+        game.away + "  " + game.awayScore +
+        "  -  " + game.homeScore + "  " + game.home;
+
+      const status = document.createElement("div");
+      status.className = "team-meta";
+      status.textContent = game.completed
+        ? "Final"
+        : game.status + (game.clock ? " • " + game.clock : "");
+
+      card.append(league, matchup, status);
+      scoreContainer.appendChild(card);
+    });
+  }
+
+  async function refreshScores() {
+    scoreStatus.textContent = "Updating scores...";
+
+    const results = await Promise.allSettled(
+      feeds.map(feed => loadLeague(feed))
+    );
+
+    games = [];
+    let successful = 0;
+
+    results.forEach((result, index) => {
+      if (result.status === "fulfilled") {
+        successful++;
+        games.push(...result.value);
+      } else {
+        console.warn("Sports Edge feed unavailable:", feeds[index].name);
+      }
+    });
+
+    lastUpdated = new Date();
+
+    if (successful === feeds.length) {
+      scoreStatus.textContent =
+        "All four feeds checked • Updated " + lastUpdated.toLocaleTimeString();
+    } else if (successful > 0) {
+      scoreStatus.textContent =
+        successful + " of 4 league feeds available • Updated " +
+        lastUpdated.toLocaleTimeString();
+    } else {
+      scoreStatus.textContent =
+        "Live feeds are temporarily unavailable. Please try again later.";
+    }
+
+    renderScores();
+  }
+
+  document.querySelectorAll("[data-score-league]").forEach(button => {
+    button.addEventListener("click", () => {
+      selectedLeague = button.dataset.scoreLeague;
+
+      document.querySelectorAll("[data-score-league]").forEach(item => {
+        item.classList.toggle("active", item === button);
+      });
+
+      renderScores();
+    });
+  });
+
+  refreshScores();
+  setInterval(refreshScores, 30000);
+})();
+
 </script>
 </body>
 </html>
