@@ -34,3 +34,4 @@ Open `index.html` in a browser. No package installation or build step is require
 
 ## Zero-cost expectations
 GitHub Pages can host a static prototype at no charge under its applicable terms. Live feeds, domains, backend compute, database capacity, commercial data rights and payment processing may introduce costs. Check current provider terms before relying on a free tier or commercial reuse.
+Sports Edge Game Centre V2 update.
