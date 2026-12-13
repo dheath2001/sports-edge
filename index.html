@@ -435,6 +435,7 @@ document.querySelectorAll("[data-page]").forEach(button => {
     document.getElementById("home-page").classList.toggle("hidden",page !== "home");
     document.getElementById("league-page").classList.toggle("hidden",page === "home");
     document.getElementById("game-details").style.display = "none";
+document.body.style.overflow = "";
 
     if (page !== "home") {
       currentLeague = page;
@@ -875,6 +876,8 @@ async function openGameDetails(game) {
   content.replaceChildren();
 
   section.style.display = "block";
+section.style.visibility = "visible";
+section.style.opacity = "1";
 document.body.style.overflow = "hidden";
 
   const grid = createElement("div","detail-grid");
@@ -970,7 +973,10 @@ document.body.style.overflow = "hidden";
 }
 
 document.getElementById("back-to-games").addEventListener("click",() => {
-  document.getElementById("game-details").style.display = "none";
+  const details = document.getElementById("game-details");
+  details.style.display = "none";
+  details.style.visibility = "hidden";
+  details.style.opacity = "0";
   document.body.style.overflow = "";
 });
 
