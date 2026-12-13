@@ -867,38 +867,293 @@ function checkFavoriteScoreChanges() {
 // GAME DETAILS
 // =====================================
 
-async function openGameDetails(game) {
-  const section = document.getElementById("game-details");
-  const title = document.getElementById("game-details-title");
-  const content = document.getElementById("game-details-content");
 
-  title.textContent = game.away + " vs " + game.home;
-  content.replaceChildren();
+let currentDetailGame = null;
+let detailRefreshInProgress = false;
+
+async function openGameDetails(game) {
+  currentDetailGame = game;
+
+  const section = document.getElementById("game-details");
 
   section.style.display = "block";
-section.style.visibility = "visible";
-section.style.opacity = "1";
-document.body.style.overflow = "hidden";
+  section.style.visibility = "visible";
+  section.style.opacity = "1";
+  document.body.style.overflow = "hidden";
 
-  const grid = createElement("div","detail-grid");
+  await refreshOpenGameDetails();
+}
 
-  const details = [
-    ["League",game.league],
-    ["Status",game.completed ? "Final" : game.status],
-    ["Score",game.away + " " + game.awayScore + " - " + game.homeScore + " " + game.home],
-    ["Period / Quarter",game.period || "Not available"],
-    ["Game Clock",game.clock || "Not available"],
-    ["Venue",game.venue || "Not available"]
-  ];
+async function refreshOpenGameDetails() {
+  if (!currentDetailGame || detailRefreshInProgress) return;
 
-  details.forEach(item => {
-    const box = createElement("div","detail-item");
-    box.append(
-      createElement("strong","",item[0]),
-      createElement("div","",item[1])
+  const section = document.getElementById("game-details");
+  if (section.style.display === "none") return;
+
+  detailRefreshInProgress = true;
+
+  try {
+    const game = games.find(item => item.id === currentDetailGame.id)
+      || currentDetailGame;
+
+    currentDetailGame = game;
+
+    const title = document.getElementById("game-details-title");
+    const content = document.getElementById("game-details-content");
+
+    title.textContent = game.away + " vs " + game.home;
+    content.replaceChildren();
+
+    const grid = createElement("div", "detail-grid");
+
+    const details = [
+      ["League", game.league],
+      ["Status", game.completed ? "Final" : game.status],
+      ["Score", game.away + " " + game.awayScore + " - " +
+        game.homeScore + " " + game.home],
+      ["Period / Quarter", game.period || "Not available"],
+      ["Game Clock", game.clock || "Not available"],
+      ["Venue", game.venue || "Not available"]
+    ];
+
+    details.forEach(item => {
+      const box = createElement("div", "detail-item");
+      box.append(
+        createElement("strong", "", item[0]),
+        createElement("div", "", item[1])
+      );
+      grid.appendChild(box);
+    });
+
+    content.appendChild(grid);
+
+    content.appendChild(
+      createElement("p", "muted", "Updating live game information...")
     );
-    grid.appendChild(box);
-  });
+
+    const sportPath =
+      game.league === "NFL" ? "football/nfl" :
+      game.league === "NHL" ? "hockey/nhl" :
+      game.league === "NCAA Football" ? "football/college-football" :
+      "hockey/mens-college-hockey";
+
+    const response = await fetch(
+      "https://site.api.espn.com/apis/site/v2/sports/" +
+      sportPath + "/summary?event=" + encodeURIComponent(game.id)
+    );
+
+    if (!response.ok) {
+      throw new Error("Game statistics unavailable");
+    }
+
+    const summary = await response.json();
+
+    content.replaceChildren(grid);
+
+    // SCORING PLAYS
+    const scoring = summary.scoringPlays || [];
+
+    content.appendChild(createElement("h3", "", "Scoring Plays"));
+
+    if (!scoring.length) {
+      content.appendChild(createElement(
+        "p", "muted",
+        "No scoring plays are currently available."
+      ));
+    } else {
+      scoring.forEach(play => {
+        const item = createElement("div", "detail-item");
+        item.style.marginTop = "8px";
+
+        item.textContent =
+          (play.period?.displayValue || "") + " " +
+          (play.clock?.displayValue || "") + " — " +
+          (play.text || play.shortDescription || "Scoring play");
+
+        content.appendChild(item);
+      });
+    }
+
+    // HOCKEY PENALTIES
+    if (game.league === "NHL" ||
+        game.league === "NCAA Men's Hockey") {
+
+      const plays = summary.plays || [];
+
+      const penalties = plays.filter(play => {
+        const type = play.type?.text || "";
+        const description = play.text || play.shortDescription || "";
+
+        return /penalty/i.test(type) ||
+               /penalty/i.test(description);
+      });
+
+      content.appendChild(createElement("h3", "", "Penalties"));
+
+      if (!penalties.length) {
+        content.appendChild(createElement(
+          "p", "muted",
+          "No penalty events are currently available from ESPN."
+        ));
+      } else {
+        penalties.forEach(play => {
+          const item = createElement("div", "detail-item");
+          item.style.marginTop = "8px";
+
+          item.textContent =
+            (play.period?.displayValue || "") + " " +
+            (play.clock?.displayValue || "") + " — " +
+            (play.text || play.shortDescription || "Penalty");
+
+          content.appendChild(item);
+        });
+      }
+    }
+
+    // TEAM STATISTICS
+    const boxscore = summary.boxscore;
+
+    content.appendChild(createElement("h3", "", "Team Statistics"));
+
+    if (boxscore?.teams?.length) {
+      boxscore.teams.forEach(team => {
+        const teamName = team.team?.displayName || "Team";
+
+        content.appendChild(createElement("h4", "", teamName));
+
+        (team.statistics || []).forEach(stat => {
+          const row = createElement("div", "detail-item");
+          row.style.marginTop = "6px";
+
+          row.textContent =
+            (stat.label || stat.name || "Statistic") + ": " +
+            (stat.displayValue || stat.value || "Not available");
+
+          content.appendChild(row);
+        });
+      });
+    } else {
+      content.appendChild(createElement(
+        "p", "muted",
+        "Team statistics are not available for this game."
+      ));
+    }
+
+    // INDIVIDUAL PLAYER STATISTICS
+    content.appendChild(createElement("h3", "", "Player Statistics"));
+
+    const playerTeams = boxscore?.players || [];
+    let playerStatsFound = false;
+
+    playerTeams.forEach(team => {
+      const teamName = team.team?.displayName || "Team";
+
+      content.appendChild(createElement("h4", "", teamName));
+
+      (team.statistics || []).forEach(group => {
+        const athletes = group.athletes || [];
+        if (!athletes.length) return;
+
+        playerStatsFound = true;
+
+        const heading = createElement(
+          "h5", "", group.name || group.text || "Player Stats"
+        );
+
+        content.appendChild(heading);
+
+        const wrapper = createElement("div", "");
+        wrapper.style.overflowX = "auto";
+
+        const table = document.createElement("table");
+        table.style.width = "100%";
+        table.style.borderCollapse = "collapse";
+        table.style.fontSize = "12px";
+        table.style.marginBottom = "15px";
+
+        const header = document.createElement("tr");
+
+        ["Player", ...(group.names || [])].forEach(name => {
+          const cell = document.createElement("th");
+          cell.textContent = name;
+          cell.style.padding = "9px";
+          cell.style.textAlign = "left";
+          cell.style.borderBottom = "1px solid var(--border)";
+          header.appendChild(cell);
+        });
+
+        table.appendChild(header);
+
+        athletes.forEach(player => {
+          const row = document.createElement("tr");
+
+          const nameCell = document.createElement("td");
+          nameCell.textContent =
+            player.athlete?.displayName || "Player";
+          nameCell.style.padding = "9px";
+          row.appendChild(nameCell);
+
+          (player.stats || []).forEach(value => {
+            const cell = document.createElement("td");
+            cell.textContent = value;
+            cell.style.padding = "9px";
+            row.appendChild(cell);
+          });
+
+          table.appendChild(row);
+        });
+
+        wrapper.appendChild(table);
+        content.appendChild(wrapper);
+      });
+    });
+
+    if (!playerStatsFound) {
+      content.appendChild(createElement(
+        "p", "muted",
+        "Individual player statistics are not available from ESPN for this game yet."
+      ));
+    }
+
+    content.appendChild(createElement(
+      "p", "muted",
+      "Last refreshed: " + new Date().toLocaleTimeString()
+    ));
+
+  } catch (error) {
+    console.error("Game details error:", error);
+
+    const content = document.getElementById("game-details-content");
+
+    content.appendChild(createElement(
+      "p", "muted",
+      "Some game details could not be retrieved. The available score information is still shown."
+    ));
+  } finally {
+    detailRefreshInProgress = false;
+  }
+}
+
+// Refresh open game details every 15 seconds
+setInterval(() => {
+  if (currentDetailGame &&
+      document.getElementById("game-details").style.display !== "none") {
+    refreshOpenGameDetails();
+  }
+}, 15000);
+
+// CLOSE GAME DETAILS
+document.getElementById("back-to-games").addEventListener("click", () => {
+  const details = document.getElementById("game-details");
+
+  details.style.display = "none";
+  details.style.visibility = "hidden";
+  details.style.opacity = "0";
+
+  document.body.style.overflow = "";
+  currentDetailGame = null;
+});
+
 
   content.appendChild(grid);
 
