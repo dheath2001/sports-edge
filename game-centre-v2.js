@@ -794,7 +794,548 @@
       ));
     }
   }
+  // ==========================================
+  // SPORTS EDGE V3 - HOCKEY STATISTICS UPDATE
+  // ==========================================
 
+  orders.hockey = [
+    "G", "A", "PTS", "SOG", "SM",
+    "+/-", "TOI", "ESTOI", "PPTOI",
+    "SHTOI", "SHFT", "HT", "BS",
+    "TK", "GV", "FW", "FL", "FO%",
+    "PN", "PIM", "S%", "SAT"
+  ];
+
+  const hockeyNames = {
+    "G": "Goals",
+    "A": "Assists",
+    "PTS": "Points",
+    "SOG": "Shots on Goal",
+    "SM": "Shots Missed",
+    "+/-": "Plus/Minus",
+    "TOI": "Time on Ice",
+    "ESTOI": "Even-Strength Time on Ice",
+    "PPTOI": "Power-Play Time on Ice",
+    "SHTOI": "Short-Handed Time on Ice",
+    "SHFT": "Shifts",
+    "HT": "Hits",
+    "BS": "Blocked Shots",
+    "TK": "Takeaways",
+    "GV": "Giveaways",
+    "FW": "Faceoffs Won",
+    "FL": "Faceoffs Lost",
+    "FO%": "Faceoff Win Percentage",
+    "PN": "Penalties",
+    "PIM": "Penalty Minutes",
+    "S%": "Shooting Percentage",
+    "SAT": "Shot Attempts"
+  };
+
+  const hockeyDefinitions = {
+    G: "Goals scored by the player during this game.",
+
+    A: "Assists credited to players who contributed to a goal.",
+
+    PTS: "Total points. Calculated by adding goals and assists. Example: 1 goal and 2 assists equals 3 points.",
+
+    SOG: "Shots on goal. Includes goals and shots stopped by the opposing goaltender. Shots that miss the net or are blocked do not count. Sports Edge uses the provider's S field when available.",
+
+    SM: "Shots missed. Shot attempts that miss the net, including shots that hit the post or crossbar without entering the net. Blocked attempts are recorded separately.",
+
+    "+/-": "Plus/minus. Measures the difference between qualifying goals scored for and against a player's team while that player is on the ice. Power-play goals generally do not count.",
+
+    TOI: "Total time spent on the ice during the game.",
+
+    ESTOI: "Time spent on the ice while both teams have equal on-ice strength.",
+
+    PPTOI: "Time spent on the ice while the player's team has a power play.",
+
+    SHTOI: "Time spent on the ice while the player's team is short-handed.",
+
+    SHFT: "Number of separate shifts played during the game.",
+
+    HT: "Hits. Officially credited physical checks against opposing players.",
+
+    BS: "Blocked shots. Opposing shot attempts prevented from reaching the net by the player.",
+
+    TK: "Takeaways. Instances where a player is credited with gaining possession from an opponent.",
+
+    GV: "Giveaways. Instances where a player is credited with losing possession to the opposing team.",
+
+    FW: "Number of faceoffs won by the player.",
+
+    FL: "Number of faceoffs lost by the player.",
+
+    "FO%": "Faceoff win percentage. Faceoffs won divided by total faceoffs taken, multiplied by 100.",
+
+    PN: "Number of penalties assessed to the player.",
+
+    PIM: "Total penalty minutes assessed to the player.",
+
+    "S%": "Shooting percentage. Goals divided by shots on goal, multiplied by 100.",
+
+    SAT: "Shot attempts, including shots on goal, missed shots and blocked attempts when supplied by the data provider."
+  };
+
+  function hockeyKey(value) {
+    const label = normalize(value);
+
+    const aliases = {
+      "S": "S",
+      "SHOTS": "S",
+      "SHOTS ON GOAL": "SOG",
+      "SHOTS MISSED": "SM",
+      "MISSED SHOTS": "SM",
+      "YEAR-TO-DATE GOALS": "YTDG",
+      "SEASON-TO-DATE GOALS": "YTDG",
+      "EVTOI": "ESTOI",
+      "HIT": "HT",
+      "BLK": "BS",
+      "SHIFTS": "SHFT"
+    };
+
+    if (aliases[label]) {
+      return aliases[label];
+    }
+
+    const match = Object.keys(hockeyNames).find(
+      key => normalize(hockeyNames[key]) === label
+    );
+
+    return match || label;
+  }
+
+  function cleanHockeyValue(value) {
+    const text = String(value ?? "").trim();
+
+    if (
+      !text ||
+      /^(undefined|null|n\/a|na|nan|--|-)$/i.test(text)
+    ) {
+      return "—";
+    }
+
+    return text;
+  }
+
+  function isAvailable(value) {
+    return cleanHockeyValue(value) !== "—";
+  }
+
+  function isHockeySkater(group, labels) {
+    const keys = labels.map(hockeyKey);
+
+    if (
+      /goalie|goaltend/i.test(group) ||
+      keys.includes("SV") ||
+      keys.includes("SV%")
+    ) {
+      return false;
+    }
+
+    return (
+      keys.includes("TOI") &&
+      keys.includes("G") &&
+      keys.includes("A")
+    ) || /forward|skater|defencemen|defensemen/i.test(group);
+  }
+
+  // Preserve existing football category detection.
+
+  const originalGetCategory = getCategory;
+
+  getCategory = function(group, labels) {
+    if (isHockeySkater(group, labels)) {
+      return "hockey";
+    }
+
+    return originalGetCategory(group, labels);
+  };
+
+  // Update saved hockey preferences.
+
+  if (preferences.hockey) {
+    const settings = preferences.hockey;
+
+    if (Array.isArray(settings.order)) {
+      settings.order = [...new Set(
+        settings.order
+          .map(hockeyKey)
+          .map(key => key === "S" ? "SOG" : key)
+          .filter(key => key !== "YTDG")
+      )];
+    }
+
+    if (settings.sort === "S") {
+      settings.sort = "SOG";
+    }
+
+    if (settings.sort === "YTDG") {
+      settings.sort = "PTS";
+    }
+
+    savePreferences();
+  }
+
+  // Correct hockey table data.
+
+  function correctHockeyTable(table) {
+    const header = table.tHead?.rows[0];
+
+    if (!header) return;
+
+    const labels = [...header.cells].map(
+      cell => hockeyKey(getLabel(cell))
+    );
+
+    const wrap = table.closest(".se-table-wrap");
+
+    const group =
+      wrap?.previousElementSibling?.textContent || "";
+
+    if (!isHockeySkater(group, labels)) return;
+
+    const shotsIndex = labels.indexOf("S");
+    const sogIndex = labels.indexOf("SOG");
+    const seasonIndex = labels.indexOf("YTDG");
+
+    const rows = [...(table.tBodies[0]?.rows || [])];
+
+    // Use S as the source of shots on goal.
+
+    if (shotsIndex >= 0 && sogIndex >= 0) {
+      rows.forEach(row => {
+        const source = row.cells[shotsIndex];
+        const target = row.cells[sogIndex];
+
+        if (!source || !target) return;
+
+        if (isAvailable(source.textContent)) {
+          target.textContent =
+            cleanHockeyValue(source.textContent);
+        }
+      });
+    }
+
+    // If SOG does not exist, rename S.
+
+    if (shotsIndex >= 0 && sogIndex < 0) {
+      const cell = header.cells[shotsIndex];
+
+      const button =
+        cell.querySelector(".se-stat-heading");
+
+      if (button) {
+        button.textContent = "SOG";
+        button.title = "Sort by shots on goal";
+      } else {
+        cell.textContent = "SOG";
+      }
+    }
+
+    // Remove duplicate S and season goals.
+
+    const removeIndexes = [];
+
+    if (shotsIndex >= 0 && sogIndex >= 0) {
+      removeIndexes.push(shotsIndex);
+    }
+
+    if (seasonIndex >= 0) {
+      removeIndexes.push(seasonIndex);
+    }
+
+    removeIndexes.sort((a, b) => b - a);
+
+    [...table.rows].forEach(row => {
+      removeIndexes.forEach(index => {
+        if (row.cells[index]) {
+          row.deleteCell(index);
+        }
+      });
+    });
+
+    // Normalize hockey column headings.
+
+    [...header.cells].slice(1).forEach(cell => {
+      const key = hockeyKey(getLabel(cell));
+
+      const button =
+        cell.querySelector(".se-stat-heading");
+
+      if (button && hockeyNames[key]) {
+        button.textContent = key;
+        button.title = "Sort by " + hockeyNames[key];
+      }
+    });
+
+    // Keep real zero values.
+    // Display missing values as a dash.
+
+    rows.forEach(row => {
+      [...row.cells].slice(1).forEach(cell => {
+        const value = cleanHockeyValue(cell.textContent);
+
+        if (cell.textContent !== value) {
+          cell.textContent = value;
+        }
+      });
+    });
+  }
+
+  // Replace hockey statistic definitions.
+
+  const originalAddDefinitions = addDefinitions;
+
+  addDefinitions = function(header, category) {
+    originalAddDefinitions(header, category);
+
+    if (category !== "hockey") return;
+
+    [...header.cells].forEach(cell => {
+      const key = hockeyKey(getLabel(cell));
+
+      const definition = hockeyDefinitions[key];
+
+      if (!definition) return;
+
+      cell.querySelectorAll(".se-definition-button")
+        .forEach(button => button.remove());
+
+      const help = make(
+        "button",
+        "se-definition-button",
+        "ⓘ"
+      );
+
+      help.type = "button";
+      help.title = definition;
+
+      help.onclick = () => {
+        const wrap = cell.closest(".se-table-wrap");
+
+        const section = cell.closest(".se-section");
+
+        section?.querySelectorAll(".se-v2-definition")
+          .forEach(node => node.remove());
+
+        const box = make(
+          "div",
+          "se-definition se-v2-definition",
+          hockeyNames[key] + " — " + definition
+        );
+
+        wrap?.before(box);
+      };
+
+      cell.appendChild(help);
+    });
+  };
+
+  // Apply corrections before existing table features.
+
+  const originalEnhanceTable = enhanceTable;
+
+  enhanceTable = function(table, index) {
+    if (!table.dataset.seV2) {
+      correctHockeyTable(table);
+    }
+
+    originalEnhanceTable(table, index);
+  };
+
+  // Improve individual player breakdowns.
+
+  const originalEnhanceBreakdown = enhanceBreakdown;
+
+  enhanceBreakdown = function() {
+    root.querySelectorAll(".se-player-grid")
+      .forEach(grid => {
+
+        if (grid.dataset.seV3) return;
+
+        const cards = [...grid.children];
+
+        const keyFor = card => hockeyKey(
+          card.querySelector("span")?.textContent
+        );
+
+        const group =
+          grid.previousElementSibling?.textContent || "";
+
+        if (!isHockeySkater(group, cards.map(keyFor))) {
+          return;
+        }
+
+        grid.dataset.seV3 = "true";
+
+        const findCard = key =>
+          [...grid.children].find(
+            card => keyFor(card) === key
+          );
+
+        const shots = findCard("S");
+        const sog = findCard("SOG");
+
+        if (shots && sog) {
+          const source = shots.querySelector("strong");
+          const target = sog.querySelector("strong");
+
+          if (
+            source &&
+            target &&
+            isAvailable(source.textContent)
+          ) {
+            target.textContent =
+              cleanHockeyValue(source.textContent);
+          }
+
+          shots.remove();
+
+        } else if (shots) {
+          const label = shots.querySelector("span");
+
+          if (label) {
+            label.textContent = "Shots on Goal";
+          }
+        }
+
+        // Remove season-to-date goals.
+
+        findCard("YTDG")?.remove();
+
+        // Calculate points.
+
+        const goals = findCard("G")
+          ?.querySelector("strong")?.textContent;
+
+        const assists = findCard("A")
+          ?.querySelector("strong")?.textContent;
+
+        const g = numberValue(goals);
+        const a = numberValue(assists);
+
+        const points =
+          Number.isFinite(g) && Number.isFinite(a)
+            ? g + a
+            : "—";
+
+        let pointsCard = findCard("PTS");
+
+        if (!pointsCard) {
+          pointsCard = make("div", "se-player-stat");
+
+          pointsCard.append(
+            make("strong", "", points),
+            make("span", "", "Points")
+          );
+
+          grid.appendChild(pointsCard);
+        }
+
+        // Replace abbreviations with full names.
+
+        [...grid.children].forEach(card => {
+          const key = keyFor(card);
+
+          const label = card.querySelector("span");
+          const value = card.querySelector("strong");
+
+          if (label && hockeyNames[key]) {
+            label.textContent = hockeyNames[key];
+          }
+
+          if (value) {
+            value.textContent =
+              cleanHockeyValue(value.textContent);
+          }
+
+          if (hockeyDefinitions[key]) {
+            card.title = hockeyDefinitions[key];
+          }
+        });
+
+        // Arrange individual statistics.
+
+        const sorted = [...grid.children].sort((a, b) => {
+          const ai = orders.hockey.indexOf(keyFor(a));
+          const bi = orders.hockey.indexOf(keyFor(b));
+
+          return (ai < 0 ? 999 : ai) -
+                 (bi < 0 ? 999 : bi);
+        });
+
+        sorted.forEach(card => grid.appendChild(card));
+
+        // Prevent the older ordering from overriding V3.
+
+        grid.dataset.seV2 = "true";
+
+        // Add a complete hockey statistics legend.
+
+        const legend = make("details", "se-v3-legend");
+
+        legend.style.marginTop = "15px";
+        legend.style.padding = "12px";
+        legend.style.border = "1px solid #334155";
+        legend.style.borderRadius = "8px";
+
+        const summary = make(
+          "summary",
+          "",
+          "Hockey Statistics Definitions"
+        );
+
+        summary.style.cursor = "pointer";
+        summary.style.color = "#43a5ff";
+        summary.style.fontWeight = "bold";
+
+        legend.appendChild(summary);
+
+        orders.hockey.forEach(key => {
+          if (!hockeyDefinitions[key]) return;
+
+          const item = make("div");
+
+          item.style.marginTop = "12px";
+          item.style.lineHeight = "1.5";
+
+          item.append(
+            make("strong", "", hockeyNames[key]),
+            make("p", "", hockeyDefinitions[key])
+          );
+
+          legend.appendChild(item);
+        });
+
+        grid.after(legend);
+      });
+
+    originalEnhanceBreakdown();
+  };
+
+  // Update the displayed version.
+
+  const originalEnhance = enhance;
+
+  enhance = function() {
+    originalEnhance();
+
+    const version = root.querySelector(".se-v2-version");
+
+    if (
+      version &&
+      version.textContent !==
+        "SPORTS EDGE • GAME CENTRE V3"
+    ) {
+      version.textContent =
+        "SPORTS EDGE • GAME CENTRE V3";
+    }
+  };
+
+  console.log(
+    "Sports Edge V3 hockey corrections enabled."
+  );
   let scheduled = false;
 
   const observer = new MutationObserver(() => {
