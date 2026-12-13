@@ -1173,34 +1173,7 @@ document.getElementById("back-to-games").addEventListener("click", () => {
 });
 
 
-  content.appendChild(grid);
-
-  const loading = createElement("p","muted","Loading available game statistics...");
-  content.appendChild(loading);
-
-  try {
-    const response = await fetch(
-      "https://site.api.espn.com/apis/site/v2/sports/" +
-      (game.league === "NFL" ? "football/nfl" :
-       game.league === "NHL" ? "hockey/nhl" :
-       game.league === "NCAA Football" ? "football/college-football" :
-       "hockey/mens-college-hockey") +
-      "/summary?event=" + encodeURIComponent(game.id)
-    );
-
-    if (!response.ok) throw new Error("Game statistics unavailable");
-
-    const summary = await response.json();
-    loading.remove();
-
-    const scoring = summary.scoringPlays || [];
-
-    content.appendChild(createElement("h3","","Scoring Plays"));
-
-    if (!scoring.length) {
-      content.appendChild(createElement("p","muted",
-        "Scoring play information is not available for this game."
-      ));
+  
     } else {
       scoring.forEach(play => {
         const item = createElement("div","detail-item");
