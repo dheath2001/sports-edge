@@ -951,14 +951,39 @@ async function refreshOpenGameDetails() {
     content.replaceChildren(grid);
 
     // SCORING PLAYS
-    const scoring = summary.scoringPlays || [];
+    
+    // HOCKEY PLAY-BY-PLAY
+    let hockeyPlays = [];
+
+    if (game.league === "NHL") {
+      try {
+        const playsResponse = await fetch(
+          "https://sports.core.api.espn.com/v2/sports/hockey/nhl/events/" +
+          encodeURIComponent(game.id) +
+          "/competitions/" + encodeURIComponent(game.id) +
+          "/plays?limit=300"
+        );
+
+        if (playsResponse.ok) {
+          const playsData = await playsResponse.json();
+          hockeyPlays = playsData.items || [];
+        }
+      } catch (error) {
+        console.warn("Hockey play-by-play unavailable:", error);
+      }
+    }
+
+    // SCORING PLAYS
+    const scoring = game.league === "NHL"
+      ? hockeyPlays.filter(play => play.scoringPlay === true)
+      : (summary.scoringPlays || []);
 
     content.appendChild(createElement("h3", "", "Scoring Plays"));
 
     if (!scoring.length) {
       content.appendChild(createElement(
         "p", "muted",
-        "No scoring plays are currently available."
+        "No scoring plays have been returned by ESPN yet."
       ));
     } else {
       scoring.forEach(play => {
@@ -968,32 +993,24 @@ async function refreshOpenGameDetails() {
         item.textContent =
           (play.period?.displayValue || "") + " " +
           (play.clock?.displayValue || "") + " — " +
-          (play.text || play.shortDescription || "Scoring play");
+          (play.text || play.shortText || "Goal");
 
         content.appendChild(item);
       });
     }
 
     // HOCKEY PENALTIES
-    if (game.league === "NHL" ||
-        game.league === "NCAA Men's Hockey") {
-
-      const plays = summary.plays || [];
-
-      const penalties = plays.filter(play => {
-        const type = play.type?.text || "";
-        const description = play.text || play.shortDescription || "";
-
-        return /penalty/i.test(type) ||
-               /penalty/i.test(description);
-      });
+    if (game.league === "NHL") {
+      const penalties = hockeyPlays.filter(
+        play => play.isPenalty === true
+      );
 
       content.appendChild(createElement("h3", "", "Penalties"));
 
       if (!penalties.length) {
         content.appendChild(createElement(
           "p", "muted",
-          "No penalty events are currently available from ESPN."
+          "No penalty events have been returned by ESPN yet."
         ));
       } else {
         penalties.forEach(play => {
@@ -1003,12 +1020,13 @@ async function refreshOpenGameDetails() {
           item.textContent =
             (play.period?.displayValue || "") + " " +
             (play.clock?.displayValue || "") + " — " +
-            (play.text || play.shortDescription || "Penalty");
+            (play.text || play.shortText || "Penalty");
 
           content.appendChild(item);
         });
       }
     }
+
 
     // TEAM STATISTICS
     const boxscore = summary.boxscore;
