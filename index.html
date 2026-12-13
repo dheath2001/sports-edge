@@ -5,190 +5,306 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Sports Edge</title>
+
 <style>
 :root {
-  --bg: #090d16;
-  --panel: #111827;
-  --panel2: #182235;
-  --border: #26344b;
-  --text: #f4f7fb;
-  --muted: #9aa9bd;
-  --accent: #43a5ff;
+  --bg:#090d16;
+  --panel:#111827;
+  --panel2:#182235;
+  --border:#26344b;
+  --text:#f4f7fb;
+  --muted:#9aa9bd;
+  --accent:#43a5ff;
+  --green:#36d399;
 }
-* { box-sizing: border-box; }
+* { box-sizing:border-box; }
 body {
-  margin: 0;
-  background: var(--bg);
-  color: var(--text);
-  font-family: Arial, sans-serif;
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Arial,sans-serif;
 }
 header {
-  padding: 28px 5%;
-  border-bottom: 1px solid var(--border);
-  background: #0d1422;
+  padding:22px 5%;
+  background:#0d1422;
+  border-bottom:1px solid var(--border);
 }
-.brand { font-size: 30px; font-weight: 800; letter-spacing: 1px; }
-.brand span { color: var(--accent); }
-.subtitle { color: var(--muted); margin-top: 7px; }
-main { max-width: 1250px; margin: auto; padding: 28px 20px 60px; }
-h1 { font-size: 25px; margin: 0 0 8px; }
-.intro { color: var(--muted); line-height: 1.5; margin-bottom: 24px; }
-.tabs { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 22px; }
-.tab {
-  background: var(--panel);
-  border: 1px solid var(--border);
-  color: var(--text);
-  padding: 12px 20px;
-  border-radius: 8px;
-  cursor: pointer;
-  font-weight: 700;
+.brand { font-size:29px;font-weight:800;letter-spacing:1px; }
+.brand span { color:var(--accent); }
+.subtitle { color:var(--muted);margin-top:6px;font-size:13px; }
+main { max-width:1350px;margin:auto;padding:25px 20px 60px; }
+h1 { margin:0 0 8px;font-size:27px; }
+h2 { margin-top:0; }
+p { line-height:1.5; }
+.muted { color:var(--muted); }
+.nav,.filters,.controls {
+  display:flex;flex-wrap:wrap;gap:9px;margin:18px 0;
 }
-.tab.active { background: var(--accent); color: #06111e; border-color: var(--accent); }
-.controls { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
-input, select {
-  background: var(--panel);
-  color: var(--text);
-  border: 1px solid var(--border);
-  padding: 12px;
-  border-radius: 7px;
-  font-size: 14px;
+button,select,input {
+  font:inherit;
 }
-input { flex: 1; min-width: 210px; }
-select { min-width: 170px; }
-.section-title { font-size: 18px; margin: 24px 0 12px; }
-.team-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(210px,1fr)); gap: 12px; }
-.team {
-  text-align: left;
-  background: var(--panel);
-  border: 1px solid var(--border);
-  color: var(--text);
-  border-radius: 9px;
-  padding: 16px;
-  cursor: pointer;
-  transition: .15s;
+.nav button,.filter-button,.action-button {
+  background:var(--panel);
+  color:var(--text);
+  border:1px solid var(--border);
+  border-radius:8px;
+  padding:11px 16px;
+  cursor:pointer;
+  font-weight:700;
 }
-.team:hover { border-color: var(--accent); background: var(--panel2); transform: translateY(-2px); }
-.team-name { font-weight: 700; font-size: 15px; }
-.team-meta { color: var(--muted); font-size: 12px; margin-top: 6px; }
-.profile {
-  display: none;
-  margin-top: 22px;
-  padding: 22px;
-  border: 1px solid var(--border);
-  background: var(--panel);
-  border-radius: 10px;
+.nav button.active,.filter-button.active {
+  background:var(--accent);
+  color:#06111e;
+  border-color:var(--accent);
 }
-.profile h2 { margin-top: 0; }
-.profile p { color: var(--muted); line-height: 1.5; }
+button:hover { border-color:var(--accent); }
+input,select {
+  background:var(--panel);
+  color:var(--text);
+  border:1px solid var(--border);
+  border-radius:8px;
+  padding:12px;
+  min-width:150px;
+}
+input { flex:1; }
+.section-title {
+  margin:25px 0 12px;
+  font-size:19px;
+}
+.panel {
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:18px;
+  margin:18px 0;
+}
+.game-grid,.team-grid {
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(250px,1fr));
+  gap:12px;
+}
+.game-card,.team-card {
+  background:var(--panel);
+  border:1px solid var(--border);
+  color:var(--text);
+  border-radius:10px;
+  padding:16px;
+  text-align:left;
+  width:100%;
+}
+.game-card { cursor:pointer; }
+.game-card:hover,.team-card:hover {
+  border-color:var(--accent);
+  background:var(--panel2);
+}
+.game-league,.team-meta {
+  color:var(--muted);
+  font-size:12px;
+  margin-bottom:9px;
+}
+.game-matchup {
+  font-weight:700;
+  font-size:16px;
+  line-height:1.6;
+}
+.game-status {
+  color:var(--muted);
+  font-size:12px;
+  margin-top:8px;
+}
+.live-dot {
+  color:var(--green);
+  font-weight:bold;
+}
+.favorite {
+  color:#ffd166;
+  font-size:20px;
+  float:right;
+  background:none;
+  border:0;
+  padding:0 4px;
+  cursor:pointer;
+}
+.team-name { font-weight:700; }
+.team-card { cursor:pointer; }
+.team-card button { float:right; }
+#game-details,#profile { display:none; }
+#game-details {
+  background:var(--panel2);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:20px;
+  margin-top:20px;
+}
+.detail-grid {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+  gap:10px;
+}
+.detail-item {
+  background:var(--panel);
+  border-radius:8px;
+  padding:12px;
+}
+.detail-item strong {
+  display:block;
+  color:var(--muted);
+  font-size:12px;
+  margin-bottom:6px;
+}
+.score-large {
+  font-size:26px;
+  font-weight:bold;
+}
+.empty { color:var(--muted);padding:20px 0; }
+.badge {
+  display:inline-block;
+  border-radius:20px;
+  padding:5px 9px;
+  font-size:11px;
+  font-weight:bold;
+  background:#25344a;
+}
+.badge.live { background:#174b3d;color:#8cf0c4; }
+.hidden { display:none!important; }
 .notice {
-  margin-top: 28px;
-  padding: 16px;
-  background: #111827;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  color: var(--muted);
-  line-height: 1.5;
-  font-size: 13px;
+  color:var(--muted);
+  font-size:12px;
+  line-height:1.5;
+  margin-top:25px;
 }
-.empty { color: var(--muted); padding: 20px 0; }
-footer { border-top: 1px solid var(--border); color: var(--muted); padding: 22px 5%; text-align: center; font-size: 12px; }
+footer {
+  border-top:1px solid var(--border);
+  padding:22px;
+  color:var(--muted);
+  text-align:center;
+  font-size:12px;
+}
+@media(max-width:600px) {
+  main { padding:18px 12px 40px; }
+  .nav button { flex:1; }
+  .game-grid,.team-grid { grid-template-columns:1fr; }
+}
 </style>
 </head>
+
 <body>
+
 <header>
   <div class="brand">SPORTS <span>EDGE</span></div>
   <div class="subtitle">Sports analytics • Teams • Matchups • Insights</div>
 </header>
 
 <main>
-  <h1>Explore Teams</h1>
-  <div class="intro">Browse teams across professional and college football and hockey. Search by team or filter by division and conference.</div>
 
-  <div class="tabs" id="tabs">
-    <button class="tab active" data-league="NFL">NFL</button>
-    <button class="tab" data-league="NHL">NHL</button>
-    <button class="tab" data-league="NCAAF">NCAA Football</button>
-    <button class="tab" data-league="NCAAH">NCAA Men's Hockey</button>
-  </div>
-<div style="margin: 20px 0;">
-  <label for="season" style="display:block;margin-bottom:8px;font-weight:bold;">
-    Select Season
-  </label>
-  <select id="season" style="width:100%;max-width:300px;">
-    <option value="2027">2027–28</option>
-    <option value="2026" selected>2026–27</option>
-    <option value="2025">2025–26</option>
-    <option value="2024">2024–25</option>
-    <option value="2023">2023–24</option>
-    <option value="2022">2022–23</option>
-    <option value="2021">2021–22</option>
-    <option value="2020">2020–21</option>
-    <option value="2019">2019–20</option>
-    <option value="2018">2018–19</option>
-    <option value="2017">2017–18</option>
-    <option value="2016">2016–17</option>
-    <option value="2015">2015–16</option>
-    <option value="2014">2014–15</option>
-    <option value="2013">2013–14</option>
-    <option value="2012">2012–13</option>
-    <option value="2011">2011–12</option>
-    <option value="2010">2010–11</option>
-    <option value="2009">2009–10</option>
-    <option value="2008">2008–09</option>
-    <option value="2007">2007–08</option>
-    <option value="2006">2006–07</option>
-    <option value="2005">2005–06</option>
-    <option value="2004">2004–05</option>
-    <option value="2003">2003–04</option>
-    <option value="2002">2002–03</option>
-    <option value="2001">2001–02</option>
-    <option value="2000">2000–01</option>
-  </select>
+<div class="nav" id="main-nav">
+  <button class="active" data-page="home">Home</button>
+  <button data-page="NCAAF">NCAA Football</button>
+  <button data-page="NCAAH">NCAA Hockey</button>
+  <button data-page="NFL">NFL</button>
+  <button data-page="NHL">NHL</button>
 </div>
+
+<!-- HOME DASHBOARD -->
+<section id="home-page">
+
+  <h1>Today's Games</h1>
+  <p class="muted">Live scores, upcoming matchups and sports analytics across all leagues.</p>
+
+  <div class="panel">
+    <div class="controls">
+      <input id="home-search" placeholder="Search teams or matchups...">
+      <select id="league-filter">
+        <option value="all">All Leagues</option>
+        <option value="NFL">NFL</option>
+        <option value="NHL">NHL</option>
+        <option value="NCAA Football">NCAA Football</option>
+        <option value="NCAA Men's Hockey">NCAA Hockey</option>
+      </select>
+      <select id="status-filter">
+        <option value="all">All Game Statuses</option>
+        <option value="live">Live Games</option>
+        <option value="upcoming">Upcoming Games</option>
+        <option value="completed">Completed Games</option>
+      </select>
+      <select id="sort-games">
+        <option value="league">Sort by League Popularity</option>
+        <option value="time">Sort by Start Time</option>
+        <option value="favorites">Favourite Teams First</option>
+      </select>
+    </div>
+
+    <div id="score-status" class="muted">Loading games...</div>
+  </div>
+
+  <div id="favorite-section" class="hidden">
+    <h2 class="section-title">Your Favourite Teams</h2>
+    <div id="favorite-teams" class="team-grid"></div>
+  </div>
+
+  <div id="home-games"></div>
+
+  <div class="panel">
+    <h2>Find Your Team</h2>
+    <p class="muted">Search every league and add teams to your favourites.</p>
+    <input id="team-search" placeholder="Search for any team...">
+    <div id="team-search-results" class="team-grid" style="margin-top:15px;"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Notifications</h2>
+    <p class="muted">Get browser alerts when your favourite teams score while Sports Edge is open.</p>
+    <button class="action-button" id="enable-notifications">Enable Notifications</button>
+    <p id="notification-status" class="muted"></p>
+  </div>
+
+</section>
+
+<!-- LEAGUE TEAM PAGES -->
+<section id="league-page" class="hidden">
+  <h1 id="league-heading">League</h1>
+  <p class="muted">Browse teams, search, and select a team to view its profile.</p>
+
   <div class="controls">
-    <input id="search" placeholder="Search teams..." />
-    <select id="filter"><option value="">All divisions / conferences</option></select>
-    <select id="sort">
+    <input id="league-search" placeholder="Search teams...">
+    <select id="division-filter">
+      <option value="">All divisions / conferences</option>
+    </select>
+    <select id="team-sort">
       <option value="division">Sort by division / conference</option>
       <option value="name">Sort alphabetically</option>
     </select>
   </div>
 
-  <div id="count" class="section-title"></div>
+  <div id="team-count" class="section-title"></div>
   <div id="teams" class="team-grid"></div>
-  <div id="profile" class="profile"></div>
-<section id="live-scoreboard" style="margin:30px 0;">
-  <h2>Live Scores & Games</h2>
-  <p style="color:#9aa9bd;">Scores refresh automatically every 30 seconds.</p>
+  <div id="profile" class="panel"></div>
+</section>
 
-  <div style="display:flex;gap:10px;flex-wrap:wrap;margin:15px 0;">
-    <button class="tab active" data-score-league="all">All Leagues</button>
-    <button class="tab" data-score-league="NFL">NFL</button>
-    <button class="tab" data-score-league="NHL">NHL</button>
-    <button class="tab" data-score-league="NCAAF">NCAA Football</button>
-    <button class="tab" data-score-league="NCAAH">NCAA Hockey</button>
-  </div>
-
-  <div id="score-status" style="color:#9aa9bd;margin-bottom:12px;">
-    Loading games...
-  </div>
-
-  <div id="score-games" class="team-grid"></div>
-  <div id="game-details" style="display:none; margin-top:25px; padding:20px; background:#172235; border-radius:12px;">
-  <button id="close-game-details" class="tab">← Back to Games</button>
+<!-- GAME DETAILS -->
+<section id="game-details">
+  <button class="action-button" id="back-to-games">← Back</button>
   <h2 id="game-details-title">Game Details</h2>
   <div id="game-details-content"></div>
-</div>
 </section>
-  <div class="notice">
-    <strong>About Sports Edge</strong><br>
-    This is the team-directory foundation of Sports Edge. Live statistics, schedules, player profiles, matchup analytics, predictions and odds comparisons are not connected yet. No statistics, betting odds or predictions are being invented or displayed as real data.
-  </div>
+
+<div class="notice">
+  Sports Edge uses available public ESPN feeds for this prototype.
+  Data availability varies by league. Detailed player statistics,
+  advanced analytics, predictions and odds comparisons will be added
+  as verified data sources become available.
+</div>
+
 </main>
 
 <footer>SPORTS EDGE • Independent sports analytics project</footer>
 
 <script>
+
+// =====================================
+// SPORTS EDGE TEAM DIRECTORY
+// =====================================
+
 const nfl = [
 ["Arizona Cardinals","NFC West"],["Los Angeles Rams","NFC West"],["San Francisco 49ers","NFC West"],["Seattle Seahawks","NFC West"],
 ["Dallas Cowboys","NFC East"],["New York Giants","NFC East"],["Philadelphia Eagles","NFC East"],["Washington Commanders","NFC East"],
@@ -217,309 +333,645 @@ const hockey = [
 ["Denver Pioneers","NCHC"],["Colorado College Tigers","NCHC"],["Miami RedHawks","NCHC"],["Minnesota Duluth Bulldogs","NCHC"],["North Dakota Fighting Hawks","NCHC"],["Omaha Mavericks","NCHC"],["St. Cloud State Huskies","NCHC"],["Western Michigan Broncos","NCHC"]
 ];
 
-let current = "NFL";
-let data = {NFL:nfl,NHL:nhl,NCAAH:hockey,NCAAF:[]};
-const seasonSelector = document.getElementById("season");
-
-seasonSelector.addEventListener("change", function() {
-  const selectedSeason = this.value;
-  const seasonLabel = this.options[this.selectedIndex].text;
-
-  document.querySelector("h1").textContent =
-    "Explore Teams — " + seasonLabel;
-
-  console.log("Selected season:", selectedSeason);
-});
-const tabs = document.getElementById("tabs");
-const teamsEl = document.getElementById("teams");
-const filterEl = document.getElementById("filter");
-const searchEl = document.getElementById("search");
-const sortEl = document.getElementById("sort");
-const countEl = document.getElementById("count");
-const profileEl = document.getElementById("profile");
-
-function render() {
-  const term = searchEl.value.toLowerCase();
-  const division = filterEl.value;
-  let list = data[current].filter(t =>
-    t[0].toLowerCase().includes(term) &&
-    (!division || t[1] === division)
-  );
-  if (sortEl.value === "name") list.sort((a,b)=>a[0].localeCompare(b[0]));
-  else list.sort((a,b)=>a[1].localeCompare(b[1]) || a[0].localeCompare(b[0]));
-
-  countEl.textContent = list.length + " teams";
-  teamsEl.innerHTML = "";
-  if (!list.length) {
-    teamsEl.innerHTML = '<div class="empty">No teams found. This league feed may not be available yet.</div>';
-  }
-  list.forEach(t => {
-    const btn = document.createElement("button");
-    btn.className = "team";
-    btn.innerHTML = '<div class="team-name"></div><div class="team-meta"></div>';
-    btn.querySelector(".team-name").textContent = t[0];
-    btn.querySelector(".team-meta").textContent = t[1];
-    btn.addEventListener("click",()=>showProfile(t));
-    teamsEl.appendChild(btn);
-  });
-}
-
-function showProfile(team) {
-  profileEl.style.display = "block";
-  profileEl.innerHTML = "";
-  const h = document.createElement("h2");
-  h.textContent = team[0];
-  const p = document.createElement("p");
-  p.textContent = current + " • " + team[1];
-  const note = document.createElement("p");
-  note.textContent = "Team profile selected. Player statistics, schedules and matchup analytics will be added when verified data sources are connected.";
-  profileEl.append(h,p,note);
-  profileEl.scrollIntoView({behavior:"smooth",block:"nearest"});
-  addTeamProfileInfo(team[0]);
-}
-
-function loadCollegeFootball() {
-  const url = "https://site.api.espn.com/apis/site/v2/sports/football/college-football/teams?limit=500";
-  fetch(url).then(r=>r.json()).then(json=>{
-    const found = [];
-    (json.sports || []).forEach(s=>(s.leagues || []).forEach(l=>(l.teams || []).forEach(item=>{
-      const t = item.team || item;
-      found.push([t.displayName || t.name || "College team", (t.groups && t.groups.name) || "College Football"]);
-    })));
-    if (found.length) {
-      data.NCAAF = [...new Map(found.map(t=>[t[0],t])).values()];
-      if (current === "NCAAF") refreshFilters();
-    }
-    if (current === "NCAAF") render();
-  }).catch(()=>{
-    if (current === "NCAAF") render();
-  });
-}
-
-function refreshFilters() {
-  const groups = [...new Set(data[current].map(t=>t[1]))].sort();
-  filterEl.innerHTML = '<option value="">All divisions / conferences</option>';
-  groups.forEach(g=>{
-    const o=document.createElement("option");
-    o.value=g; o.textContent=g; filterEl.appendChild(o);
-  });
-  profileEl.style.display="none";
-  render();
-}
-
-tabs.addEventListener("click",e=>{
-  const btn=e.target.closest("button[data-league]");
-  if (!btn) return;
-  current=btn.dataset.league;
-  document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b===btn));
-  searchEl.value="";
-  refreshFilters();
-  if (current==="NCAAF") loadCollegeFootball();
-});
-searchEl.addEventListener("input",render);
-filterEl.addEventListener("change",render);
-sortEl.addEventListener("change",render);
-refreshFilters();
-loadCollegeFootball();
-  // SPORTS EDGE TEAM PROFILE ENHANCEMENTS
-const teamProfiles = {
-  "NFL": {
-    description: "National Football League",
-    details: "Professional American football team profile."
-  },
-  "NHL": {
-    description: "National Hockey League",
-    details: "Professional ice hockey team profile."
-  }
+let data = {
+  NFL:nfl,
+  NHL:nhl,
+  NCAAH:hockey,
+  NCAAF:[]
 };
 
-function addTeamProfileInfo(teamName) {
-  const profile = document.getElementById("profile");
-  if (!profile) return;
+const leagueOrder = [
+  "NFL",
+  "NHL",
+  "NCAA Football",
+  "NCAA Men's Hockey"
+];
 
-  const heading = document.createElement("h3");
-  heading.textContent = "Team Information";
+const feedMap = {
+  NFL:"NFL",
+  NHL:"NHL",
+  NCAAF:"NCAA Football",
+  NCAAH:"NCAA Men's Hockey"
+};
 
-  const description = document.createElement("p");
-  description.textContent =
-    (teamProfiles[current] || {}).description || current;
+const feedUrls = {
+  NFL:"https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard",
+  NHL:"https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/scoreboard",
+  NCAAF:"https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard",
+  NCAAH:"https://site.api.espn.com/apis/site/v2/sports/hockey/mens-college-hockey/scoreboard"
+};
 
-  const details = document.createElement("p");
-  details.textContent =
-    "Selected team: " + teamName +
-    ". Verified roster, schedule, standings and statistics will be connected in future updates.";
+let games = [];
+let currentLeague = "NFL";
+let previousScores = {};
+let favorites = JSON.parse(localStorage.getItem("sportsEdgeFavorites") || "[]");
 
-  profile.appendChild(heading);
-  profile.appendChild(description);
-  profile.appendChild(details);
+// =====================================
+// HELPERS
+// =====================================
+
+function saveFavorites() {
+  localStorage.setItem("sportsEdgeFavorites",JSON.stringify(favorites));
 }
-  
-// SPORTS EDGE LIVE SCOREBOARD
-(function () {
-  const scoreContainer = document.getElementById("score-games");
-  const scoreStatus = document.getElementById("score-status");
 
-  if (!scoreContainer || !scoreStatus) return;
+function isFavorite(name) {
+  return favorites.includes(name);
+}
 
-  const feeds = [
-    { id: "NFL", name: "NFL", url: "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard" },
-    { id: "NHL", name: "NHL", url: "https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/scoreboard" },
-    { id: "NCAAF", name: "NCAA Football", url: "https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard" },
-    { id: "NCAAH", name: "NCAA Men's Hockey", url: "https://site.api.espn.com/apis/site/v2/sports/hockey/mens-college-hockey/scoreboard" }
-  ];
-
-  let selectedLeague = "all";
-  let games = [];
-  let lastUpdated = null;
-
-  function getGameInfo(event, league) {
-    const competition = event.competitions?.[0];
-    if (!competition) return null;
-
-    const competitors = competition.competitors || [];
-    const home = competitors.find(t => t.homeAway === "home");
-    const away = competitors.find(t => t.homeAway === "away");
-    if (!home || !away) return null;
-
-    const status = event.status?.type;
-    return {
-      league,
-      date: event.date,
-      home: home.team?.displayName || "Home",
-      away: away.team?.displayName || "Away",
-      homeScore: home.score ?? "-",
-      awayScore: away.score ?? "-",
-      status: status?.description || "Scheduled",
-      clock: event.status?.displayClock || "",
-      period: event.status?.period || "",
-      completed: status?.completed || false
-    };
+function toggleFavorite(name) {
+  if (isFavorite(name)) {
+    favorites = favorites.filter(item => item !== name);
+  } else {
+    favorites.push(name);
   }
 
-  async function loadLeague(feed) {
-    const response = await fetch(feed.url);
-    if (!response.ok) throw new Error("Feed unavailable");
-    const data = await response.json();
-    return (data.events || [])
-      .map(event => getGameInfo(event, feed.name))
-      .filter(Boolean);
+  saveFavorites();
+  renderFavorites();
+  renderHomeGames();
+  renderTeamSearch();
+
+  if (!document.getElementById("league-page").classList.contains("hidden")) {
+    renderTeams();
   }
+}
 
-  function renderScores() {
-    scoreContainer.innerHTML = "";
+function createElement(tag,className,text) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (text !== undefined) element.textContent = text;
+  return element;
+}
 
-    const visibleGames = games.filter(game =>
-      selectedLeague === "all" || game.league === selectedLeague
+function gameState(game) {
+  if (game.completed) return "completed";
+  if (game.state === "in") return "live";
+  return "upcoming";
+}
+
+// =====================================
+// NAVIGATION
+// =====================================
+
+document.querySelectorAll("[data-page]").forEach(button => {
+  button.addEventListener("click",() => {
+    const page = button.dataset.page;
+
+    document.querySelectorAll("[data-page]").forEach(item => {
+      item.classList.toggle("active",item === button);
+    });
+
+    document.getElementById("home-page").classList.toggle("hidden",page !== "home");
+    document.getElementById("league-page").classList.toggle("hidden",page === "home");
+    document.getElementById("game-details").style.display = "none";
+
+    if (page !== "home") {
+      currentLeague = page;
+      document.getElementById("league-heading").textContent =
+        page === "NCAAF" ? "NCAA Football" :
+        page === "NCAAH" ? "NCAA Men's Hockey" : page;
+
+      refreshTeamFilters();
+      renderTeams();
+
+      if (page === "NCAAF") loadCollegeFootball();
+    }
+  });
+});
+
+// =====================================
+// LOAD COLLEGE FOOTBALL TEAMS
+// =====================================
+
+async function loadCollegeFootball() {
+  try {
+    const response = await fetch(
+      "https://site.api.espn.com/apis/site/v2/sports/football/college-football/teams?limit=500"
     );
 
-    if (!visibleGames.length) {
-      scoreContainer.textContent =
-        "No games are currently listed for this selection.";
-      return;
+    if (!response.ok) throw new Error("College teams unavailable");
+
+    const json = await response.json();
+    const found = [];
+
+    (json.sports || []).forEach(sport => {
+      (sport.leagues || []).forEach(league => {
+        (league.teams || []).forEach(item => {
+          const team = item.team || item;
+          found.push([
+            team.displayName || team.name || "College team",
+            team.groups?.name || "College Football"
+          ]);
+        });
+      });
+    });
+
+    if (found.length) {
+      data.NCAAF = [...new Map(found.map(team => [team[0],team])).values()];
     }
 
-    visibleGames.forEach(game => {
-      const card = document.createElement("div");
-      card.className = "team";
-      card.style.cursor = "default";
+    if (currentLeague === "NCAAF") {
+      refreshTeamFilters();
+      renderTeams();
+    }
 
-      const league = document.createElement("div");
-      league.className = "team-meta";
-      league.textContent = game.league;
+  } catch(error) {
+    console.warn("College football teams could not load:",error);
+  }
+}
 
-      const matchup = document.createElement("div");
-      matchup.className = "team-name";
-      matchup.textContent =
-        game.away + "  " + game.awayScore +
-        "  -  " + game.homeScore + "  " + game.home;
+// =====================================
+// TEAM DIRECTORY
+// =====================================
 
-      const status = document.createElement("div");
-      status.className = "team-meta";
-      status.textContent = game.completed
-        ? "Final"
-        : game.status + (game.clock ? " • " + game.clock : "");
+function refreshTeamFilters() {
+  const filter = document.getElementById("division-filter");
+  const groups = [...new Set((data[currentLeague] || []).map(team => team[1]))].sort();
 
-      card.append(league, matchup, status);
-      card.addEventListener("click", function () {
-  const details = document.getElementById("game-details");
+  filter.innerHTML = '<option value="">All divisions / conferences</option>';
+
+  groups.forEach(group => {
+    const option = createElement("option","",group);
+    option.value = group;
+    filter.appendChild(option);
+  });
+}
+
+function renderTeams() {
+  const container = document.getElementById("teams");
+  const term = document.getElementById("league-search").value.toLowerCase();
+  const division = document.getElementById("division-filter").value;
+  const sort = document.getElementById("team-sort").value;
+
+  let list = (data[currentLeague] || []).filter(team =>
+    team[0].toLowerCase().includes(term) &&
+    (!division || team[1] === division)
+  );
+
+  if (sort === "name") {
+    list.sort((a,b) => a[0].localeCompare(b[0]));
+  } else {
+    list.sort((a,b) => a[1].localeCompare(b[1]) || a[0].localeCompare(b[0]));
+  }
+
+  container.replaceChildren();
+  document.getElementById("team-count").textContent = list.length + " teams";
+
+  list.forEach(team => {
+    const card = createElement("div","team-card");
+    const star = createElement("button","favorite",isFavorite(team[0]) ? "★" : "☆");
+    star.title = "Toggle favourite";
+    star.addEventListener("click",event => {
+      event.stopPropagation();
+      toggleFavorite(team[0]);
+    });
+
+    const name = createElement("div","team-name",team[0]);
+    const meta = createElement("div","team-meta",team[1]);
+
+    card.append(star,name,meta);
+    card.addEventListener("click",() => showTeamProfile(team));
+    container.appendChild(card);
+  });
+}
+
+function showTeamProfile(team) {
+  const profile = document.getElementById("profile");
+  profile.style.display = "block";
+  profile.replaceChildren();
+
+  const heading = createElement("h2","",team[0]);
+  const info = createElement("p","muted",currentLeague + " • " + team[1]);
+  const description = createElement("p","",
+    "Team profile selected. Verified rosters, schedules, player statistics and advanced analytics will be connected as data sources are added."
+  );
+
+  const star = createElement("button","action-button",
+    isFavorite(team[0]) ? "★ Remove Favourite" : "☆ Add Favourite"
+  );
+  star.addEventListener("click",() => {
+    toggleFavorite(team[0]);
+    star.textContent = isFavorite(team[0]) ? "★ Remove Favourite" : "☆ Add Favourite";
+  });
+
+  profile.append(heading,info,description,star);
+  profile.style.display = "block";
+}
+
+document.getElementById("league-search").addEventListener("input",renderTeams);
+document.getElementById("division-filter").addEventListener("change",renderTeams);
+document.getElementById("team-sort").addEventListener("change",renderTeams);
+
+// =====================================
+// LOAD LIVE SCORES
+// =====================================
+
+function parseGame(event,league) {
+  const competition = event.competitions?.[0];
+  if (!competition) return null;
+
+  const competitors = competition.competitors || [];
+  const home = competitors.find(team => team.homeAway === "home");
+  const away = competitors.find(team => team.homeAway === "away");
+
+  if (!home || !away) return null;
+
+  const status = event.status?.type;
+
+  return {
+    id:event.id,
+    league,
+    date:event.date || "",
+    home:home.team?.displayName || "Home",
+    away:away.team?.displayName || "Away",
+    homeScore:home.score ?? "-",
+    awayScore:away.score ?? "-",
+    state:status?.state || "",
+    status:status?.description || "Scheduled",
+    completed:Boolean(status?.completed),
+    clock:event.status?.displayClock || "",
+    period:event.status?.period || "",
+    venue:competition.venue?.fullName || ""
+  };
+}
+
+async function loadFeed(id) {
+  const response = await fetch(feedUrls[id]);
+  if (!response.ok) throw new Error("Feed unavailable");
+
+  const json = await response.json();
+
+  return (json.events || [])
+    .map(event => parseGame(event,feedMap[id]))
+    .filter(Boolean);
+}
+
+async function refreshScores() {
+  const status = document.getElementById("score-status");
+  status.textContent = "Updating scores...";
+
+  const ids = Object.keys(feedUrls);
+  const results = await Promise.allSettled(ids.map(loadFeed));
+
+  let updated = [];
+  let successful = 0;
+
+  results.forEach(result => {
+    if (result.status === "fulfilled") {
+      successful++;
+      updated.push(...result.value);
+    }
+  });
+
+  games = updated;
+
+  checkFavoriteScoreChanges();
+
+  status.textContent = successful + " of 4 league feeds available • Updated " +
+    new Date().toLocaleTimeString();
+
+  renderHomeGames();
+}
+
+// =====================================
+// HOME GAME DASHBOARD
+// =====================================
+
+function renderHomeGames() {
+  const container = document.getElementById("home-games");
+  const term = document.getElementById("home-search").value.toLowerCase();
+  const league = document.getElementById("league-filter").value;
+  const status = document.getElementById("status-filter").value;
+  const sort = document.getElementById("sort-games").value;
+
+  let list = games.filter(game => {
+    const matchesSearch =
+      (game.home + " " + game.away + " " + game.league).toLowerCase().includes(term);
+
+    const matchesLeague = league === "all" || game.league === league;
+    const matchesStatus = status === "all" || gameState(game) === status;
+
+    return matchesSearch && matchesLeague && matchesStatus;
+  });
+
+  if (sort === "time") {
+    list.sort((a,b) => new Date(a.date) - new Date(b.date));
+  } else if (sort === "favorites") {
+    list.sort((a,b) => {
+      const aFav = isFavorite(a.home) || isFavorite(a.away);
+      const bFav = isFavorite(b.home) || isFavorite(b.away);
+      return Number(bFav) - Number(aFav);
+    });
+  } else {
+    list.sort((a,b) => {
+      const stateOrder = {live:0,upcoming:1,completed:2};
+      const stateDifference = stateOrder[gameState(a)] - stateOrder[gameState(b)];
+      if (stateDifference !== 0) return stateDifference;
+
+      return leagueOrder.indexOf(a.league) - leagueOrder.indexOf(b.league);
+    });
+  }
+
+  container.replaceChildren();
+
+  if (!list.length) {
+    container.appendChild(createElement("div","empty",
+      "No games match these filters right now."
+    ));
+    return;
+  }
+
+  const grouped = {};
+
+  list.forEach(game => {
+    if (!grouped[game.league]) grouped[game.league] = [];
+    grouped[game.league].push(game);
+  });
+
+  leagueOrder.forEach(leagueName => {
+    const leagueGames = grouped[leagueName];
+    if (!leagueGames?.length) return;
+
+    const section = createElement("section","");
+    section.appendChild(createElement("h2","section-title",leagueName));
+
+    const grid = createElement("div","game-grid");
+
+    leagueGames.forEach(game => {
+      grid.appendChild(createGameCard(game));
+    });
+
+    section.appendChild(grid);
+    container.appendChild(section);
+  });
+}
+
+function createGameCard(game) {
+  const card = createElement("button","game-card");
+  card.type = "button";
+
+  const league = createElement("div","game-league",game.league);
+  const matchup = createElement("div","game-matchup",
+    game.away + "  " + game.awayScore + " - " +
+    game.homeScore + "  " + game.home
+  );
+
+  const state = gameState(game);
+  const label = state === "live"
+    ? "LIVE" + (game.clock ? " • " + game.clock : "")
+    : state === "completed" ? "Final" :
+    new Date(game.date).toLocaleString();
+
+  const status = createElement("div","game-status",label);
+
+  if (state === "live") status.classList.add("live-dot");
+
+  if (isFavorite(game.home) || isFavorite(game.away)) {
+    const star = createElement("div","game-status","★ Favourite team matchup");
+    star.style.color = "#ffd166";
+    card.append(league,matchup,status,star);
+  } else {
+    card.append(league,matchup,status);
+  }
+
+  card.addEventListener("click",() => openGameDetails(game));
+  return card;
+}
+
+["home-search","league-filter","status-filter","sort-games"].forEach(id => {
+  document.getElementById(id).addEventListener("input",renderHomeGames);
+  document.getElementById(id).addEventListener("change",renderHomeGames);
+});
+
+// =====================================
+// FAVOURITE TEAMS
+// =====================================
+
+function renderFavorites() {
+  const section = document.getElementById("favorite-section");
+  const container = document.getElementById("favorite-teams");
+
+  container.replaceChildren();
+
+  if (!favorites.length) {
+    section.classList.add("hidden");
+    return;
+  }
+
+  section.classList.remove("hidden");
+
+  favorites.forEach(name => {
+    const card = createElement("div","team-card");
+    const remove = createElement("button","favorite","★");
+    remove.addEventListener("click",() => toggleFavorite(name));
+
+    card.append(remove,createElement("div","team-name",name));
+    container.appendChild(card);
+  });
+}
+
+function renderTeamSearch() {
+  const term = document.getElementById("team-search").value.toLowerCase();
+  const container = document.getElementById("team-search-results");
+  container.replaceChildren();
+
+  if (!term) return;
+
+  const allTeams = [];
+
+  Object.entries(data).forEach(([league,teams]) => {
+    teams.forEach(team => {
+      allTeams.push({name:team[0],group:team[1],league});
+    });
+  });
+
+  const matches = allTeams.filter(team =>
+    team.name.toLowerCase().includes(term)
+  ).slice(0,30);
+
+  matches.forEach(team => {
+    const card = createElement("div","team-card");
+    const star = createElement("button","favorite",isFavorite(team.name) ? "★" : "☆");
+
+    star.addEventListener("click",() => toggleFavorite(team.name));
+
+    card.append(
+      star,
+      createElement("div","team-name",team.name),
+      createElement("div","team-meta",team.league + " • " + team.group)
+    );
+
+    container.appendChild(card);
+  });
+
+  if (!matches.length) {
+    container.appendChild(createElement("p","empty","No matching teams found."));
+  }
+}
+
+document.getElementById("team-search").addEventListener("input",renderTeamSearch);
+
+// =====================================
+// NOTIFICATIONS
+// =====================================
+
+document.getElementById("enable-notifications").addEventListener("click",async () => {
+  const status = document.getElementById("notification-status");
+
+  if (!("Notification" in window)) {
+    status.textContent = "Notifications are not supported by this browser.";
+    return;
+  }
+
+  const permission = await Notification.requestPermission();
+
+  status.textContent = permission === "granted"
+    ? "Notifications enabled. Favourite-team scoring alerts can now appear while this site is open."
+    : "Notifications were not enabled. You can change this in your browser settings.";
+});
+
+function checkFavoriteScoreChanges() {
+  games.forEach(game => {
+    const involvesFavorite = isFavorite(game.home) || isFavorite(game.away);
+    if (!involvesFavorite) return;
+
+    const score = game.awayScore + "-" + game.homeScore;
+    const oldScore = previousScores[game.id];
+
+    if (oldScore && oldScore !== score &&
+        "Notification" in window &&
+        Notification.permission === "granted") {
+      new Notification("Sports Edge: Score Update",{
+        body:game.away + " " + game.awayScore +
+          " - " + game.homeScore + " " + game.home
+      });
+    }
+
+    previousScores[game.id] = score;
+  });
+}
+
+// =====================================
+// GAME DETAILS
+// =====================================
+
+async function openGameDetails(game) {
+  const section = document.getElementById("game-details");
   const title = document.getElementById("game-details-title");
   const content = document.getElementById("game-details-content");
 
   title.textContent = game.away + " vs " + game.home;
+  content.replaceChildren();
 
-  content.innerHTML = `
-    <h3>Game Information</h3>
-    <p><strong>League:</strong> ${game.league}</p>
-    <p><strong>Status:</strong> ${game.status}</p>
-    <p><strong>Score:</strong> ${game.away} ${game.awayScore} - ${game.homeScore} ${game.home}</p>
-    <p><strong>Period / Quarter:</strong> ${game.period || "Not available"}</p>
-    <p><strong>Game Clock:</strong> ${game.clock || "Not available"}</p>
-    <p>More detailed team and player statistics will be added next.</p>
-  `;
+  section.style.display = "block";
+  section.scrollIntoView({behavior:"smooth"});
 
-  details.style.display = "block";
-  details.scrollIntoView({ behavior: "smooth" });
-});
-      scoreContainer.appendChild(card);
-    });
-  }
+  const grid = createElement("div","detail-grid");
 
-  async function refreshScores() {
-    scoreStatus.textContent = "Updating scores...";
+  const details = [
+    ["League",game.league],
+    ["Status",game.completed ? "Final" : game.status],
+    ["Score",game.away + " " + game.awayScore + " - " + game.homeScore + " " + game.home],
+    ["Period / Quarter",game.period || "Not available"],
+    ["Game Clock",game.clock || "Not available"],
+    ["Venue",game.venue || "Not available"]
+  ];
 
-    const results = await Promise.allSettled(
-      feeds.map(feed => loadLeague(feed))
+  details.forEach(item => {
+    const box = createElement("div","detail-item");
+    box.append(
+      createElement("strong","",item[0]),
+      createElement("div","",item[1])
+    );
+    grid.appendChild(box);
+  });
+
+  content.appendChild(grid);
+
+  const loading = createElement("p","muted","Loading available game statistics...");
+  content.appendChild(loading);
+
+  try {
+    const response = await fetch(
+      "https://site.api.espn.com/apis/site/v2/sports/" +
+      (game.league === "NFL" ? "football/nfl" :
+       game.league === "NHL" ? "hockey/nhl" :
+       game.league === "NCAA Football" ? "football/college-football" :
+       "hockey/mens-college-hockey") +
+      "/summary?event=" + encodeURIComponent(game.id)
     );
 
-    games = [];
-    let successful = 0;
+    if (!response.ok) throw new Error("Game statistics unavailable");
 
-    results.forEach((result, index) => {
-      if (result.status === "fulfilled") {
-        successful++;
-        games.push(...result.value);
-      } else {
-        console.warn("Sports Edge feed unavailable:", feeds[index].name);
-      }
-    });
+    const summary = await response.json();
+    loading.remove();
 
-    lastUpdated = new Date();
+    const scoring = summary.scoringPlays || [];
 
-    if (successful === feeds.length) {
-      scoreStatus.textContent =
-        "All four feeds checked • Updated " + lastUpdated.toLocaleTimeString();
-    } else if (successful > 0) {
-      scoreStatus.textContent =
-        successful + " of 4 league feeds available • Updated " +
-        lastUpdated.toLocaleTimeString();
+    content.appendChild(createElement("h3","","Scoring Plays"));
+
+    if (!scoring.length) {
+      content.appendChild(createElement("p","muted",
+        "Scoring play information is not available for this game."
+      ));
     } else {
-      scoreStatus.textContent =
-        "Live feeds are temporarily unavailable. Please try again later.";
+      scoring.forEach(play => {
+        const item = createElement("div","detail-item");
+        item.style.marginTop = "8px";
+        item.textContent =
+          (play.period?.displayValue || "") + " " +
+          (play.clock?.displayValue || "") + " — " +
+          (play.text || play.shortDescription || "Scoring play");
+        content.appendChild(item);
+      });
     }
 
-    renderScores();
-  }
+    const boxscore = summary.boxscore;
 
-  document.querySelectorAll("[data-score-league]").forEach(button => {
-    button.addEventListener("click", () => {
-      selectedLeague = button.dataset.scoreLeague;
+    if (boxscore?.teams?.length) {
+      content.appendChild(createElement("h3","","Team Statistics"));
 
-      document.querySelectorAll("[data-score-league]").forEach(item => {
-        item.classList.toggle("active", item === button);
+      boxscore.teams.forEach(team => {
+        const teamName = team.team?.displayName || "Team";
+        content.appendChild(createElement("h4","",teamName));
+
+        (team.statistics || []).forEach(stat => {
+          const row = createElement("div","detail-item");
+          row.style.marginTop = "6px";
+          row.textContent =
+            (stat.label || stat.name || "Statistic") + ": " +
+            (stat.displayValue || stat.value || "Not available");
+          content.appendChild(row);
+        });
       });
+    }
 
-      renderScores();
-    });
-  });
-document.getElementById("close-game-details").addEventListener("click", function () {
+    if (!scoring.length && !boxscore?.teams?.length) {
+      content.appendChild(createElement("p","muted",
+        "The available feed did not return detailed statistics for this game."
+      ));
+    }
+
+  } catch(error) {
+    loading.textContent =
+      "Detailed statistics could not be retrieved from the available feed. The game score and status above are still available.";
+  }
+}
+
+document.getElementById("back-to-games").addEventListener("click",() => {
   document.getElementById("game-details").style.display = "none";
-  document.getElementById("live-scoreboard").scrollIntoView({
-    behavior: "smooth"
-  });
+  document.getElementById("home-page").scrollIntoView({behavior:"smooth"});
 });
-  refreshScores();
-  setInterval(refreshScores, 30000);
-})();
+
+// =====================================
+// INITIALIZE SPORTS EDGE
+// =====================================
+
+renderFavorites();
+renderTeamSearch();
+loadCollegeFootball();
+refreshScores();
+
+setInterval(refreshScores,30000);
 
 </script>
 </body>
