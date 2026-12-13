@@ -128,14 +128,26 @@ input { flex:1; }
 .team-name { font-weight:700; }
 .team-card { cursor:pointer; }
 .team-card button { float:right; }
+
 #game-details,#profile { display:none; }
+
 #game-details {
+  position:fixed;
+  z-index:1000;
+  top:50%;
+  left:50%;
+  transform:translate(-50%,-50%);
+  width:min(900px,calc(100% - 30px));
+  max-height:calc(100vh - 40px);
+  overflow-y:auto;
   background:var(--panel2);
-  border:1px solid var(--border);
+  border:1px solid var(--accent);
   border-radius:12px;
   padding:20px;
-  margin-top:20px;
+  margin:0;
+  box-shadow:0 0 0 100vmax rgba(0,0,0,.78);
 }
+
 .detail-grid {
   display:grid;
   grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
@@ -863,7 +875,7 @@ async function openGameDetails(game) {
   content.replaceChildren();
 
   section.style.display = "block";
-  section.scrollIntoView({behavior:"smooth"});
+document.body.style.overflow = "hidden";
 
   const grid = createElement("div","detail-grid");
 
@@ -959,7 +971,7 @@ async function openGameDetails(game) {
 
 document.getElementById("back-to-games").addEventListener("click",() => {
   document.getElementById("game-details").style.display = "none";
-  document.getElementById("home-page").scrollIntoView({behavior:"smooth"});
+  document.body.style.overflow = "";
 });
 
 // =====================================
