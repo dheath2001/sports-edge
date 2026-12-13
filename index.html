@@ -1,32 +1,22 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Sports Edge</title>
-
 <style>
 :root {
-  --bg:#090d16;
-  --panel:#111827;
-  --panel2:#182235;
-  --border:#26344b;
-  --text:#f4f7fb;
-  --muted:#9aa9bd;
-  --accent:#43a5ff;
-  --green:#36d399;
+  --bg:#090d16; --panel:#111827; --panel2:#182235;
+  --border:#26344b; --text:#f4f7fb; --muted:#9aa9bd;
+  --accent:#43a5ff; --green:#36d399;
 }
 * { box-sizing:border-box; }
 body {
-  margin:0;
-  background:var(--bg);
-  color:var(--text);
+  margin:0; background:var(--bg); color:var(--text);
   font-family:Arial,sans-serif;
 }
 header {
-  padding:22px 5%;
-  background:#0d1422;
+  padding:22px 5%; background:#0d1422;
   border-bottom:1px solid var(--border);
 }
 .brand { font-size:29px;font-weight:800;letter-spacing:1px; }
@@ -40,157 +30,83 @@ p { line-height:1.5; }
 .nav,.filters,.controls {
   display:flex;flex-wrap:wrap;gap:9px;margin:18px 0;
 }
-button,select,input {
-  font:inherit;
-}
+button,select,input { font:inherit; }
 .nav button,.filter-button,.action-button {
-  background:var(--panel);
-  color:var(--text);
-  border:1px solid var(--border);
-  border-radius:8px;
-  padding:11px 16px;
-  cursor:pointer;
-  font-weight:700;
+  background:var(--panel);color:var(--text);
+  border:1px solid var(--border);border-radius:8px;
+  padding:11px 16px;cursor:pointer;font-weight:700;
 }
 .nav button.active,.filter-button.active {
-  background:var(--accent);
-  color:#06111e;
-  border-color:var(--accent);
+  background:var(--accent);color:#06111e;border-color:var(--accent);
 }
 button:hover { border-color:var(--accent); }
 input,select {
-  background:var(--panel);
-  color:var(--text);
-  border:1px solid var(--border);
-  border-radius:8px;
-  padding:12px;
-  min-width:150px;
+  background:var(--panel);color:var(--text);
+  border:1px solid var(--border);border-radius:8px;
+  padding:12px;min-width:150px;
 }
 input { flex:1; }
-.section-title {
-  margin:25px 0 12px;
-  font-size:19px;
-}
+.section-title { margin:25px 0 12px;font-size:19px; }
 .panel {
-  background:var(--panel);
-  border:1px solid var(--border);
-  border-radius:12px;
-  padding:18px;
-  margin:18px 0;
+  background:var(--panel);border:1px solid var(--border);
+  border-radius:12px;padding:18px;margin:18px 0;
 }
 .game-grid,.team-grid {
-  display:grid;
-  grid-template-columns:repeat(auto-fill,minmax(250px,1fr));
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));
   gap:12px;
 }
 .game-card,.team-card {
-  background:var(--panel);
-  border:1px solid var(--border);
-  color:var(--text);
-  border-radius:10px;
-  padding:16px;
-  text-align:left;
-  width:100%;
+  background:var(--panel);border:1px solid var(--border);
+  color:var(--text);border-radius:10px;padding:16px;
+  text-align:left;width:100%;
 }
 .game-card { cursor:pointer; }
 .game-card:hover,.team-card:hover {
-  border-color:var(--accent);
-  background:var(--panel2);
+  border-color:var(--accent);background:var(--panel2);
 }
 .game-league,.team-meta {
-  color:var(--muted);
-  font-size:12px;
-  margin-bottom:9px;
+  color:var(--muted);font-size:12px;margin-bottom:9px;
 }
-.game-matchup {
-  font-weight:700;
-  font-size:16px;
-  line-height:1.6;
-}
-.game-status {
-  color:var(--muted);
-  font-size:12px;
-  margin-top:8px;
-}
-.live-dot {
-  color:var(--green);
-  font-weight:bold;
-}
+.game-matchup { font-weight:700;font-size:16px;line-height:1.6; }
+.game-status { color:var(--muted);font-size:12px;margin-top:8px; }
+.live-dot { color:var(--green);font-weight:bold; }
 .favorite {
-  color:#ffd166;
-  font-size:20px;
-  float:right;
-  background:none;
-  border:0;
-  padding:0 4px;
-  cursor:pointer;
+  color:#ffd166;font-size:20px;float:right;background:none;
+  border:0;padding:0 4px;cursor:pointer;
 }
 .team-name { font-weight:700; }
 .team-card { cursor:pointer; }
 .team-card button { float:right; }
-
 #game-details,#profile { display:none; }
-
 #game-details {
-  position:fixed;
-  z-index:1000;
-  top:50%;
-  left:50%;
+  position:fixed;z-index:1000;top:50%;left:50%;
   transform:translate(-50%,-50%);
   width:min(900px,calc(100% - 30px));
-  max-height:calc(100vh - 40px);
-  overflow-y:auto;
-  background:var(--panel2);
-  border:1px solid var(--accent);
-  border-radius:12px;
-  padding:20px;
-  margin:0;
+  max-height:calc(100vh - 40px);overflow-y:auto;
+  background:var(--panel2);border:1px solid var(--accent);
+  border-radius:12px;padding:20px;margin:0;
   box-shadow:0 0 0 100vmax rgba(0,0,0,.78);
 }
-
 .detail-grid {
-  display:grid;
-  grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
   gap:10px;
 }
-.detail-item {
-  background:var(--panel);
-  border-radius:8px;
-  padding:12px;
-}
+.detail-item { background:var(--panel);border-radius:8px;padding:12px; }
 .detail-item strong {
-  display:block;
-  color:var(--muted);
-  font-size:12px;
-  margin-bottom:6px;
+  display:block;color:var(--muted);font-size:12px;margin-bottom:6px;
 }
-.score-large {
-  font-size:26px;
-  font-weight:bold;
-}
+.score-large { font-size:26px;font-weight:bold; }
 .empty { color:var(--muted);padding:20px 0; }
 .badge {
-  display:inline-block;
-  border-radius:20px;
-  padding:5px 9px;
-  font-size:11px;
-  font-weight:bold;
-  background:#25344a;
+  display:inline-block;border-radius:20px;padding:5px 9px;
+  font-size:11px;font-weight:bold;background:#25344a;
 }
 .badge.live { background:#174b3d;color:#8cf0c4; }
 .hidden { display:none!important; }
-.notice {
-  color:var(--muted);
-  font-size:12px;
-  line-height:1.5;
-  margin-top:25px;
-}
+.notice { color:var(--muted);font-size:12px;line-height:1.5;margin-top:25px; }
 footer {
-  border-top:1px solid var(--border);
-  padding:22px;
-  color:var(--muted);
-  text-align:center;
-  font-size:12px;
+  border-top:1px solid var(--border);padding:22px;
+  color:var(--muted);text-align:center;font-size:12px;
 }
 @media(max-width:600px) {
   main { padding:18px 12px 40px; }
@@ -199,16 +115,12 @@ footer {
 }
 </style>
 </head>
-
 <body>
-
 <header>
   <div class="brand">SPORTS <span>EDGE</span></div>
   <div class="subtitle">Sports analytics • Teams • Matchups • Insights</div>
 </header>
-
 <main>
-
 <div class="nav" id="main-nav">
   <button class="active" data-page="home">Home</button>
   <button data-page="NCAAF">NCAA Football</button>
@@ -217,12 +129,9 @@ footer {
   <button data-page="NHL">NHL</button>
 </div>
 
-<!-- HOME DASHBOARD -->
 <section id="home-page">
-
   <h1>Today's Games</h1>
   <p class="muted">Live scores, upcoming matchups and sports analytics across all leagues.</p>
-
   <div class="panel">
     <div class="controls">
       <input id="home-search" placeholder="Search teams or matchups...">
@@ -245,38 +154,30 @@ footer {
         <option value="favorites">Favourite Teams First</option>
       </select>
     </div>
-
     <div id="score-status" class="muted">Loading games...</div>
   </div>
-
   <div id="favorite-section" class="hidden">
     <h2 class="section-title">Your Favourite Teams</h2>
     <div id="favorite-teams" class="team-grid"></div>
   </div>
-
   <div id="home-games"></div>
-
   <div class="panel">
     <h2>Find Your Team</h2>
     <p class="muted">Search every league and add teams to your favourites.</p>
     <input id="team-search" placeholder="Search for any team...">
     <div id="team-search-results" class="team-grid" style="margin-top:15px;"></div>
   </div>
-
   <div class="panel">
     <h2>Notifications</h2>
     <p class="muted">Get browser alerts when your favourite teams score while Sports Edge is open.</p>
     <button class="action-button" id="enable-notifications">Enable Notifications</button>
     <p id="notification-status" class="muted"></p>
   </div>
-
 </section>
 
-<!-- LEAGUE TEAM PAGES -->
 <section id="league-page" class="hidden">
   <h1 id="league-heading">League</h1>
   <p class="muted">Browse teams, search, and select a team to view its profile.</p>
-
   <div class="controls">
     <input id="league-search" placeholder="Search teams...">
     <select id="division-filter">
@@ -287,13 +188,11 @@ footer {
       <option value="name">Sort alphabetically</option>
     </select>
   </div>
-
   <div id="team-count" class="section-title"></div>
   <div id="teams" class="team-grid"></div>
   <div id="profile" class="panel"></div>
 </section>
 
-<!-- GAME DETAILS -->
 <section id="game-details">
   <button class="action-button" id="back-to-games">← Back</button>
   <h2 id="game-details-title">Game Details</h2>
@@ -306,14 +205,10 @@ footer {
   advanced analytics, predictions and odds comparisons will be added
   as verified data sources become available.
 </div>
-
 </main>
-
 <footer>SPORTS EDGE • Independent sports analytics project</footer>
-
 <script>
-
-// =====================================
+  // =====================================
 // SPORTS EDGE TEAM DIRECTORY
 // =====================================
 
@@ -353,10 +248,7 @@ let data = {
 };
 
 const leagueOrder = [
-  "NFL",
-  "NHL",
-  "NCAA Football",
-  "NCAA Men's Hockey"
+  "NFL","NHL","NCAA Football","NCAA Men's Hockey"
 ];
 
 const feedMap = {
@@ -435,7 +327,8 @@ document.querySelectorAll("[data-page]").forEach(button => {
     document.getElementById("home-page").classList.toggle("hidden",page !== "home");
     document.getElementById("league-page").classList.toggle("hidden",page === "home");
     document.getElementById("game-details").style.display = "none";
-document.body.style.overflow = "";
+    document.body.style.overflow = "";
+    currentDetailGame = null;
 
     if (page !== "home") {
       currentLeague = page;
@@ -636,7 +529,6 @@ async function refreshScores() {
   });
 
   games = updated;
-
   checkFavoriteScoreChanges();
 
   status.textContent = successful + " of 4 league feeds available • Updated " +
@@ -659,10 +551,8 @@ function renderHomeGames() {
   let list = games.filter(game => {
     const matchesSearch =
       (game.home + " " + game.away + " " + game.league).toLowerCase().includes(term);
-
     const matchesLeague = league === "all" || game.league === league;
     const matchesStatus = status === "all" || gameState(game) === status;
-
     return matchesSearch && matchesLeague && matchesStatus;
   });
 
@@ -679,7 +569,6 @@ function renderHomeGames() {
       const stateOrder = {live:0,upcoming:1,completed:2};
       const stateDifference = stateOrder[gameState(a)] - stateOrder[gameState(b)];
       if (stateDifference !== 0) return stateDifference;
-
       return leagueOrder.indexOf(a.league) - leagueOrder.indexOf(b.league);
     });
   }
@@ -706,12 +595,9 @@ function renderHomeGames() {
 
     const section = createElement("section","");
     section.appendChild(createElement("h2","section-title",leagueName));
-
     const grid = createElement("div","game-grid");
 
-    leagueGames.forEach(game => {
-      grid.appendChild(createGameCard(game));
-    });
+    leagueGames.forEach(game => grid.appendChild(createGameCard(game)));
 
     section.appendChild(grid);
     container.appendChild(section);
@@ -735,7 +621,6 @@ function createGameCard(game) {
     new Date(game.date).toLocaleString();
 
   const status = createElement("div","game-status",label);
-
   if (state === "live") status.classList.add("live-dot");
 
   if (isFavorite(game.home) || isFavorite(game.away)) {
@@ -754,8 +639,7 @@ function createGameCard(game) {
   document.getElementById(id).addEventListener("input",renderHomeGames);
   document.getElementById(id).addEventListener("change",renderHomeGames);
 });
-
-// =====================================
+  // =====================================
 // FAVOURITE TEAMS
 // =====================================
 
@@ -805,7 +689,10 @@ function renderTeamSearch() {
     const card = createElement("div","team-card");
     const star = createElement("button","favorite",isFavorite(team.name) ? "★" : "☆");
 
-    star.addEventListener("click",() => toggleFavorite(team.name));
+    star.addEventListener("click",event => {
+      event.stopPropagation();
+      toggleFavorite(team.name);
+    });
 
     card.append(
       star,
@@ -867,7 +754,6 @@ function checkFavoriteScoreChanges() {
 // GAME DETAILS
 // =====================================
 
-
 let currentDetailGame = null;
 let detailRefreshInProgress = false;
 
@@ -904,32 +790,29 @@ async function refreshOpenGameDetails() {
     title.textContent = game.away + " vs " + game.home;
     content.replaceChildren();
 
-    const grid = createElement("div", "detail-grid");
+    const grid = createElement("div","detail-grid");
 
     const details = [
-      ["League", game.league],
-      ["Status", game.completed ? "Final" : game.status],
-      ["Score", game.away + " " + game.awayScore + " - " +
+      ["League",game.league],
+      ["Status",game.completed ? "Final" : game.status],
+      ["Score",game.away + " " + game.awayScore + " - " +
         game.homeScore + " " + game.home],
-      ["Period / Quarter", game.period || "Not available"],
-      ["Game Clock", game.clock || "Not available"],
-      ["Venue", game.venue || "Not available"]
+      ["Period / Quarter",game.period || "Not available"],
+      ["Game Clock",game.clock || "Not available"],
+      ["Venue",game.venue || "Not available"]
     ];
 
     details.forEach(item => {
-      const box = createElement("div", "detail-item");
+      const box = createElement("div","detail-item");
       box.append(
-        createElement("strong", "", item[0]),
-        createElement("div", "", item[1])
+        createElement("strong","",item[0]),
+        createElement("div","",item[1])
       );
       grid.appendChild(box);
     });
 
     content.appendChild(grid);
-
-    content.appendChild(
-      createElement("p", "muted", "Updating live game information...")
-    );
+    content.appendChild(createElement("p","muted","Updating live game information..."));
 
     const sportPath =
       game.league === "NFL" ? "football/nfl" :
@@ -950,8 +833,6 @@ async function refreshOpenGameDetails() {
 
     content.replaceChildren(grid);
 
-    // SCORING PLAYS
-    
     // HOCKEY PLAY-BY-PLAY
     let hockeyPlays = [];
 
@@ -969,7 +850,7 @@ async function refreshOpenGameDetails() {
           hockeyPlays = playsData.items || [];
         }
       } catch (error) {
-        console.warn("Hockey play-by-play unavailable:", error);
+        console.warn("Hockey play-by-play unavailable:",error);
       }
     }
 
@@ -978,95 +859,84 @@ async function refreshOpenGameDetails() {
       ? hockeyPlays.filter(play => play.scoringPlay === true)
       : (summary.scoringPlays || []);
 
-    content.appendChild(createElement("h3", "", "Scoring Plays"));
+    content.appendChild(createElement("h3","","Scoring Plays"));
 
     if (!scoring.length) {
       content.appendChild(createElement(
-        "p", "muted",
+        "p","muted",
         "No scoring plays have been returned by ESPN yet."
       ));
     } else {
       scoring.forEach(play => {
-        const item = createElement("div", "detail-item");
+        const item = createElement("div","detail-item");
         item.style.marginTop = "8px";
-
         item.textContent =
           (play.period?.displayValue || "") + " " +
           (play.clock?.displayValue || "") + " — " +
           (play.text || play.shortText || "Goal");
-
         content.appendChild(item);
       });
     }
 
     // HOCKEY PENALTIES
     if (game.league === "NHL") {
-      const penalties = hockeyPlays.filter(
-        play => play.isPenalty === true
-      );
+      const penalties = hockeyPlays.filter(play => play.isPenalty === true);
 
-      content.appendChild(createElement("h3", "", "Penalties"));
+      content.appendChild(createElement("h3","","Penalties"));
 
       if (!penalties.length) {
         content.appendChild(createElement(
-          "p", "muted",
+          "p","muted",
           "No penalty events have been returned by ESPN yet."
         ));
       } else {
         penalties.forEach(play => {
-          const item = createElement("div", "detail-item");
+          const item = createElement("div","detail-item");
           item.style.marginTop = "8px";
-
           item.textContent =
             (play.period?.displayValue || "") + " " +
             (play.clock?.displayValue || "") + " — " +
             (play.text || play.shortText || "Penalty");
-
           content.appendChild(item);
         });
       }
     }
 
-
     // TEAM STATISTICS
     const boxscore = summary.boxscore;
 
-    content.appendChild(createElement("h3", "", "Team Statistics"));
+    content.appendChild(createElement("h3","","Team Statistics"));
 
     if (boxscore?.teams?.length) {
       boxscore.teams.forEach(team => {
         const teamName = team.team?.displayName || "Team";
-
-        content.appendChild(createElement("h4", "", teamName));
+        content.appendChild(createElement("h4","",teamName));
 
         (team.statistics || []).forEach(stat => {
-          const row = createElement("div", "detail-item");
+          const row = createElement("div","detail-item");
           row.style.marginTop = "6px";
-
           row.textContent =
             (stat.label || stat.name || "Statistic") + ": " +
             (stat.displayValue || stat.value || "Not available");
-
           content.appendChild(row);
         });
       });
     } else {
       content.appendChild(createElement(
-        "p", "muted",
+        "p","muted",
         "Team statistics are not available for this game."
       ));
     }
 
     // INDIVIDUAL PLAYER STATISTICS
-    content.appendChild(createElement("h3", "", "Player Statistics"));
+    content.appendChild(createElement("h3","","Player Statistics"));
 
     const playerTeams = boxscore?.players || [];
     let playerStatsFound = false;
 
     playerTeams.forEach(team => {
       const teamName = team.team?.displayName || "Team";
-
-      content.appendChild(createElement("h4", "", teamName));
+      content.appendChild(createElement("h4","",teamName));
 
       (team.statistics || []).forEach(group => {
         const athletes = group.athletes || [];
@@ -1075,12 +945,11 @@ async function refreshOpenGameDetails() {
         playerStatsFound = true;
 
         const heading = createElement(
-          "h5", "", group.name || group.text || "Player Stats"
+          "h5","",group.name || group.text || "Player Stats"
         );
-
         content.appendChild(heading);
 
-        const wrapper = createElement("div", "");
+        const wrapper = createElement("div","");
         wrapper.style.overflowX = "auto";
 
         const table = document.createElement("table");
@@ -1091,7 +960,7 @@ async function refreshOpenGameDetails() {
 
         const header = document.createElement("tr");
 
-        ["Player", ...(group.names || [])].forEach(name => {
+        ["Player",...(group.names || [])].forEach(name => {
           const cell = document.createElement("th");
           cell.textContent = name;
           cell.style.padding = "9px";
@@ -1106,8 +975,7 @@ async function refreshOpenGameDetails() {
           const row = document.createElement("tr");
 
           const nameCell = document.createElement("td");
-          nameCell.textContent =
-            player.athlete?.displayName || "Player";
+          nameCell.textContent = player.athlete?.displayName || "Player";
           nameCell.style.padding = "9px";
           row.appendChild(nameCell);
 
@@ -1128,23 +996,22 @@ async function refreshOpenGameDetails() {
 
     if (!playerStatsFound) {
       content.appendChild(createElement(
-        "p", "muted",
+        "p","muted",
         "Individual player statistics are not available from ESPN for this game yet."
       ));
     }
 
     content.appendChild(createElement(
-      "p", "muted",
+      "p","muted",
       "Last refreshed: " + new Date().toLocaleTimeString()
     ));
 
   } catch (error) {
-    console.error("Game details error:", error);
+    console.error("Game details error:",error);
 
     const content = document.getElementById("game-details-content");
-
     content.appendChild(createElement(
-      "p", "muted",
+      "p","muted",
       "Some game details could not be retrieved. The available score information is still shown."
     ));
   } finally {
@@ -1158,72 +1025,16 @@ setInterval(() => {
       document.getElementById("game-details").style.display !== "none") {
     refreshOpenGameDetails();
   }
-}, 15000);
+},15000);
 
 // CLOSE GAME DETAILS
-document.getElementById("back-to-games").addEventListener("click", () => {
-  const details = document.getElementById("game-details");
-
-  details.style.display = "none";
-  details.style.visibility = "hidden";
-  details.style.opacity = "0";
-
-  document.body.style.overflow = "";
-  currentDetailGame = null;
-});
-
-
-  
-    } else {
-      scoring.forEach(play => {
-        const item = createElement("div","detail-item");
-        item.style.marginTop = "8px";
-        item.textContent =
-          (play.period?.displayValue || "") + " " +
-          (play.clock?.displayValue || "") + " — " +
-          (play.text || play.shortDescription || "Scoring play");
-        content.appendChild(item);
-      });
-    }
-
-    const boxscore = summary.boxscore;
-
-    if (boxscore?.teams?.length) {
-      content.appendChild(createElement("h3","","Team Statistics"));
-
-      boxscore.teams.forEach(team => {
-        const teamName = team.team?.displayName || "Team";
-        content.appendChild(createElement("h4","",teamName));
-
-        (team.statistics || []).forEach(stat => {
-          const row = createElement("div","detail-item");
-          row.style.marginTop = "6px";
-          row.textContent =
-            (stat.label || stat.name || "Statistic") + ": " +
-            (stat.displayValue || stat.value || "Not available");
-          content.appendChild(row);
-        });
-      });
-    }
-
-    if (!scoring.length && !boxscore?.teams?.length) {
-      content.appendChild(createElement("p","muted",
-        "The available feed did not return detailed statistics for this game."
-      ));
-    }
-
-  } catch(error) {
-    loading.textContent =
-      "Detailed statistics could not be retrieved from the available feed. The game score and status above are still available.";
-  }
-}
-
 document.getElementById("back-to-games").addEventListener("click",() => {
   const details = document.getElementById("game-details");
   details.style.display = "none";
   details.style.visibility = "hidden";
   details.style.opacity = "0";
   document.body.style.overflow = "";
+  currentDetailGame = null;
 });
 
 // =====================================
