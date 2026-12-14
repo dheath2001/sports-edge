@@ -1,0 +1,87 @@
+name: Test Independent NHL Directory
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-directory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Test Wikidata NHL coverage
+        run: |
+          python3 - <<'PY'
+          import json
+          import urllib.request
+          import urllib.parse
+
+          query = """
+          SELECT
+            (COUNT(DISTINCT ?player) AS ?nhlPlayers)
+            (COUNT(DISTINCT ?withESPN) AS ?bothIDs)
+            (COUNT(DISTINCT ?withPosition) AS ?positions)
+          WHERE {
+            ?player wdt:P3522 ?nhlID.
+
+            OPTIONAL {
+              ?player wdt:P3687 ?espnID.
+              BIND(?player AS ?withESPN)
+            }
+
+            OPTIONAL {
+              ?player wdt:P413 ?position.
+              BIND(?player AS ?withPosition)
+            }
+          }
+          """
+
+          def fetch(query):
+              url = (
+                  "https://query.wikidata.org/sparql?"
+                  + urllib.parse.urlencode({
+                      "query": query,
+                      "format": "json"
+                  })
+              )
+
+              request = urllib.request.Request(
+                  url,
+                  headers={
+                      "User-Agent": "SportsEdgeDirectoryTest/1.0 (https://github.com/dheath2001/sports-edge)",
+                      "Accept": "application/sparql-results+json"
+                  }
+              )
+
+              with urllib.request.urlopen(
+                  request, timeout=90
+              ) as response:
+                  return json.load(response)
+
+          data = fetch(query)
+          row = data["results"]["bindings"][0]
+
+          print("================================")
+          print("SPORTS EDGE - DIRECTORY TEST")
+          print("================================")
+          print("Players with NHL IDs:", row["nhlPlayers"]["value"])
+          print("Players with both IDs:", row["bothIDs"]["value"])
+          print("Players with positions:", row["positions"]["value"])
+
+          espn_query = """
+          SELECT (COUNT(DISTINCT ?player) AS ?total)
+          WHERE {
+            ?player wdt:P3687 ?espnID.
+          }
+          """
+
+          espn_data = fetch(espn_query)
+          total = espn_data["results"]["bindings"][0]["total"]["value"]
+
+          print("Players with ESPN IDs:", total)
+          print("================================")
+          print("SUCCESS: Directory coverage tested")
+          PY
