@@ -135,5 +135,18 @@ jobs:
           with open("nhl-players.json", "w", encoding="utf-8") as file:
               json.dump(directory, file, ensure_ascii=False, indent=2)
 
-          print("SUCCESS: NHL player directory validated")
+                    print("SUCCESS: NHL player directory validated")
           PY
+
+      - name: Validate generated directory
+        run: |
+          python3 -m json.tool nhl-players.json > /dev/null
+          ls -lh nhl-players.json
+
+      - name: Upload NHL directory for testing
+        uses: actions/upload-artifact@v4
+        with:
+          name: nhl-player-directory
+          path: nhl-players.json
+          retention-days: 7
+          if-no-files-found: error
