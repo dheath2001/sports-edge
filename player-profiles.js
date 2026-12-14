@@ -6921,8 +6921,811 @@
     });
   };
 
+    /* ==========================================
+     SPORTS EDGE — PLAYER PROFILES V7.3
+     League-wide NHL player directory
+  ========================================== */
+
+  let v73Directory = [];
+  let v73DirectoryTime = 0;
+  let v73Pending = null;
+  let v73Query = "";
+  let v73Team = "";
+  let v73Position = "";
+  let v73Limit = 40;
+  let v73Progress = "";
+  let v73Failed = 0;
+
+  const v73CacheKey = "sports-edge-nhl-directory-v73";
+  const v73CacheAge = 6 * 60 * 60 * 1000;
+
+  const v73PreviousOpen =
+    window.openSportsEdgePlayerProfile;
+
+  window.openSportsEdgePlayerProfile =
+    function(player) {
+      v73Query = "";
+      v73Team = "";
+      v73Position = "";
+      v73Limit = 40;
+
+      v73PreviousOpen(player);
+    };
+
+  const v73CSS = document.createElement("style");
+
+  v73CSS.textContent = `
+    .spp-v73-search {
+      width: 100%;
+      box-sizing: border-box;
+      background: #182235;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      color: #f1f5f9;
+      padding: 15px;
+      font-size: 16px;
+      margin-bottom: 15px;
+      outline: none;
+    }
+
+    .spp-v73-search:focus {
+      border-color: #43a5ff;
+    }
+
+    .spp-v73-results {
+      display: grid;
+      grid-template-columns:
+        repeat(auto-fit, minmax(240px, 1fr));
+      gap: 10px;
+      max-height: 480px;
+      overflow-y: auto;
+      padding: 4px;
+    }
+
+    .spp-v73-player {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      background: #182235;
+      border: 1px solid #334155;
+      border-left: 4px solid
+        var(--v73-color, #43a5ff);
+      border-radius: 10px;
+      color: #f1f5f9;
+      text-align: left;
+      cursor: pointer;
+      min-height: 80px;
+      width: 100%;
+    }
+
+    .spp-v73-player:hover {
+      background: #263750;
+      border-color: #43a5ff;
+    }
+
+    .spp-v73-player:disabled {
+      opacity: .55;
+      cursor: wait;
+    }
+
+    .spp-v73-player img {
+      width: 65px;
+      height: 55px;
+      object-fit: contain;
+    }
+
+    .spp-v73-player strong {
+      display: block;
+      font-size: 15px;
+      margin-bottom: 5px;
+    }
+
+    .spp-v73-player small {
+      color: #94a3b8;
+      line-height: 1.5;
+    }
+
+    .spp-v73-arrow {
+      margin-left: auto;
+      color: #43a5ff;
+      font-size: 22px;
+    }
+
+    .spp-v73-status {
+      color: #94a3b8;
+      font-size: 13px;
+      margin: 12px 0;
+    }
+
+    .spp-v73-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 15px;
+    }
+
+    .spp-v73-progress {
+      height: 6px;
+      border-radius: 6px;
+      background: #334155;
+      overflow: hidden;
+      margin: 12px 0;
+    }
+
+    .spp-v73-progress div {
+      height: 100%;
+      background: #43a5ff;
+      transition: width .25s;
+    }
+
+    @media(max-width: 600px) {
+      .spp-v73-results {
+        grid-template-columns: 1fr;
+      }
+    }
+  `;
+
+  document.head.appendChild(v73CSS);
+
+  function v73PositionName(value) {
+    const position = String(value || "")
+      .trim().toUpperCase();
+
+    const positions = {
+      C: "Center",
+      LW: "Left Wing",
+      RW: "Right Wing",
+      L: "Left Wing",
+      R: "Right Wing",
+      D: "Defense",
+      LD: "Defense",
+      RD: "Defense",
+      F: "Forward",
+      G: "Goalie"
+    };
+
+    return positions[position] ||
+      value || "Unknown";
+  }
+
+  function v73PositionGroup(value) {
+    const position = String(value || "")
+      .trim().toUpperCase();
+
+    if (/^(D|LD|RD)$/.test(position) ||
+        /DEFEN[CS]/.test(position)) {
+      return "D";
+    }
+
+    if (/^(C|LW|RW|L|R|F|W)$/.test(position) ||
+        /CENTER|CENTRE|WING|FORWARD/.test(position)) {
+      return "F";
+    }
+
+    return "";
+  }
+
+  function v73ReadCache() {
+    try {
+      const saved = JSON.parse(
+        localStorage.getItem(v73CacheKey)
+      );
+
+      if (
+        !saved ||
+        !Array.isArray(saved.players) ||
+        !Array.isArray(saved.teams) ||
+        !saved.players.length ||
+        Date.now() - saved.time > v73CacheAge
+      ) return;
+
+      v73Directory = saved.players;
+      v7Teams = saved.teams;
+      v73DirectoryTime = saved.time;
+      v73Failed = saved.failed || 0;
+
+    } catch (error) {
+      console.warn(
+        "Sports Edge directory cache:",
+        error
+      );
+    }
+  }
+
+  function v73SaveCache() {
+    try {
+      localStorage.setItem(
+        v73CacheKey,
+        JSON.stringify({
+          time: v73DirectoryTime,
+          players: v73Directory,
+          teams: v7Teams,
+          failed: v73Failed
+        })
+      );
+    } catch (error) {
+      // Search still works without local storage.
+    }
+  }
+
+  v73ReadCache();
+
+  async function v73GetRoster(team) {
+    const teamId = String(team.id);
+
+    const data = await fetchJSON(
+      "https://site.api.espn.com/apis/site/v2/" +
+      "sports/hockey/nhl/teams/" +
+      encodeURIComponent(teamId) +
+      "/roster"
+    );
+
+    if (!data) return null;
+
+    const found = new Map();
+
+    function collect(items, groupName = "") {
+      if (!Array.isArray(items)) return;
+
+      items.forEach(item => {
+        if (Array.isArray(item?.items)) {
+          collect(
+            item.items,
+            item.position ||
+            item.name ||
+            groupName
+          );
+          return;
+        }
+
+        const player = item?.athlete || item;
+
+        if (!player?.id) return;
+
+        const name =
+          player.displayName ||
+          player.fullName ||
+          [
+            player.firstName,
+            player.lastName
+          ].filter(Boolean).join(" ");
+
+        if (!name) return;
+
+        const position =
+          player.position?.abbreviation ||
+          player.position?.displayName ||
+          player.position?.name ||
+          "";
+
+        const positionText =
+          position + " " + groupName;
+
+        if (
+          /^(G|Goalie|Goaltender)$/i.test(position) ||
+          /goalie|goaltender/i.test(positionText)
+        ) return;
+
+        if (!v73PositionGroup(position)) return;
+
+        found.set(String(player.id), {
+          id: String(player.id),
+          name,
+          position,
+          teamId,
+          teamName: team.displayName,
+          teamColor: team.color,
+          headshot:
+            player.headshot?.href ||
+            "https://a.espncdn.com/i/headshots/" +
+            "nhl/players/full/" +
+            player.id + ".png"
+        });
+      });
+    }
+
+    collect(data.athletes);
+    collect(data.roster);
+
+    return found.size
+      ? [...found.values()]
+      : null;
+  }
+
+  function v73Notify() {
+    if (
+      currentPlayer &&
+      activeTab === "Compare"
+    ) {
+      root.querySelector(".spp-v73-panel")
+        ?.dispatchEvent(
+          new Event("directoryupdate")
+        );
+    }
+  }
+
+  async function v73LoadDirectory(force = false) {
+    if (v73Pending) return v73Pending;
+
+    if (
+      !force &&
+      v73Directory.length &&
+      Date.now() - v73DirectoryTime < v73CacheAge
+    ) return;
+
+    v73Pending = (async () => {
+      v73Progress = "Loading NHL teams...";
+      v73Notify();
+
+      const data = await fetchJSON(
+        "https://site.api.espn.com/apis/site/v2/" +
+        "sports/hockey/nhl/teams?limit=100"
+      );
+
+      const teams = (
+        data?.sports?.[0]?.leagues?.[0]?.teams || []
+      ).map(item => item.team)
+        .filter(team => team?.id);
+
+      if (teams.length) {
+        v7Teams = teams.sort((a, b) =>
+          String(a.displayName).localeCompare(
+            String(b.displayName)
+          )
+        );
+      }
+
+      if (!v7Teams.length) {
+        v73Progress =
+          "Team directory unavailable. Please retry.";
+        return;
+      }
+
+      const found = new Map();
+      const successfulTeams = new Set();
+
+      let completed = 0;
+      let nextTeam = 0;
+
+      v73Failed = 0;
+
+      async function worker() {
+        while (nextTeam < v7Teams.length) {
+          const team = v7Teams[nextTeam++];
+
+          let players = null;
+
+          try {
+            players = await v73GetRoster(team);
+          } catch (error) {
+            console.warn(error);
+          }
+
+          if (players?.length) {
+            successfulTeams.add(String(team.id));
+
+            v7RosterCache.set(
+              String(team.id),
+              players
+            );
+
+            players.forEach(player => {
+              found.set(player.id, player);
+            });
+
+          } else {
+            v73Failed++;
+          }
+
+          completed++;
+
+          v73Progress =
+            "Loading rosters: " +
+            completed + " / " +
+            v7Teams.length + " teams";
+
+          v73Notify();
+        }
+      }
+
+      await Promise.all(
+        Array.from(
+          {
+            length: Math.min(4, v7Teams.length)
+          },
+          () => worker()
+        )
+      );
+
+      // Retain previous roster data only
+      // for teams whose refresh failed.
+      v73Directory.forEach(player => {
+        if (
+          !successfulTeams.has(
+            String(player.teamId)
+          ) &&
+          !found.has(player.id)
+        ) {
+          found.set(player.id, player);
+        }
+      });
+
+      v73Directory = [...found.values()].sort(
+        (a, b) => a.name.localeCompare(b.name)
+      );
+
+      v73DirectoryTime = Date.now();
+
+      if (v73Directory.length) {
+        v73SaveCache();
+      }
+
+      v73Progress = "";
+
+    })();
+
+    try {
+      await v73Pending;
+
+    } catch (error) {
+      v73Progress =
+        "Directory loading failed. Please retry.";
+
+    } finally {
+      v73Pending = null;
+      v73Notify();
+    }
+  }
+
+  function v73Matches(player) {
+    if (
+      String(player.id) ===
+      String(currentPlayer?.id)
+    ) return false;
+
+    if (
+      v73Team &&
+      String(player.teamId) !== v73Team
+    ) return false;
+
+    if (
+      v73Position &&
+      v73PositionGroup(player.position) !==
+        v73Position
+    ) return false;
+
+    const name = normalizeName(player.name);
+
+    const words = v73Query
+      .trim()
+      .split(/\s+/)
+      .map(normalizeName)
+      .filter(Boolean);
+
+    return words.every(word =>
+      name.includes(word)
+    );
+  }
+
+  function v73Select(
+    parent, label, options, value, onChange
+  ) {
+    const select = el("select");
+
+    select.setAttribute("aria-label", label);
+
+    options.forEach(([key, text]) => {
+      const option = el("option", "", text);
+      option.value = key;
+      select.appendChild(option);
+    });
+
+    select.value = value;
+
+    select.onchange = () => {
+      onChange(select.value);
+    };
+
+    parent.appendChild(select);
+
+    return select;
+  }
+
+  v7SearchPanel = function(container) {
+    const panel = section(
+      "Find a Comparison Player"
+    );
+
+    panel.classList.add("spp-v73-panel");
+
+    const input = el(
+      "input",
+      "spp-v73-search"
+    );
+
+    input.type = "search";
+    input.placeholder =
+      "Search any NHL skater...";
+    input.value = v73Query;
+
+    input.setAttribute(
+      "aria-label",
+      "Search NHL skaters"
+    );
+
+    panel.appendChild(input);
+
+    const controls = el("div", "spp-controls");
+
+    panel.appendChild(controls);
+
+    const status = el(
+      "div",
+      "spp-v73-status"
+    );
+
+    panel.appendChild(status);
+
+    const results = el(
+      "div",
+      "spp-v73-results"
+    );
+
+    panel.appendChild(results);
+
+    const actions = el(
+      "div",
+      "spp-v73-actions"
+    );
+
+    panel.appendChild(actions);
+
+    function drawControls() {
+      controls.replaceChildren();
+
+      v73Select(
+        controls,
+        "Filter by NHL team",
+        [
+          ["", "All NHL Teams"],
+          ...v7Teams.map(team => [
+            String(team.id),
+            team.displayName
+          ])
+        ],
+        v73Team,
+        value => {
+          v73Team = value;
+          v73Limit = 40;
+          drawResults();
+        }
+      );
+
+      v73Select(
+        controls,
+        "Filter by position",
+        [
+          ["", "All Skaters"],
+          ["F", "Forwards"],
+          ["D", "Defensemen"]
+        ],
+        v73Position,
+        value => {
+          v73Position = value;
+          v73Limit = 40;
+          drawResults();
+        }
+      );
+    }
+
+    function drawResults() {
+      results.replaceChildren();
+      actions.replaceChildren();
+
+      const players =
+        v73Directory.filter(v73Matches);
+
+      const messages = [];
+
+      if (v73Progress) {
+        messages.push(v73Progress);
+      }
+
+      if (v73Directory.length) {
+        messages.push(
+          players.length + " matching skaters"
+        );
+
+        messages.push(
+          v73Directory.length +
+          " players in directory"
+        );
+      }
+
+      if (v73Failed && !v73Pending) {
+        messages.push(
+          v73Failed +
+          " team rosters could not be refreshed"
+        );
+      }
+
+      status.textContent =
+        messages.join(" • ");
+
+      if (
+        !players.length &&
+        !v73Pending &&
+        v73Directory.length
+      ) {
+        note(
+          results,
+          "No matching players. Try another " +
+          "name or change your filters."
+        );
+      }
+
+      players.slice(0, v73Limit)
+        .forEach(player => {
+          const button = el(
+            "button",
+            "spp-v73-player"
+          );
+
+          button.type = "button";
+          button.disabled = v7Busy;
+
+          button.style.setProperty(
+            "--v73-color",
+            safeColor(player.teamColor)
+          );
+
+          if (player.headshot) {
+            const image = el("img");
+
+            image.src = player.headshot;
+            image.alt = "";
+            image.loading = "lazy";
+
+            image.onerror = () =>
+              image.remove();
+
+            button.appendChild(image);
+          }
+
+          const info = el("div");
+
+          info.appendChild(
+            el("strong", "", player.name)
+          );
+
+          info.appendChild(
+            el(
+              "small",
+              "",
+              player.teamName + " • " +
+              v73PositionName(player.position)
+            )
+          );
+
+          button.appendChild(info);
+
+          button.appendChild(
+            el("span", "spp-v73-arrow", "›")
+          );
+
+          button.onclick = () => {
+            v7ChoosePlayer(player);
+          };
+
+          results.appendChild(button);
+        });
+
+      if (players.length > v73Limit) {
+        const more = el(
+          "button",
+          "spp-back",
+          "Show More Players"
+        );
+
+        more.onclick = () => {
+          v73Limit += 40;
+          drawResults();
+        };
+
+        actions.appendChild(more);
+      }
+
+      const refresh = el(
+        "button",
+        "spp-back",
+        v73Pending
+          ? "Loading Directory..."
+          : v73Directory.length
+            ? "Refresh Player Directory"
+            : "Load Player Directory"
+      );
+
+      refresh.disabled =
+        Boolean(v73Pending) || v7Busy;
+
+      refresh.onclick = () => {
+        v73LoadDirectory(true);
+      };
+
+      actions.appendChild(refresh);
+
+      if (
+        v73Query ||
+        v73Team ||
+        v73Position
+      ) {
+        const clear = el(
+          "button",
+          "spp-back",
+          "Clear Filters"
+        );
+
+        clear.onclick = () => {
+          v73Query = "";
+          v73Team = "";
+          v73Position = "";
+          v73Limit = 40;
+          input.value = "";
+
+          drawControls();
+          drawResults();
+        };
+
+        actions.appendChild(clear);
+      }
+    }
+
+    input.oninput = () => {
+      v73Query = input.value;
+      v73Limit = 40;
+      drawResults();
+    };
+
+    panel.addEventListener(
+      "directoryupdate",
+      () => {
+        drawControls();
+        drawResults();
+      }
+    );
+
+    drawControls();
+    drawResults();
+
+    if (v7Message) {
+      note(panel, v7Message);
+    }
+
+    note(
+      panel,
+      "Source: ESPN NHL team rosters. " +
+      "Directory cached for six hours. " +
+      "Goalies are excluded from skater comparisons. " +
+      "Roster availability may vary."
+    );
+
+    container.appendChild(panel);
+
+    if (
+      !v73Pending &&
+      (
+        !v73Directory.length ||
+        Date.now() - v73DirectoryTime >
+          v73CacheAge
+      )
+    ) {
+      v73LoadDirectory();
+    }
+  };
+
   console.log(
-    "Sports Edge Player Profiles V7.2 loaded."
+    "Sports Edge Player Profiles V7.3 loaded."
   );
 
 
