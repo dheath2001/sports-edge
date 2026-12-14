@@ -6335,9 +6335,596 @@
     v7Refresh();
   };
 
+  
+  /* ==========================================
+     SPORTS EDGE — V7.2
+     Advanced Career Comparisons
+  ========================================== */
+
+  let v72Mode = "season";
+
+  const v72PreviousOpen =
+    window.openSportsEdgePlayerProfile;
+
+  window.openSportsEdgePlayerProfile =
+    function(player) {
+      v72Mode = "season";
+      v72PreviousOpen(player);
+    };
+
+  const v72Style = document.createElement("style");
+
+  v72Style.textContent = `
+    .spp-v72-modes {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .spp-v72-mode {
+      background: #182235;
+      color: #cbd5e1;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 12px 20px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .spp-v72-mode.active {
+      background: #43a5ff;
+      color: #07111e;
+      border-color: #43a5ff;
+    }
+
+    .spp-v72-chart {
+      display: flex;
+      gap: 12px;
+      overflow-x: auto;
+      padding: 20px 0;
+      margin-bottom: 15px;
+    }
+
+    .spp-v72-column {
+      flex: 1;
+      min-width: 70px;
+      text-align: center;
+    }
+
+    .spp-v72-pair {
+      height: 220px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 5px;
+      border-bottom: 1px solid #475569;
+    }
+
+    .spp-v72-track {
+      height: 100%;
+      width: 42%;
+      display: flex;
+      align-items: flex-end;
+      position: relative;
+    }
+
+    .spp-v72-bar {
+      width: 100%;
+      border-radius: 5px 5px 0 0;
+      position: relative;
+    }
+
+    .spp-v72-value {
+      position: absolute;
+      top: -20px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 11px;
+      color: #f1f5f9;
+      white-space: nowrap;
+    }
+
+    .spp-v72-label {
+      font-size: 12px;
+      color: #94a3b8;
+      margin-top: 10px;
+    }
+
+    .spp-v72-legend {
+      display: flex;
+      gap: 22px;
+      flex-wrap: wrap;
+      margin: 15px 0;
+    }
+  `;
+
+  document.head.appendChild(v72Style);
+
+  function v72BrightColor(value) {
+    const hex = safeColor(value).slice(1);
+
+    let rgb = [
+      parseInt(hex.slice(0, 2), 16),
+      parseInt(hex.slice(2, 4), 16),
+      parseInt(hex.slice(4, 6), 16)
+    ];
+
+    const brightness =
+      rgb[0] * 0.299 +
+      rgb[1] * 0.587 +
+      rgb[2] * 0.114;
+
+    if (brightness < 140) {
+      const amount =
+        (140 - brightness) /
+        (255 - brightness);
+
+      rgb = rgb.map(value =>
+        Math.round(
+          value + (255 - value) * amount
+        )
+      );
+    }
+
+    return "#" + rgb.map(value =>
+      value.toString(16).padStart(2, "0")
+    ).join("");
+  }
+
+  function v72Colors(colors) {
+    const result = colors.map(v72BrightColor);
+
+    const distance = Math.sqrt(
+      [1, 3, 5].reduce((sum, index) => {
+        const a = parseInt(
+          result[0].slice(index, index + 2), 16
+        );
+
+        const b = parseInt(
+          result[1].slice(index, index + 2), 16
+        );
+
+        return sum + Math.pow(a - b, 2);
+      }, 0)
+    );
+
+    if (distance < 100) {
+      result[0] = "#43a5ff";
+      result[1] = "#f59e0b";
+    }
+
+    return result;
+  }
+
+  function v72SeasonYear(value) {
+    const text = String(value || "").trim();
+
+    const full = text.match(
+      /^(\d{4})[-–/](\d{2}|\d{4})$/
+    );
+
+    if (full) return Number(full[1]);
+
+    const short = text.match(
+      /^(\d{2})[-–/](\d{2})$/
+    );
+
+    if (short) {
+      const year = Number(short[1]);
+
+      return year >= 70
+        ? 1900 + year
+        : 2000 + year;
+    }
+
+    if (/^\d{8}$/.test(text)) {
+      return Number(text.slice(0, 4));
+    }
+
+    return null;
+  }
+
+  function v72SeasonAge(bio, year) {
+    if (!bio?.dateOfBirth || year === null) {
+      return null;
+    }
+
+    const birth = new Date(bio.dateOfBirth);
+
+    if (Number.isNaN(birth.getTime())) {
+      return null;
+    }
+
+    // Age on September 15 of the starting year.
+    const reference = new Date(
+      Date.UTC(year, 8, 15)
+    );
+
+    let age =
+      reference.getUTCFullYear() -
+      birth.getUTCFullYear();
+
+    if (
+      reference.getUTCMonth() <
+        birth.getUTCMonth() ||
+      (
+        reference.getUTCMonth() ===
+          birth.getUTCMonth() &&
+        reference.getUTCDate() <
+          birth.getUTCDate()
+      )
+    ) {
+      age--;
+    }
+
+    return age >= 0 ? age : null;
+  }
+
+  function v72CareerData(rows, bio) {
+    const seasons = [
+      ...new Set(rows.map(row => row.season))
+    ];
+
+    const records = seasons.map(season => ({
+      season,
+      year: v72SeasonYear(season),
+      row: v7UniqueSeason(rows, season)
+    })).filter(item =>
+      item.year !== null
+    ).sort((a, b) => a.year - b.year);
+
+    const played = records.filter(item =>
+      item.row?.stats?.GP > 0
+    );
+
+    return played.map((item, index) => ({
+      season: item.season,
+      year: item.year,
+      age: v72SeasonAge(bio, item.year),
+      experience: index + 1,
+      stats: item.row.stats
+    }));
+  }
+
+  v7CareerComparison = function(
+    container, names, rowsA, rowsB, colors
+  ) {
+    const panel = section(
+      "Career Progression Comparison"
+    );
+
+    const palette = v72Colors(colors);
+
+    const modes = el("div", "spp-v72-modes");
+
+    [
+      ["season", "By Season"],
+      ["age", "By Age"],
+      ["experience", "By NHL Experience"]
+    ].forEach(([value, label]) => {
+      const button = el(
+        "button",
+        "spp-v72-mode" +
+          (v72Mode === value ? " active" : ""),
+        label
+      );
+
+      button.onclick = () => {
+        v72Mode = value;
+        render();
+      };
+
+      modes.appendChild(button);
+    });
+
+    panel.appendChild(modes);
+
+    const controls = el("div", "spp-controls");
+
+    v5Select(
+      controls,
+      "Statistic",
+      [
+        ["PTS/GP", "Points Per Game"],
+        ["PTS", "Total Points"],
+        ["G", "Goals"],
+        ["A", "Assists"],
+        ["GP", "Games Played"],
+        ["G/GP", "Goals Per Game"],
+        ["A/GP", "Assists Per Game"]
+      ],
+      v7CareerMetric,
+      value => {
+        v7CareerMetric = value;
+      }
+    );
+
+    panel.appendChild(controls);
+
+    const dataA = v72CareerData(rowsA, athlete);
+    const dataB = v72CareerData(rowsB, v7Bio);
+
+    if (
+      v72Mode === "age" &&
+      (
+        !dataA.some(row => row.age !== null) ||
+        !dataB.some(row => row.age !== null)
+      )
+    ) {
+      note(
+        panel,
+        "Verified birth dates and season records " +
+        "are required for both players."
+      );
+
+      container.appendChild(panel);
+      return;
+    }
+
+    const key = v72Mode === "season"
+      ? "year"
+      : v72Mode;
+
+    const keys = [
+      ...new Set([
+        ...dataA.map(row => row[key]),
+        ...dataB.map(row => row[key])
+      ])
+    ].filter(value =>
+      value !== null &&
+      value !== undefined
+    ).sort((a, b) => a - b);
+
+    function axisLabel(value) {
+      if (v72Mode === "age") {
+        return "Age " + value;
+      }
+
+      if (v72Mode === "experience") {
+        return "Year " + value;
+      }
+
+      return String(value) + "-" +
+        String(value + 1).slice(-2);
+    }
+
+    function findRecord(data, value) {
+      const matches = data.filter(
+        row => row[key] === value
+      );
+
+      return matches.length === 1
+        ? matches[0]
+        : null;
+    }
+
+    const rows = keys.map(value => {
+      const a = findRecord(dataA, value);
+      const b = findRecord(dataB, value);
+
+      return {
+        label: axisLabel(value),
+        seasonA: a?.season || "—",
+        seasonB: b?.season || "—",
+        a: v3Number(a?.stats?.[v7CareerMetric]),
+        b: v3Number(b?.stats?.[v7CareerMetric])
+      };
+    });
+
+    const values = rows.flatMap(row => [
+      row.a, row.b
+    ]).filter(value =>
+      value !== null && value >= 0
+    );
+
+    if (!values.length) {
+      note(panel, "Career data unavailable.");
+      container.appendChild(panel);
+      return;
+    }
+
+    const max = Math.max(...values, 0.01);
+
+    const digits =
+      v7CareerMetric.includes("/") ? 2 : 0;
+
+    const legend = el(
+      "div",
+      "spp-v72-legend"
+    );
+
+    names.forEach((name, index) => {
+      const label = el(
+        "strong",
+        "",
+        "● " + name
+      );
+
+      label.style.color = palette[index];
+      legend.appendChild(label);
+    });
+
+    panel.appendChild(legend);
+
+    const chart = el("div", "spp-v72-chart");
+
+    rows.forEach(row => {
+      const column = el(
+        "div",
+        "spp-v72-column"
+      );
+
+      const pair = el("div", "spp-v72-pair");
+
+      [row.a, row.b].forEach((value, index) => {
+        const track = el(
+          "div",
+          "spp-v72-track"
+        );
+
+        if (value !== null && value >= 0) {
+          const bar = el(
+            "div",
+            "spp-v72-bar"
+          );
+
+          bar.style.background = palette[index];
+
+          bar.style.height =
+            (value / max * 85) + "%";
+
+          const label = el(
+            "span",
+            "spp-v72-value",
+            v7Format(value, digits)
+          );
+
+          bar.title =
+            names[index] + " • " +
+            row.label + " • " +
+            v7Format(value, digits);
+
+          bar.appendChild(label);
+          track.appendChild(bar);
+        }
+
+        pair.appendChild(track);
+      });
+
+      column.append(
+        pair,
+        el("div", "spp-v72-label", row.label)
+      );
+
+      chart.appendChild(column);
+    });
+
+    panel.appendChild(chart);
+
+    makeTable(
+      panel,
+      [
+        v72Mode === "age"
+          ? "Age"
+          : v72Mode === "experience"
+            ? "NHL Season Number"
+            : "Season",
+        names[0] + " Season",
+        names[0],
+        names[1] + " Season",
+        names[1]
+      ],
+      rows.map(row => [
+        row.label,
+        row.seasonA,
+        v7Format(row.a, digits),
+        row.seasonB,
+        v7Format(row.b, digits)
+      ])
+    );
+
+    if (v72Mode === "age") {
+      note(
+        panel,
+        "Age is measured on September 15 " +
+        "of each season's starting year."
+      );
+    }
+
+    if (v72Mode === "experience") {
+      note(
+        panel,
+        "Experience counts recorded NHL regular " +
+        "seasons with at least one game played. " +
+        "Incomplete historical records may affect " +
+        "season numbering."
+      );
+    }
+
+    note(
+      panel,
+      "Source: ESPN regular season records. " +
+      "Missing values are not treated as zero. " +
+      "Current seasons may be incomplete."
+    );
+
+    container.appendChild(panel);
+  };
+
+  const v72PreviousHitComparison =
+    v7HitComparison;
+
+  v7HitComparison = function(
+    container, names, gamesA, gamesB, colors
+  ) {
+    v72PreviousHitComparison(
+      container,
+      names,
+      gamesA,
+      gamesB,
+      v72Colors(colors)
+    );
+  };
+
+  const v72PreviousChoosePlayer =
+    v7ChoosePlayer;
+
+  v7ChoosePlayer = async function(player) {
+    const profile = requestVersion;
+
+    const pending =
+      v72PreviousChoosePlayer(player);
+
+    const comparisonRequest = v7Request;
+
+    await pending;
+
+    if (
+      !currentPlayer ||
+      requestVersion !== profile ||
+      comparisonRequest !== v7Request ||
+      activeTab !== "Compare" ||
+      !v7Player ||
+      String(v7Player.id) !== String(player.id)
+    ) return;
+
+    requestAnimationFrame(() => {
+      if (
+        requestVersion !== profile ||
+        comparisonRequest !== v7Request ||
+        activeTab !== "Compare"
+      ) return;
+
+      const target = [
+        ...root.querySelectorAll(".spp-section")
+      ].find(panel =>
+        panel.querySelector("h3")?.textContent ===
+          "Player vs Player"
+      );
+
+      if (!target) return;
+
+      const offset =
+        (root.querySelector(".spp-topbar")
+          ?.offsetHeight || 65) +
+        (root.querySelector(".spp-tabs")
+          ?.offsetHeight || 55) + 25;
+
+      root.scrollTo({
+        top: root.scrollTop +
+          target.getBoundingClientRect().top -
+          root.getBoundingClientRect().top -
+          offset,
+        behavior: "smooth"
+      });
+    });
+  };
+
   console.log(
-    "Sports Edge Player Profiles V7.1 loaded."
+    "Sports Edge Player Profiles V7.2 loaded."
   );
+
 
 
 
