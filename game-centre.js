@@ -1444,22 +1444,53 @@
 
     renderLegend(panel, keys);
 
-    const profile = el(
+        const profile = el(
       "button",
       "action-button",
-      "Full Player Profile — Coming Soon"
+      "Full Player Profile →"
     );
 
-    profile.disabled = true;
-    profile.style.opacity = "0.6";
     profile.style.marginTop = "18px";
+    profile.style.width = "100%";
+    profile.style.padding = "15px";
+    profile.style.fontWeight = "800";
+
+    profile.onclick = () => {
+
+      const team = playerTeams().find(item =>
+        String(item.team?.id) ===
+        String(player.teamId)
+      );
+
+      const match = (team?.statistics || [])
+        .flatMap(group => group.athletes || [])
+        .find(item =>
+          player.id
+            ? String(item.athlete?.id) ===
+              String(player.id)
+            : playerName(item) === player.name
+        );
+
+      if (
+        typeof window.openSportsEdgePlayerProfile
+        !== "function"
+      ) {
+        alert("Player profiles are not loaded yet.");
+        return;
+      }
+
+      window.openSportsEdgePlayerProfile({
+        id: player.id,
+        name: player.name,
+        league: activeGame.league,
+        teamId: player.teamId,
+        teamName: player.teamName,
+        teamColor: team?.team?.color,
+        headshot: match?.athlete?.headshot?.href
+      });
+    };
 
     panel.appendChild(profile);
-
-    missing(
-      panel,
-      "Dedicated player profiles, season statistics and historical game logs will be connected in a future update."
-    );
 
     root.appendChild(panel);
   }
