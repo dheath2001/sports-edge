@@ -7724,8 +7724,123 @@
     }
   };
 
+    /* ==========================================
+     SPORTS EDGE — V7.3.1
+     Local NHL Player Directory
+  ========================================== */
+
+  v73Directory = [];
+  v7Teams = [];
+  v73DirectoryTime = 0;
+  v73Failed = 0;
+
+  v73LoadDirectory = async function(force = false) {
+    if (v73Pending) return v73Pending;
+
+    if (!force && v73Directory.length) return;
+
+    v73Progress = "Loading local player directory...";
+
+    v73Pending = (async () => {
+      const data = await fetchJSON(
+        "./nhl-players.json?v=1"
+      );
+
+      if (
+        !data ||
+        !Array.isArray(data.players) ||
+        !Array.isArray(data.teams)
+      ) {
+        throw new Error("Invalid player directory");
+      }
+
+      const found = new Map();
+
+      data.players.forEach(player => {
+        if (
+          !player.id ||
+          !player.name ||
+          !v73PositionGroup(player.position)
+        ) return;
+
+        found.set(String(player.id), {
+          ...player,
+          id: String(player.id),
+          teamId: String(player.teamId)
+        });
+      });
+
+      v73Directory = [...found.values()].sort(
+        (a, b) => a.name.localeCompare(b.name)
+      );
+
+      v7Teams = data.teams.sort(
+        (a, b) => a.displayName.localeCompare(
+          b.displayName
+        )
+      );
+
+      v73DirectoryTime = Date.now();
+      v73Failed = 0;
+
+      v73Progress =
+        "Local test directory loaded";
+
+    })();
+
+    v73Notify();
+
+    try {
+      await v73Pending;
+
+    } catch (error) {
+      v73Progress =
+        "Local directory unavailable. Please retry.";
+
+      console.warn(error);
+
+    } finally {
+      v73Pending = null;
+      v73Notify();
+    }
+  };
+
+  const v731PreviousSearchPanel = v7SearchPanel;
+
+  v7SearchPanel = function(container) {
+    v731PreviousSearchPanel(container);
+
+    const panel = container.querySelector(
+      ".spp-v73-panel"
+    );
+
+    if (!panel) return;
+
+    const input = panel.querySelector(
+      ".spp-v73-search"
+    );
+
+    if (input) {
+      input.placeholder = "Search test players...";
+    }
+
+    panel.querySelectorAll(".spp-muted")
+      .forEach(item => {
+        if (
+          item.textContent.startsWith(
+            "Source: ESPN NHL team rosters."
+          )
+        ) {
+          item.textContent =
+            "Source: Local Sports Edge test directory. " +
+            "Player statistics provided by ESPN. " +
+            "Full roster coverage pending.";
+        }
+      });
+  };
+
   console.log(
-    "Sports Edge Player Profiles V7.3 loaded."
+    "Sports Edge Player Profiles V7.3.1 loaded."
   );
 
 
