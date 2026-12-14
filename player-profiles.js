@@ -1916,9 +1916,597 @@
     }
   };
 
+  
+  /* ==========================================
+     SPORTS EDGE — PLAYER PROFILES V3
+     Recent form and statistics improvements
+  ========================================== */
+
+  let recentGameLimit = 5;
+
+  const v3OpenProfile =
+    window.openSportsEdgePlayerProfile;
+
+  window.openSportsEdgePlayerProfile =
+    function(player) {
+      recentGameLimit = 5;
+      v3OpenProfile(player);
+    };
+
+  const v3Style = document.createElement("style");
+
+  v3Style.textContent = `
+    .spp-tabs {
+      position: sticky;
+      top: 65px;
+      z-index: 9;
+      background: #0b1120;
+    }
+
+    .spp-recent-buttons {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .spp-recent-button {
+      background: #182235;
+      color: #94a3b8;
+      border: 1px solid #334155;
+      padding: 10px 18px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    .spp-recent-button.active {
+      background: #43a5ff;
+      color: #07111e;
+      border-color: #43a5ff;
+    }
+
+    .spp-chart {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      overflow-x: auto;
+      margin-top: 20px;
+      padding: 12px 0;
+    }
+
+    .spp-chart-column {
+      flex: 1;
+      min-width: 42px;
+      text-align: center;
+    }
+
+    .spp-chart-track {
+      height: 140px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .spp-chart-bar {
+      width: 65%;
+      background: var(--chart-color, #43a5ff);
+      border-radius: 5px 5px 0 0;
+      min-height: 2px;
+    }
+
+    .spp-chart-value {
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    .spp-chart-label {
+      font-size: 11px;
+      color: #94a3b8;
+      margin-top: 8px;
+    }
+
+    .spp-table tbody tr:hover {
+      background: #223047;
+    }
+  `;
+
+  document.head.appendChild(v3Style);
+
+  function v3Number(value) {
+    if (
+      value === null ||
+      value === undefined ||
+      String(value).trim() === "" ||
+      String(value).trim() === "—" ||
+      String(value).trim() === "-"
+    ) return null;
+
+    const number = Number(value);
+
+    return Number.isFinite(number)
+      ? number
+      : null;
+  }
+
+  function v3Date(value) {
+    if (!value) return "—";
+
+    const date = new Date(value);
+
+    if (Number.isNaN(date.getTime())) {
+      return String(value);
+    }
+
+    return date.toLocaleDateString(
+      "en-US",
+      {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+        timeZone: "America/New_York"
+      }
+    );
+  }
+
+  function v3Games() {
+    const labels = extendedLogs?.labels || [];
+    const events = extendedLogs?.events || {};
+    const result = [];
+    const seen = new Set();
+
+    (extendedLogs?.seasonTypes || [])
+      .forEach(season => {
+        (season.categories || [])
+          .forEach(category => {
+            (category.events || [])
+              .forEach(game => {
+
+                if (
+                  !Array.isArray(game.stats) ||
+                  game.stats.length !== labels.length
+                ) return;
+
+                const id = String(game.eventId || "");
+
+                if (!id || seen.has(id)) return;
+
+                const event = events[id] || {};
+
+                const date =
+                  event.gameDate || event.date;
+
+                if (
+                  !date ||
+                  Number.isNaN(new Date(date).getTime())
+                ) return;
+
+                const stats = {};
+
+                labels.forEach((label, index) => {
+                  stats[String(label).toUpperCase()] =
+                    game.stats[index];
+                });
+
+                seen.add(id);
+
+                result.push({
+                  id,
+                  date,
+                  opponent:
+                    event.opponent?.displayName ||
+                    event.opponent?.abbreviation ||
+                    "Unknown",
+                  abbreviation:
+                    event.opponent?.abbreviation ||
+                    "",
+                  season:
+                    season.displayName ||
+                    season.name ||
+                    "",
+                  stats
+                });
+              });
+          });
+      });
+
+    return result.sort(
+      (a, b) =>
+        new Date(b.date) - new Date(a.date)
+    );
+  }
+
+  function v3Total(games, key) {
+    const values = games.map(
+      game => v3Number(game.stats[key])
+    );
+
+    if (
+      !values.length ||
+      values.some(value => value === null)
+    ) return null;
+
+    return values.reduce(
+      (sum, value) => sum + value,
+      0
+    );
+  }
+
+  function v3Average(games, key) {
+    const total = v3Total(games, key);
+
+    return total === null
+      ? null
+      : (total / games.length).toFixed(2);
+  }
+
+  function v3Chart(parent, games, key, title) {
+    const ordered = [...games].reverse();
+
+    const values = ordered.map(
+      game => v3Number(game.stats[key])
+    );
+
+    if (
+      !values.length ||
+      values.some(value =>
+        value === null || value < 0
+      )
+    ) return;
+
+    parent.appendChild(el("h3", "", title));
+
+    const chart = el("div", "spp-chart");
+
+    chart.style.setProperty(
+      "--chart-color",
+      safeColor(
+        athlete?.team?.color ||
+        currentPlayer.teamColor
+      )
+    );
+
+    const max = Math.max(1, ...values);
+
+    ordered.forEach((game, index) => {
+      const column = el(
+        "div",
+        "spp-chart-column"
+      );
+
+      const track = el(
+        "div",
+        "spp-chart-track"
+      );
+
+      const bar = el(
+        "div",
+        "spp-chart-bar"
+      );
+
+      bar.style.height =
+        (values[index] / max * 100) + "%";
+
+      bar.title =
+        game.opponent +
+        " • " +
+        v3Date(game.date) +
+        " • " +
+        values[index];
+
+      track.appendChild(bar);
+
+      column.append(
+        el(
+          "div",
+          "spp-chart-value",
+          String(values[index])
+        ),
+        track,
+        el(
+          "div",
+          "spp-chart-label",
+          game.abbreviation ||
+          game.opponent
+        )
+      );
+
+      chart.appendChild(column);
+    });
+
+    parent.appendChild(chart);
+  }
+
+  function v3RecentForm(container) {
+    if (currentPlayer.league !== "NHL") return;
+
+    const games = v3Games();
+
+    if (!games.length) return;
+
+    // Keep regular season and playoff data separate.
+    const latestSeason = games[0].season;
+
+    const seasonGames = games.filter(
+      game => game.season === latestSeason
+    );
+
+    const selected = seasonGames.slice(
+      0,
+      recentGameLimit
+    );
+
+    if (!selected.length) return;
+
+    // Skater statistics only in this version.
+    if (
+      !Object.prototype.hasOwnProperty.call(
+        selected[0].stats,
+        "PTS"
+      )
+    ) return;
+
+    const panel = section("Recent Form");
+
+    const buttons = el(
+      "div",
+      "spp-recent-buttons"
+    );
+
+    [5, 10, 20].forEach(limit => {
+      const button = el(
+        "button",
+        "spp-recent-button" +
+        (recentGameLimit === limit
+          ? " active"
+          : ""),
+        "Last " + limit
+      );
+
+      button.onclick = () => {
+        recentGameLimit = limit;
+        render();
+      };
+
+      buttons.appendChild(button);
+    });
+
+    panel.appendChild(buttons);
+
+    note(
+      panel,
+      "Showing " +
+      selected.length +
+      " available games • " +
+      latestSeason
+    );
+
+    statGrid(panel, [
+      ["Games Played", selected.length],
+      ["Goals", v3Total(selected, "G")],
+      ["Assists", v3Total(selected, "A")],
+      ["Points", v3Total(selected, "PTS")],
+      ["Points / Game", v3Average(selected, "PTS")],
+      ["Shots on Goal", v3Total(selected, "S")],
+      ["Shots / Game", v3Average(selected, "S")],
+      ["Plus/Minus", v3Total(selected, "+/-")],
+      ["Penalty Minutes", v3Total(selected, "PIM")]
+    ]);
+
+    v3Chart(
+      panel,
+      selected,
+      "PTS",
+      "Points by Game"
+    );
+
+    v3Chart(
+      panel,
+      selected,
+      "S",
+      "Shots on Goal by Game"
+    );
+
+    makeTable(
+      panel,
+      [
+        "Date", "Opponent",
+        "G", "A", "PTS",
+        "SOG", "+/-", "TOI"
+      ],
+      selected.map(game => [
+        v3Date(game.date),
+        game.opponent,
+        game.stats.G,
+        game.stats.A,
+        game.stats.PTS,
+        game.stats.S,
+        game.stats["+/-"],
+        game.stats["TOI/G"]
+      ])
+    );
+
+    note(
+      panel,
+      "Calculated from available ESPN game logs. " +
+      "Missing values are not treated as zero."
+    );
+
+    container.appendChild(panel);
+  }
+
+  const v3PreviousOverview =
+    renderOverviewStats;
+
+  renderOverviewStats = function(container) {
+
+    if (
+      currentPlayer.league !== "NHL" ||
+      nhlPlayer
+    ) {
+      v3PreviousOverview(container);
+      return;
+    }
+
+    const groups =
+      espnStatGroups(extendedStats);
+
+    const regular = groups.find(group =>
+      /regular season/i.test(
+        group.displayName ||
+        group.name ||
+        ""
+      )
+    );
+
+    const labels = regular?.labels || [];
+    const seasons = regular?.statistics ||
+      regular?.seasons || [];
+
+    const latest = seasons[seasons.length - 1];
+
+    if (
+      latest &&
+      Array.isArray(latest.stats) &&
+      latest.stats.length === labels.length
+    ) {
+      const panel = section(
+        "Latest Available Season — " +
+        (
+          latest.season?.displayName ||
+          latest.season?.year ||
+          latest.year ||
+          ""
+        )
+      );
+
+      const names = {
+        "GP": "Games Played",
+        "G": "Goals",
+        "A": "Assists",
+        "PTS": "Points",
+        "+/-": "Plus/Minus",
+        "PIM": "Penalty Minutes",
+        "SPCT": "Shooting Percentage",
+        "PPG": "Power-Play Goals",
+        "PPA": "Power-Play Assists",
+        "SHG": "Short-Handed Goals",
+        "SHA": "Short-Handed Assists",
+        "GWG": "Game-Winning Goals",
+        "TOI/G": "Average Time on Ice"
+      };
+
+      const values = labels
+        .map((label, index) => [
+          label,
+          latest.stats[index]
+        ])
+        .filter(([label]) =>
+          Object.prototype.hasOwnProperty.call(
+            names,
+            label
+          )
+        )
+        .map(([label, value]) => [
+          names[label],
+          value
+        ]);
+
+      if (values.length) {
+        statGrid(panel, values);
+        container.appendChild(panel);
+      }
+
+    } else {
+      v3PreviousOverview(container);
+    }
+
+    v3RecentForm(container);
+  };
+
+  const v3PreviousRender = render;
+
+  render = function() {
+    v3PreviousRender();
+
+    if (currentPlayer?.league !== "NHL") return;
+
+    if (
+      activeTab === "Career Stats" ||
+      activeTab === "Season Stats"
+    ) {
+      if (!nhlPlayer) {
+        root.querySelectorAll(".spp-table")
+          .forEach(table => {
+            const headers = Array.from(
+              table.querySelectorAll("thead th")
+            );
+
+            const index = headers.findIndex(
+              heading =>
+                heading.textContent.trim() === "SOG"
+            );
+
+            if (index < 0) return;
+
+            table.querySelectorAll("tr")
+              .forEach(row => {
+                row.children[index]?.remove();
+              });
+          });
+
+        root.querySelectorAll(".spp-stat")
+          .forEach(card => {
+            const label = card.querySelector(
+              ".spp-stat-label"
+            );
+
+            if (
+              label?.textContent.trim() === "SOG"
+            ) {
+              card.remove();
+            }
+          });
+      }
+    }
+
+    if (activeTab === "Game Logs") {
+      root.querySelectorAll(".spp-table")
+        .forEach(table => {
+          table.querySelectorAll("tbody tr")
+            .forEach(row => {
+              const date = row.children[0];
+
+              if (date) {
+                date.textContent =
+                  v3Date(date.textContent);
+              }
+            });
+
+          if (!nhlPlayer) {
+            table.querySelectorAll("thead th")
+              .forEach(heading => {
+                if (
+                  heading.textContent.trim() === "S"
+                ) {
+                  heading.textContent = "SOG";
+                }
+
+                if (
+                  heading.textContent.trim() === "TOI/G"
+                ) {
+                  heading.textContent = "TOI";
+                }
+              });
+          }
+        });
+    }
+  };
+
   console.log(
-    "Sports Edge Player Profiles V2 loaded."
+    "Sports Edge Player Profiles V3 loaded."
   );
+
 
 
 })();
