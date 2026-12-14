@@ -132,10 +132,10 @@ jobs:
           if len(unique_ids) < 600:
               raise RuntimeError("Player directory incomplete")
 
-          with open("nhl-players.json", "w", encoding="utf-8") as file:
+                    with open("nhl-players.json", "w", encoding="utf-8") as file:
               json.dump(directory, file, ensure_ascii=False, indent=2)
 
-                    print("SUCCESS: NHL player directory validated")
+          print("SUCCESS: NHL player directory validated")
           PY
 
       - name: Validate generated directory
