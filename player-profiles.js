@@ -6295,9 +6295,50 @@
     v7PreviousFutureTab(container);
   };
 
+  
+  /* ==========================================
+     SPORTS EDGE — V7.1
+     Player Comparison Search Test
+  ========================================== */
+
+  const v71TestPlayers = [
+    {
+      id: "3895074",
+      name: "Connor McDavid",
+      position: "C",
+      teamId: "6",
+      teamName: "Edmonton Oilers",
+      teamColor: "041E42"
+    }
+  ];
+
+  v7SearchPlayers = async function(query) {
+    query = query.trim();
+
+    v7Request++;
+    v7Query = query;
+    v7Team = "";
+    v7Busy = false;
+
+    const search = normalizeName(query);
+
+    v7Roster = v71TestPlayers.filter(player =>
+      search.length >= 2 &&
+      normalizeName(player.name).includes(search) &&
+      player.id !== String(currentPlayer.id)
+    );
+
+    v7Message = v7Roster.length
+      ? ""
+      : "Test directory: search Connor McDavid.";
+
+    v7Refresh();
+  };
+
   console.log(
-    "Sports Edge Player Profiles V7 loaded."
+    "Sports Edge Player Profiles V7.1 loaded."
   );
+
 
 
 
