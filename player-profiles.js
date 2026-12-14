@@ -804,8 +804,1121 @@
     }
   }, true);
 
+  
+  /* ==========================================
+     SPORTS EDGE — PLAYER PROFILES V2
+     Extended biography and career data
+  ========================================== */
+
+  let extendedStats = null;
+  let extendedLogs = null;
+  let nhlPlayer = null;
+  let nhlLogs = null;
+  let profileSeason = "";
+  let profileGameType = 2;
+
+  const originalLoadPlayer = loadPlayer;
+  const originalBiography = renderBiography;
+  const originalHero = renderHero;
+  const originalOverview = renderOverviewStats;
+  const originalFutureTab = renderFutureTab;
+  const originalOpenProfile =
+    window.openSportsEdgePlayerProfile;
+
+  function localText(value) {
+    if (typeof value === "string") return value;
+    return value?.default || "";
+  }
+
+  function normalizeName(value) {
+    return String(value || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, "");
+  }
+
+  function seasonName(value) {
+    const text = String(value || "");
+
+    if (/^\d{8}$/.test(text)) {
+      return text.slice(0, 4) +
+        "–" + text.slice(6);
+    }
+
+    return text || "—";
+  }
+
+  function seasonNow() {
+    const now = new Date();
+
+    const year = now.getMonth() >= 6
+      ? now.getFullYear()
+      : now.getFullYear() - 1;
+
+    return String(year) + String(year + 1);
+  }
+
+  function note(parent, message) {
+    parent.appendChild(
+      el("p", "spp-muted", message)
+    );
+  }
+
+  const extraCSS = document.createElement("style");
+
+  extraCSS.textContent = `
+    .spp-table-wrap {
+      overflow-x: auto;
+      margin-top: 15px;
+    }
+
+    .spp-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .spp-table th,
+    .spp-table td {
+      padding: 13px 12px;
+      border-bottom: 1px solid #26344b;
+      text-align: right;
+    }
+
+    .spp-table th {
+      color: #94a3b8;
+      background: #182235;
+    }
+
+    .spp-table th:first-child,
+    .spp-table td:first-child {
+      text-align: left;
+    }
+
+    .spp-table tbody tr:hover {
+      background: #182235;
+    }
+
+    .spp-team-logo {
+      width: 65px;
+      height: 65px;
+      object-fit: contain;
+      margin-bottom: 8px;
+    }
+
+    .spp-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .spp-controls select {
+      background: #182235;
+      color: white;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 10px;
+    }
+
+    .spp-stat-value {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .spp-award {
+      border-bottom: 1px solid #26344b;
+      padding: 14px 0;
+    }
+  `;
+
+  document.head.appendChild(extraCSS);
+
+  function makeTable(parent, headers, rows) {
+    const wrap = el("div", "spp-table-wrap");
+    const table = el("table", "spp-table");
+    const thead = el("thead");
+    const tbody = el("tbody");
+    const heading = el("tr");
+
+    headers.forEach(label => {
+      heading.appendChild(el("th", "", label));
+    });
+
+    thead.appendChild(heading);
+
+    rows.forEach(values => {
+      const row = el("tr");
+
+      values.forEach(value => {
+        row.appendChild(
+          el(
+            "td",
+            "",
+            available(value) ? String(value) : "—"
+          )
+        );
+      });
+
+      tbody.appendChild(row);
+    });
+
+    table.append(thead, tbody);
+    wrap.appendChild(table);
+    parent.appendChild(wrap);
+  }
+
+  function statGrid(parent, values) {
+    const grid = el("div", "spp-grid");
+
+    values.forEach(([label, value]) => {
+      grid.appendChild(stat(label, value));
+    });
+
+    parent.appendChild(grid);
+  }
+
+  function mergeAvailable(target, source) {
+    const result = { ...(target || {}) };
+
+    Object.entries(source || {}).forEach(
+      ([key, value]) => {
+        if (
+          available(value) &&
+          !available(result[key])
+        ) {
+          result[key] = value;
+        }
+      }
+    );
+
+    return result;
+  }
+
+  async function loadCoreAthlete(player) {
+    const path = paths[player.league];
+
+    if (!path || !player.id) return null;
+
+    const url =
+      "https://sports.core.api.espn.com" +
+      "/v2/sports/" +
+      path.replace("/", "/leagues/") +
+      "/athletes/" +
+      encodeURIComponent(player.id) +
+      "?lang=en&region=us";
+
+    return fetchJSON(url);
+  }
+
+  async function findNHLPlayer(player) {
+    if (player.league !== "NHL") return null;
+
+    const url =
+      "https://search.d3.nhle.com/api/v1/" +
+      "search/player?culture=en-us&limit=20&q=" +
+      encodeURIComponent(player.name);
+
+    const results = await fetchJSON(url);
+
+    if (!Array.isArray(results)) return null;
+
+    const matches = results.filter(item =>
+      normalizeName(item.name) ===
+      normalizeName(player.name)
+    );
+
+    if (matches.length !== 1) return null;
+
+    const id = matches[0].playerId;
+
+    if (!id) return null;
+
+    const data = await fetchJSON(
+      "https://api-web.nhle.com/v1/player/" +
+      encodeURIComponent(id) +
+      "/landing"
+    );
+
+    if (!data) return null;
+
+    const fullName = [
+      localText(data.firstName),
+      localText(data.lastName)
+    ].join(" ");
+
+    if (
+      normalizeName(fullName) !==
+      normalizeName(player.name)
+    ) return null;
+
+    return data;
+  }
+
+  function mergeNHLBiography(data) {
+    if (!data) return;
+
+    athlete = { ...(athlete || {}) };
+
+    athlete.dateOfBirth =
+      data.birthDate || athlete.dateOfBirth;
+
+    athlete.birthPlace = mergeAvailable(
+      athlete.birthPlace,
+      {
+        city: localText(data.birthCity),
+        state: localText(data.birthStateProvince),
+        country: data.birthCountry
+      }
+    );
+
+    if (data.draftDetails) {
+      athlete.draft = mergeAvailable(
+        athlete.draft,
+        {
+          year: data.draftDetails.year,
+          round: data.draftDetails.round,
+          selection: data.draftDetails.overallPick
+        }
+      );
+    }
+
+    if (!athlete.headshot && data.headshot) {
+      athlete.headshot = {
+        href: data.headshot
+      };
+    }
+
+    if (
+      !athlete.displayHeight &&
+      data.heightInInches
+    ) {
+      athlete.displayHeight =
+        Math.floor(data.heightInInches / 12) +
+        "' " +
+        (data.heightInInches % 12) +
+        '"';
+    }
+
+    if (
+      !athlete.displayWeight &&
+      data.weightInPounds
+    ) {
+      athlete.displayWeight =
+        data.weightInPounds + " lbs";
+    }
+  }
+
+  window.openSportsEdgePlayerProfile =
+    function(player) {
+      extendedStats = null;
+      extendedLogs = null;
+      nhlPlayer = null;
+      nhlLogs = null;
+      profileSeason = "";
+      profileGameType = 2;
+
+      originalOpenProfile(player);
+    };
+
+  loadPlayer = async function(version) {
+    const player = { ...currentPlayer };
+    const path = paths[player.league];
+
+    if (!path || !player.id) {
+      return originalLoadPlayer(version);
+    }
+
+    const base =
+      "https://site.web.api.espn.com" +
+      "/apis/common/v3/sports/" +
+      path +
+      "/athletes/" +
+      encodeURIComponent(player.id);
+
+    const extraRequest = Promise.all([
+      loadCoreAthlete(player),
+      fetchJSON(base + "/stats"),
+      fetchJSON(base + "/gamelog"),
+      findNHLPlayer(player)
+    ]);
+
+    await originalLoadPlayer(version);
+
+    const [core, stats, logs, nhl] =
+      await extraRequest;
+
+    if (
+      version !== requestVersion ||
+      !currentPlayer
+    ) return;
+
+    athlete = mergeAvailable(
+      athlete,
+      core?.athlete || core
+    );
+
+    extendedStats = stats;
+    extendedLogs = logs;
+    nhlPlayer = nhl;
+
+    mergeNHLBiography(nhlPlayer);
+
+    if (nhlPlayer?.playerId) {
+      const seasons = (
+        nhlPlayer.seasonTotals || []
+      ).filter(item =>
+        item.leagueAbbrev === "NHL" &&
+        item.gameTypeId === 2
+      );
+
+      profileSeason = String(
+        nhlPlayer.featuredStats?.season ||
+        seasons[seasons.length - 1]?.season ||
+        seasonNow()
+      );
+
+      render();
+
+      nhlLogs = await fetchJSON(
+        "https://api-web.nhle.com/v1/player/" +
+        nhlPlayer.playerId +
+        "/game-log/" +
+        profileSeason +
+        "/2"
+      );
+
+      if (
+        version !== requestVersion ||
+        !currentPlayer
+      ) return;
+    }
+
+    render();
+
+    console.log(
+      "Sports Edge V2 data sources:",
+      {
+        biography: Boolean(athlete),
+        espnStats: Boolean(extendedStats),
+        espnLogs: Boolean(extendedLogs),
+        nhlProfile: Boolean(nhlPlayer),
+        nhlLogs: Boolean(nhlLogs)
+      }
+    );
+  };
+
+  renderHero = function(container) {
+    originalHero(container);
+
+    const hero = container.querySelector(
+      ".spp-hero"
+    );
+
+    const info = hero?.firstElementChild;
+
+    const logo =
+      nhlPlayer?.teamLogo ||
+      athlete?.team?.logos?.[0]?.href ||
+      athlete?.team?.logo;
+
+    if (
+      info &&
+      typeof logo === "string"
+    ) {
+      const image = el(
+        "img",
+        "spp-team-logo"
+      );
+
+      image.src = logo;
+      image.alt = "Team logo";
+      image.onerror = () => image.remove();
+
+      info.prepend(image);
+    }
+  };
+
+  renderBiography = function(container) {
+    originalBiography(container);
+
+    if (!nhlPlayer) return;
+
+    const panel = section(
+      "Additional Hockey Information"
+    );
+
+    const hand =
+      nhlPlayer.shootsCatches === "L"
+        ? "Left"
+        : nhlPlayer.shootsCatches === "R"
+          ? "Right"
+          : null;
+
+    statGrid(panel, [
+      [
+        nhlPlayer.position === "G"
+          ? "Catches"
+          : "Shoots",
+        hand
+      ],
+      [
+        "Drafted By",
+        nhlPlayer.draftDetails?.teamAbbrev
+      ],
+      [
+        "Draft Year",
+        nhlPlayer.draftDetails?.year
+      ],
+      [
+        "Overall Draft Pick",
+        nhlPlayer.draftDetails?.overallPick
+      ],
+      [
+        "Birth Country",
+        nhlPlayer.birthCountry
+      ]
+    ]);
+
+    note(panel, "Source: NHL player data.");
+
+    container.appendChild(panel);
+  };
+
+  function hockeyValues(data) {
+    if (!data) return [];
+
+    if (nhlPlayer?.position === "G") {
+      return [
+        ["Games Played", data.gamesPlayed],
+        ["Wins", data.wins],
+        ["Losses", data.losses],
+        ["Overtime Losses", data.otLosses],
+        ["Shutouts", data.shutouts],
+        ["Goals Against Average", data.goalsAgainstAvg],
+        ["Save Percentage", data.savePctg],
+        ["Saves", data.saves]
+      ];
+    }
+
+    return [
+      ["Games Played", data.gamesPlayed],
+      ["Goals", data.goals],
+      ["Assists", data.assists],
+      ["Points", data.points],
+      ["Plus/Minus", data.plusMinus],
+      ["Shots on Goal", data.shots],
+      ["Shooting Percentage", data.shootingPctg],
+      ["Power-Play Goals", data.powerPlayGoals],
+      ["Power-Play Points", data.powerPlayPoints],
+      ["Short-Handed Goals", data.shorthandedGoals],
+      ["Game-Winning Goals", data.gameWinningGoals],
+      ["Penalty Minutes", data.pim],
+      ["Average Time on Ice", data.avgToi],
+      [
+        "Points Per Game",
+        data.gamesPlayed > 0 &&
+        available(data.points)
+          ? (data.points / data.gamesPlayed)
+              .toFixed(2)
+          : null
+      ]
+    ];
+  }
+
+  function hockeySummary(parent, title, data) {
+    if (!data) return false;
+
+    const panel = section(title);
+
+    statGrid(panel, hockeyValues(data));
+
+    note(panel, "Source: NHL player data.");
+
+    parent.appendChild(panel);
+
+    return true;
+  }
+
+  function espnStatGroups(data) {
+    const groups = data?.categories ||
+      data?.statistics?.categories ||
+      data?.statistics;
+
+    return Array.isArray(groups)
+      ? groups
+      : [];
+  }
+
+  function renderESPNOverview(container) {
+    const groups = espnStatGroups(overview);
+
+    let shown = false;
+
+    groups.forEach(group => {
+      const items = Array.isArray(group.stats)
+        ? group.stats
+        : [];
+
+      const values = items
+        .filter(item =>
+          item &&
+          typeof item === "object" &&
+          !Array.isArray(item) &&
+          available(
+            item.displayValue ?? item.value
+          )
+        )
+        .map(item => [
+          item.displayName ||
+          item.name ||
+          item.abbreviation ||
+          "Statistic",
+          item.displayValue ?? item.value
+        ])
+        .filter(([, value]) =>
+          typeof value === "string" ||
+          typeof value === "number"
+        );
+
+      if (!values.length) return;
+
+      const panel = section(
+        group.displayName ||
+        group.name ||
+        "Statistics Overview"
+      );
+
+      statGrid(panel, values);
+      container.appendChild(panel);
+
+      shown = true;
+    });
+
+    return shown;
+  }
+
+  renderOverviewStats = function(container) {
+    if (nhlPlayer) {
+      const featured =
+        nhlPlayer.featuredStats;
+
+      const season =
+        featured?.regularSeason?.subSeason;
+
+      const career =
+        nhlPlayer.careerTotals?.regularSeason ||
+        featured?.regularSeason?.career;
+
+      const seasonShown = hockeySummary(
+        container,
+        "NHL Season Statistics — " +
+          seasonName(featured?.season),
+        season
+      );
+
+      const careerShown = hockeySummary(
+        container,
+        "NHL Career Totals",
+        career
+      );
+
+      if (!seasonShown && !careerShown) {
+        originalOverview(container);
+      }
+
+      renderNHLRecentGames(container, 5);
+
+    } else if (!renderESPNOverview(container)) {
+      originalOverview(container);
+    }
+  };
+
+  function hockeySeasonRows(container, career) {
+    const panel = section(
+      career
+        ? "Career History — All Available Leagues"
+        : "Season-by-Season Statistics"
+    );
+
+    let rows = [
+      ...(nhlPlayer?.seasonTotals || [])
+    ];
+
+    rows = rows.filter(item =>
+      item.gameTypeId === profileGameType
+    );
+
+    if (!career) {
+      rows = rows.filter(item =>
+        item.leagueAbbrev === "NHL"
+      );
+    }
+
+    rows.sort((a, b) =>
+      Number(b.season) - Number(a.season)
+    );
+
+    const controls = el("div", "spp-controls");
+    const selector = el("select");
+
+    [
+      [2, "Regular Season"],
+      [3, "Playoffs"]
+    ].forEach(([value, label]) => {
+      const option = el("option", "", label);
+
+      option.value = String(value);
+      selector.appendChild(option);
+    });
+
+    selector.value = String(profileGameType);
+
+    selector.onchange = () => {
+      profileGameType = Number(selector.value);
+      render();
+    };
+
+    controls.appendChild(selector);
+    panel.appendChild(controls);
+
+    if (!rows.length) {
+      note(
+        panel,
+        "No statistics available for this selection."
+      );
+
+      container.appendChild(panel);
+      return;
+    }
+
+    if (nhlPlayer.position === "G") {
+      makeTable(
+        panel,
+        [
+          "Season", "Team", "League",
+          "GP", "W", "L", "OTL",
+          "SO", "GAA", "SV%"
+        ],
+        rows.map(item => [
+          seasonName(item.season),
+          localText(item.teamName),
+          item.leagueAbbrev,
+          item.gamesPlayed,
+          item.wins,
+          item.losses,
+          item.otLosses,
+          item.shutouts,
+          item.goalsAgainstAvg,
+          item.savePctg
+        ])
+      );
+
+    } else {
+      makeTable(
+        panel,
+        [
+          "Season", "Team", "League",
+          "GP", "G", "A", "PTS",
+          "+/-", "PIM", "SOG", "PPG",
+          "AVG TOI"
+        ],
+        rows.map(item => [
+          seasonName(item.season),
+          localText(item.teamName),
+          item.leagueAbbrev,
+          item.gamesPlayed,
+          item.goals,
+          item.assists,
+          item.points,
+          item.plusMinus,
+          item.pim,
+          item.shots,
+          item.powerPlayGoals,
+          item.avgToi
+        ])
+      );
+    }
+
+    note(
+      panel,
+      "Source: NHL historical player data. " +
+      "Coverage of junior and international " +
+      "leagues varies by player."
+    );
+
+    container.appendChild(panel);
+  }
+
+  function renderESPNCareer(container) {
+    const groups = espnStatGroups(extendedStats);
+
+    let shown = false;
+
+    groups.forEach(group => {
+      const labels = group.labels ||
+        group.names ||
+        group.headers ||
+        [];
+
+      const seasons = group.statistics ||
+        group.seasons ||
+        [];
+
+      if (
+        !Array.isArray(labels) ||
+        !labels.length ||
+        !Array.isArray(seasons)
+      ) return;
+
+      const rows = seasons
+        .filter(item =>
+          Array.isArray(item.stats) &&
+          item.stats.length === labels.length &&
+          item.stats.every(value =>
+            value === null ||
+            typeof value === "string" ||
+            typeof value === "number"
+          )
+        )
+        .map(item => [
+          item.season?.displayName ||
+          item.season?.year ||
+          item.year ||
+          "—",
+          item.team?.displayName ||
+          item.team?.abbreviation ||
+          "—",
+          ...item.stats
+        ]);
+
+      if (!rows.length) return;
+
+      const panel = section(
+        group.displayName ||
+        group.name ||
+        "Historical Statistics"
+      );
+
+      makeTable(
+        panel,
+        ["Season", "Team", ...labels],
+        rows
+      );
+
+      const totals = group.totals;
+
+      if (
+        Array.isArray(totals) &&
+        totals.length === labels.length &&
+        totals.every(value =>
+          value === null ||
+          typeof value === "number" ||
+          typeof value === "string"
+        )
+      ) {
+        const totalPanel = section(
+          "Career Totals"
+        );
+
+        statGrid(
+          totalPanel,
+          labels.map((label, i) => [
+            label,
+            totals[i]
+          ])
+        );
+
+        container.appendChild(totalPanel);
+      }
+
+      container.appendChild(panel);
+
+      shown = true;
+    });
+
+    if (!shown) {
+      const panel = section(activeTab);
+
+      note(
+        panel,
+        "Historical statistics are not available " +
+        "in a supported format from the current feed."
+      );
+
+      container.appendChild(panel);
+    }
+  }
+
+  function renderNHLRecentGames(container, limit) {
+    const panel = section(
+      limit
+        ? "Last " + limit + " Games"
+        : "Game Logs — " + seasonName(profileSeason)
+    );
+
+    let games = [
+      ...(nhlLogs?.gameLog || [])
+    ];
+
+    games.sort((a, b) =>
+      String(b.gameDate).localeCompare(
+        String(a.gameDate)
+      )
+    );
+
+    if (limit) games = games.slice(0, limit);
+
+    if (!games.length) {
+      note(
+        panel,
+        "Recent game logs are not available " +
+        "from the current feed."
+      );
+
+      container.appendChild(panel);
+      return;
+    }
+
+    if (nhlPlayer.position === "G") {
+      makeTable(
+        panel,
+        [
+          "Date", "Opponent", "H/A",
+          "Decision", "SA", "SV",
+          "GA", "SV%", "TOI"
+        ],
+        games.map(game => [
+          game.gameDate,
+          game.opponentAbbrev,
+          game.homeRoadFlag,
+          game.decision,
+          game.shotsAgainst,
+          game.saves,
+          game.goalsAgainst,
+          game.savePctg,
+          game.toi
+        ])
+      );
+
+    } else {
+      makeTable(
+        panel,
+        [
+          "Date", "Opponent", "H/A",
+          "G", "A", "PTS", "+/-",
+          "SOG", "PIM", "TOI", "SHFT"
+        ],
+        games.map(game => [
+          game.gameDate,
+          game.opponentAbbrev,
+          game.homeRoadFlag,
+          game.goals,
+          game.assists,
+          game.points,
+          game.plusMinus,
+          game.shots,
+          game.pim,
+          game.toi,
+          game.shifts
+        ])
+      );
+    }
+
+    note(panel, "Source: NHL game logs.");
+
+    container.appendChild(panel);
+  }
+
+  function renderESPNLogs(container) {
+    const panel = section("Game Logs");
+
+    const labels = extendedLogs?.labels || [];
+    const events = extendedLogs?.events || {};
+    const rows = [];
+
+    const seasons =
+      extendedLogs?.seasonTypes || [];
+
+    seasons.forEach(season => {
+      (season.categories || []).forEach(category => {
+        (category.events || []).forEach(game => {
+          if (
+            !Array.isArray(game.stats) ||
+            game.stats.length !== labels.length
+          ) return;
+
+          const event =
+            events[game.eventId] || {};
+
+          rows.push([
+            event.gameDate ||
+            event.date ||
+            "—",
+            event.opponent?.displayName ||
+            event.opponent?.abbreviation ||
+            "—",
+            season.displayName ||
+            season.name ||
+            "—",
+            ...game.stats
+          ]);
+        });
+      });
+    });
+
+    if (rows.length && labels.length) {
+      makeTable(
+        panel,
+        [
+          "Date",
+          "Opponent",
+          "Season Type",
+          ...labels
+        ],
+        rows
+      );
+
+    } else {
+      note(
+        panel,
+        "Game logs are not available in a " +
+        "supported format from the current feed."
+      );
+    }
+
+    container.appendChild(panel);
+  }
+
+  function renderNHLAwards(container) {
+    const panel = section(
+      "Career Awards & Achievements"
+    );
+
+    const awards = nhlPlayer?.awards || [];
+
+    if (!awards.length) {
+      note(
+        panel,
+        "No award records were returned by " +
+        "the current NHL feed. This does not " +
+        "necessarily mean the player has no awards."
+      );
+    }
+
+    awards.forEach(award => {
+      const item = el("div", "spp-award");
+
+      item.appendChild(
+        el(
+          "strong",
+          "",
+          localText(award.trophy) || "Award"
+        )
+      );
+
+      const seasons = (
+        award.seasons || []
+      ).map(season =>
+        seasonName(season.seasonId)
+      );
+
+      note(
+        item,
+        seasons.filter(Boolean).join(" • ")
+      );
+
+      panel.appendChild(item);
+    });
+
+    note(
+      panel,
+      "Historical finalists and award voting " +
+      "will be added when reliable free data " +
+      "is available."
+    );
+
+    container.appendChild(panel);
+  }
+
+  renderFutureTab = function(container) {
+    if (activeTab === "Season Stats") {
+      if (nhlPlayer) {
+        hockeySeasonRows(container, false);
+      } else {
+        renderESPNCareer(container);
+      }
+
+      return;
+    }
+
+    if (activeTab === "Career Stats") {
+      if (nhlPlayer) {
+        hockeySummary(
+          container,
+          "NHL Career Totals — Regular Season",
+          nhlPlayer.careerTotals?.regularSeason
+        );
+
+        hockeySummary(
+          container,
+          "NHL Career Totals — Playoffs",
+          nhlPlayer.careerTotals?.playoffs
+        );
+
+        hockeySeasonRows(container, true);
+
+      } else {
+        renderESPNCareer(container);
+      }
+
+      return;
+    }
+
+    if (activeTab === "Game Logs") {
+      if (nhlPlayer) {
+        renderNHLRecentGames(container);
+      } else {
+        renderESPNLogs(container);
+      }
+
+      return;
+    }
+
+    if (
+      activeTab === "Awards" &&
+      nhlPlayer
+    ) {
+      renderNHLAwards(container);
+      return;
+    }
+
+    originalFutureTab(container);
+  };
+
+  const originalRenderV2 = render;
+
+  render = function() {
+    originalRenderV2();
+
+    const container = root.querySelector(
+      ".spp-container"
+    );
+
+    const footer = container?.lastElementChild;
+
+    if (footer && nhlPlayer) {
+      footer.textContent =
+        "Sources: ESPN and NHL player data. " +
+        "Missing values are displayed as — " +
+        "and are not estimated.";
+    }
+  };
+
   console.log(
-    "Sports Edge Player Profiles V1 loaded."
+    "Sports Edge Player Profiles V2 loaded."
   );
+
 
 })();
