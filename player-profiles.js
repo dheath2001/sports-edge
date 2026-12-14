@@ -3795,9 +3795,903 @@
     v5PreviousFutureTab(container);
   };
 
+  
+  /* ==========================================
+     SPORTS EDGE — PLAYER PROFILES V6
+     Advanced Player Analytics
+  ========================================== */
+
+  tabs.splice(tabs.indexOf("Awards"), 0, "Analytics");
+
+  let v6Season = "";
+  let v6Metric = "PTS";
+  let v6Target = 1;
+  let v6Limit = 10;
+  let v6Opponent = "all";
+  let v6CareerMetric = "PTS/GP";
+  let v6CareerGroup = "";
+
+  const v6PreviousOpen =
+    window.openSportsEdgePlayerProfile;
+
+  window.openSportsEdgePlayerProfile =
+    function(player) {
+      v6Season = "";
+      v6Metric = "PTS";
+      v6Target = 1;
+      v6Limit = 10;
+      v6Opponent = "all";
+      v6CareerMetric = "PTS/GP";
+      v6CareerGroup = "";
+      v6PreviousOpen(player);
+    };
+
+  const v6CSS = document.createElement("style");
+
+  v6CSS.textContent = `
+    .spp-v6-chart {
+      display: flex;
+      align-items: flex-end;
+      gap: 9px;
+      overflow-x: auto;
+      padding: 20px 0;
+    }
+
+    .spp-v6-column {
+      flex: 1;
+      min-width: 40px;
+      text-align: center;
+    }
+
+    .spp-v6-track {
+      height: 170px;
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .spp-v6-bar {
+      width: 70%;
+      min-height: 3px;
+      border-radius: 5px 5px 0 0;
+    }
+
+    .spp-v6-value {
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+
+    .spp-v6-label {
+      font-size: 11px;
+      color: #94a3b8;
+      margin-top: 8px;
+    }
+
+    .spp-v6-target {
+      position: absolute;
+      left: 0;
+      right: 0;
+      border-top: 2px dashed #fbbf24;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .spp-v6-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      font-size: 13px;
+      margin: 15px 0;
+    }
+
+    .spp-v6-rate {
+      font-size: 44px;
+      font-weight: 900;
+      color: #22c55e;
+      margin: 10px 0;
+    }
+
+    .spp-v6-progress {
+      height: 12px;
+      background: #ef4444;
+      border-radius: 8px;
+      overflow: hidden;
+      margin: 15px 0 25px;
+    }
+
+    .spp-v6-progress-fill {
+      height: 100%;
+      background: #22c55e;
+      transition: width .2s;
+    }
+
+    .spp-v6-number {
+      background: #182235;
+      color: white;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 10px;
+      width: 100%;
+      box-sizing: border-box;
+    }
+  `;
+
+  document.head.appendChild(v6CSS);
+
+  function v6Rate(games, key, target) {
+    const values = games.map(
+      game => v3Number(game.stats[key])
+    ).filter(value => value !== null);
+
+    const hits = values.filter(
+      value => value >= target
+    ).length;
+
+    return {
+      hits,
+      known: values.length,
+      missing: games.length - values.length,
+      rate: values.length
+        ? hits / values.length * 100
+        : null
+    };
+  }
+
+  function v6HitChart(parent, games, key, target) {
+    const ordered = [...games].reverse();
+
+    const values = ordered.map(
+      game => v3Number(game.stats[key])
+    );
+
+    const max = Math.max(
+      1,
+      target,
+      ...values.filter(value => value !== null)
+    );
+
+    const chart = el("div", "spp-v6-chart");
+
+    ordered.forEach((game, index) => {
+      const value = values[index];
+
+      const column = el("div", "spp-v6-column");
+      const track = el("div", "spp-v6-track");
+      const bar = el("div", "spp-v6-bar");
+      const line = el("div", "spp-v6-target");
+
+      line.style.bottom =
+        (target / max * 100) + "%";
+
+      bar.style.height = value === null
+        ? "3px"
+        : Math.max(0, value / max * 100) + "%";
+
+      bar.style.background = value === null
+        ? "#64748b"
+        : value >= target
+          ? "#22c55e"
+          : "#ef4444";
+
+      column.title =
+        v3Date(game.date) +
+        " • " + game.opponent +
+        " • " +
+        (value === null ? "Unavailable" : value);
+
+      track.append(bar, line);
+
+      column.append(
+        el(
+          "div",
+          "spp-v6-value",
+          value === null ? "—" : String(value)
+        ),
+        track,
+        el(
+          "div",
+          "spp-v6-label",
+          game.abbreviation || game.opponent
+        )
+      );
+
+      chart.appendChild(column);
+    });
+
+    parent.appendChild(chart);
+
+    const legend = el("div", "spp-v6-legend");
+
+    [
+      ["#22c55e", "Target Hit"],
+      ["#ef4444", "Target Missed"],
+      ["#fbbf24", "Target Threshold"],
+      ["#64748b", "Unavailable"]
+    ].forEach(([color, label]) => {
+      const item = el("span", "", "● " + label);
+      item.style.color = color;
+      legend.appendChild(item);
+    });
+
+    parent.appendChild(legend);
+  }
+
+  function v6HistoricalRates(container, games) {
+    const panel = section("Historical Hit Rates");
+    const controls = el("div", "spp-controls");
+
+    const seasons = [
+      ...new Set(games.map(game => game.season))
+    ];
+
+    if (!seasons.includes(v6Season)) {
+      v6Season = seasons[0];
+    }
+
+    v5Select(
+      controls,
+      "Season / Game Type",
+      seasons.map(season => [
+        season,
+        season || "Available Games"
+      ]),
+      v6Season,
+      value => {
+        v6Season = value;
+        v6Opponent = "all";
+      }
+    );
+
+    const seasonGames = games.filter(
+      game => game.season === v6Season
+    );
+
+    const opponents = [
+      ...new Set(
+        seasonGames.map(game => game.opponent)
+      )
+    ].filter(
+      name => name && name !== "Unknown"
+    ).sort();
+
+    if (
+      v6Opponent !== "all" &&
+      !opponents.includes(v6Opponent)
+    ) {
+      v6Opponent = "all";
+    }
+
+    v5Select(
+      controls,
+      "Opponent",
+      [
+        ["all", "All Opponents"],
+        ...opponents.map(name => [name, name])
+      ],
+      v6Opponent,
+      value => {
+        v6Opponent = value;
+      }
+    );
+
+    const metrics = [
+      ["PTS", "Points"],
+      ["G", "Goals"],
+      ["A", "Assists"],
+      ["S", "Shots on Goal"],
+      ["PIM", "Penalty Minutes"],
+      ["PPG", "Power-Play Goals"],
+      ["PPA", "Power-Play Assists"],
+      ["SHG", "Short-Handed Goals"],
+      ["GWG", "Game-Winning Goals"]
+    ].filter(([key]) =>
+      seasonGames.some(game =>
+        v3Number(game.stats[key]) !== null
+      )
+    );
+
+    if (!metrics.length) {
+      note(panel, "No supported statistics available.");
+      container.appendChild(panel);
+      return;
+    }
+
+    if (!metrics.some(([key]) => key === v6Metric)) {
+      v6Metric = metrics[0][0];
+    }
+
+    v5Select(
+      controls,
+      "Statistic",
+      metrics,
+      v6Metric,
+      value => {
+        v6Metric = value;
+        v6Target = 1;
+      }
+    );
+
+    v5Select(
+      controls,
+      "Game Range",
+      [
+        [5, "Last 5 Games"],
+        [10, "Last 10 Games"],
+        [20, "Last 20 Games"],
+        [0, "All Available Games"]
+      ],
+      v6Limit,
+      value => {
+        v6Limit = Number(value);
+      }
+    );
+
+    const targetWrap = el("div", "spp-v5-control");
+    const targetInput = el("input", "spp-v6-number");
+
+    targetInput.type = "number";
+    targetInput.min = "1";
+    targetInput.max = "100";
+    targetInput.step = "1";
+    targetInput.value = String(v6Target);
+
+    targetInput.setAttribute(
+      "aria-label",
+      "Minimum target"
+    );
+
+    targetInput.onchange = () => {
+      const value = Number(targetInput.value);
+
+      v6Target = Number.isFinite(value)
+        ? Math.max(1, Math.min(100, Math.round(value)))
+        : 1;
+
+      render();
+    };
+
+    targetWrap.append(
+      el("label", "", "Minimum Target"),
+      targetInput
+    );
+
+    controls.appendChild(targetWrap);
+    panel.appendChild(controls);
+
+    let selected = seasonGames.filter(game =>
+      v6Opponent === "all" ||
+      game.opponent === v6Opponent
+    );
+
+    if (v6Limit) {
+      selected = selected.slice(0, v6Limit);
+    }
+
+    const metricName = metrics.find(
+      ([key]) => key === v6Metric
+    )[1];
+
+    const result = v6Rate(
+      selected,
+      v6Metric,
+      v6Target
+    );
+
+    panel.appendChild(
+      el(
+        "h3",
+        "",
+        v6Target + "+ " + metricName
+      )
+    );
+
+    panel.appendChild(
+      el(
+        "div",
+        "spp-v6-rate",
+        result.rate === null
+          ? "—"
+          : result.rate.toFixed(1) + "%"
+      )
+    );
+
+    if (result.rate !== null) {
+      const progress = el("div", "spp-v6-progress");
+      const fill = el("div", "spp-v6-progress-fill");
+
+      fill.style.width = result.rate + "%";
+
+      progress.appendChild(fill);
+      panel.appendChild(progress);
+    }
+
+    statGrid(panel, [
+      ["Games Selected", selected.length],
+      ["Games With Data", result.known],
+      ["Target Hit", result.hits],
+      ["Target Missed", result.known - result.hits],
+      ["Missing Data", result.missing],
+      [
+        "Average Per Game",
+        v3Average(selected, v6Metric)
+      ]
+    ]);
+
+    if (selected.length) {
+      v6HitChart(
+        panel,
+        selected,
+        v6Metric,
+        v6Target
+      );
+    }
+
+    makeTable(
+      panel,
+      ["Date", "Opponent", metricName, "Target"],
+      selected.map(game => {
+        const value = v3Number(
+          game.stats[v6Metric]
+        );
+
+        return [
+          v3Date(game.date),
+          game.opponent,
+          value,
+          value === null
+            ? "Unavailable"
+            : value >= v6Target
+              ? "HIT"
+              : "MISS"
+        ];
+      })
+    );
+
+    note(
+      panel,
+      "Historical hit rates describe recorded " +
+      "performance, not predicted probabilities. " +
+      "Missing values are excluded from the hit-rate " +
+      "denominator. Opponent filters are applied " +
+      "before the game range."
+    );
+
+    container.appendChild(panel);
+  }
+
+  function v6Milestones(container, games) {
+    const panel = section("Season Milestones");
+
+    function count(key, threshold) {
+      const result = v6Rate(games, key, threshold);
+
+      return result.known === games.length &&
+        games.length
+          ? result.hits
+          : null;
+    }
+
+    function high(key) {
+      const values = games.map(
+        game => v3Number(game.stats[key])
+      ).filter(value => value !== null);
+
+      return values.length
+        ? Math.max(...values)
+        : null;
+    }
+
+    statGrid(panel, [
+      ["Games Available", games.length],
+      ["Games With a Goal", count("G", 1)],
+      ["Multi-Goal Games", count("G", 2)],
+      ["Hat Tricks", count("G", 3)],
+      ["Multi-Assist Games", count("A", 2)],
+      ["Multi-Point Games", count("PTS", 2)],
+      ["3+ Point Games", count("PTS", 3)],
+      ["4+ Point Games", count("PTS", 4)],
+      ["Highest Goals", high("G")],
+      ["Highest Assists", high("A")],
+      ["Highest Points", high("PTS")],
+      ["Highest Shots", high("S")]
+    ]);
+
+    const bestGames = games.filter(
+      game => v3Number(game.stats.PTS) !== null
+    ).sort(
+      (a, b) =>
+        Number(b.stats.PTS) -
+        Number(a.stats.PTS)
+    ).slice(0, 5);
+
+    panel.appendChild(
+      el("h3", "", "Top Available Point Performances")
+    );
+
+    makeTable(
+      panel,
+      ["Date", "Opponent", "G", "A", "PTS", "SOG"],
+      bestGames.map(game => [
+        v3Date(game.date),
+        game.opponent,
+        game.stats.G,
+        game.stats.A,
+        game.stats.PTS,
+        game.stats.S
+      ])
+    );
+
+    note(
+      panel,
+      "Milestones use all available game logs for " +
+      "the selected season and game type. They may " +
+      "not represent the complete season."
+    );
+
+    container.appendChild(panel);
+  }
+
+  function v6CalendarDay(value) {
+    const parts = new Intl.DateTimeFormat(
+      "en-US",
+      {
+        timeZone: "America/New_York",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit"
+      }
+    ).formatToParts(new Date(value));
+
+    const get = type => Number(
+      parts.find(part => part.type === type)?.value
+    );
+
+    return Date.UTC(
+      get("year"),
+      get("month") - 1,
+      get("day")
+    ) / 86400000;
+  }
+
+  function v6RestAnalysis(container, games) {
+    const panel = section("Days Between Appearances");
+
+    const ordered = [...games].reverse();
+
+    const groups = {
+      "Back-to-Back Dates": [],
+      "1 Day Between Games": [],
+      "2 Days Between Games": [],
+      "3+ Days Between Games": []
+    };
+
+    for (let i = 1; i < ordered.length; i++) {
+      const gap =
+        v6CalendarDay(ordered[i].date) -
+        v6CalendarDay(ordered[i - 1].date);
+
+      if (!Number.isFinite(gap) || gap < 1) {
+        continue;
+      }
+
+      const label =
+        gap === 1
+          ? "Back-to-Back Dates"
+          : gap === 2
+            ? "1 Day Between Games"
+            : gap === 3
+              ? "2 Days Between Games"
+              : "3+ Days Between Games";
+
+      groups[label].push(ordered[i]);
+    }
+
+    makeTable(
+      panel,
+      [
+        "Appearance Interval",
+        "GP", "G", "A", "PTS",
+        "PTS/GP", "SOG/GP"
+      ],
+      Object.entries(groups).map(
+        ([label, group]) => [
+          label,
+          group.length,
+          v3Total(group, "G"),
+          v3Total(group, "A"),
+          v3Total(group, "PTS"),
+          v3Average(group, "PTS"),
+          v3Average(group, "S")
+        ]
+      )
+    );
+
+    note(
+      panel,
+      "Intervals are calculated between recorded " +
+      "player appearances using Eastern Time dates. " +
+      "Missing games, injuries and scratches can " +
+      "affect these intervals. This is not verified " +
+      "team rest or schedule information."
+    );
+
+    container.appendChild(panel);
+  }
+
+  function v6CareerProgression(container) {
+    const panel = section("Career Progression");
+
+    const groups = espnStatGroups(extendedStats)
+      .map((group, index) => {
+        const labels = group.labels ||
+          group.names ||
+          group.headers || [];
+
+        const rows = group.statistics ||
+          group.seasons || [];
+
+        return {
+          id: String(index),
+          name: group.displayName ||
+            group.name ||
+            "Statistics " + (index + 1),
+          labels,
+          rows
+        };
+      }).filter(group =>
+        Array.isArray(group.labels) &&
+        Array.isArray(group.rows) &&
+        group.labels.includes("GP") &&
+        group.labels.includes("PTS")
+      );
+
+    if (!groups.length) {
+      note(
+        panel,
+        "Historical season statistics are unavailable."
+      );
+
+      container.appendChild(panel);
+      return;
+    }
+
+    if (!groups.some(
+      group => group.id === v6CareerGroup
+    )) {
+      v6CareerGroup =
+        (
+          groups.find(group =>
+            /regular season/i.test(group.name)
+          ) || groups[0]
+        ).id;
+    }
+
+    const group = groups.find(
+      item => item.id === v6CareerGroup
+    );
+
+    const controls = el("div", "spp-controls");
+
+    v5Select(
+      controls,
+      "Game Type",
+      groups.map(item => [item.id, item.name]),
+      v6CareerGroup,
+      value => {
+        v6CareerGroup = value;
+      }
+    );
+
+    const metrics = [
+      ["PTS/GP", "Points Per Game"],
+      ["PTS", "Total Points"],
+      ["G", "Total Goals"],
+      ["A", "Total Assists"],
+      ["GP", "Games Played"],
+      ["G/GP", "Goals Per Game"],
+      ["A/GP", "Assists Per Game"]
+    ];
+
+    v5Select(
+      controls,
+      "Career Statistic",
+      metrics,
+      v6CareerMetric,
+      value => {
+        v6CareerMetric = value;
+      }
+    );
+
+    panel.appendChild(controls);
+
+    const rows = group.rows.filter(row =>
+      Array.isArray(row.stats) &&
+      row.stats.length === group.labels.length
+    ).map(row => {
+      const stats = {};
+
+      group.labels.forEach((label, index) => {
+        stats[label] = v3Number(row.stats[index]);
+      });
+
+      const gp = stats.GP;
+
+      stats["PTS/GP"] =
+        gp > 0 && stats.PTS != null
+          ? stats.PTS / gp
+          : null;
+
+      stats["G/GP"] =
+        gp > 0 && stats.G != null
+          ? stats.G / gp
+          : null;
+
+      stats["A/GP"] =
+        gp > 0 && stats.A != null
+          ? stats.A / gp
+          : null;
+
+      return {
+        season: v4SeasonLabel(row),
+        team: row.team?.abbreviation ||
+          row.team?.displayName || "",
+        stats
+      };
+    }).filter(row => row.season)
+      .sort((a, b) =>
+        a.season.localeCompare(
+          b.season,
+          undefined,
+          { numeric: true }
+        )
+      );
+
+    const valid = rows.filter(row =>
+      row.stats[v6CareerMetric] != null &&
+      row.stats[v6CareerMetric] >= 0
+    );
+
+    if (!valid.length) {
+      note(panel, "No values for this statistic.");
+      container.appendChild(panel);
+      return;
+    }
+
+    const chart = el("div", "spp-v6-chart");
+
+    const max = Math.max(
+      1,
+      ...valid.map(row =>
+        row.stats[v6CareerMetric]
+      )
+    );
+
+    valid.forEach(row => {
+      const value = row.stats[v6CareerMetric];
+
+      const column = el("div", "spp-v6-column");
+      const track = el("div", "spp-v6-track");
+      const bar = el("div", "spp-v6-bar");
+
+      bar.style.height =
+        (value / max * 100) + "%";
+
+      bar.style.background = safeColor(
+        athlete?.team?.color ||
+        currentPlayer.teamColor
+      );
+
+      bar.style.border = "1px solid #64748b";
+
+      const label = v6CareerMetric.includes("/")
+        ? value.toFixed(2)
+        : String(value);
+
+      track.appendChild(bar);
+
+      column.append(
+        el("div", "spp-v6-value", label),
+        track,
+        el(
+          "div",
+          "spp-v6-label",
+          [row.season, row.team]
+            .filter(Boolean).join(" • ")
+        )
+      );
+
+      chart.appendChild(column);
+    });
+
+    panel.appendChild(chart);
+
+    makeTable(
+      panel,
+      ["Season", "Team", "GP", "G", "A", "PTS", "PTS/GP"],
+      rows.map(row => [
+        row.season,
+        row.team,
+        row.stats.GP,
+        row.stats.G,
+        row.stats.A,
+        row.stats.PTS,
+        row.stats["PTS/GP"] == null
+          ? null
+          : row.stats["PTS/GP"].toFixed(2)
+      ])
+    );
+
+    note(
+      panel,
+      "Source: ESPN historical season statistics. " +
+      "Regular season and postseason groups are " +
+      "displayed separately. Current seasons may " +
+      "be incomplete. Multiple team records, when " +
+      "provided, remain separate."
+    );
+
+    container.appendChild(panel);
+  }
+
+  function v6RenderAnalytics(container) {
+    if (currentPlayer.league !== "NHL") {
+      const panel = section("Advanced Analytics");
+
+      note(
+        panel,
+        "Advanced analytics currently support NHL " +
+        "skaters. Additional leagues and positions " +
+        "will be added in future updates."
+      );
+
+      container.appendChild(panel);
+      return;
+    }
+
+    const games = v5Games();
+
+    if (!games.some(game =>
+      v3Number(game.stats.PTS) !== null
+    )) {
+      const panel = section("Advanced Analytics");
+
+      note(
+        panel,
+        "Supported NHL skater game logs are " +
+        "currently unavailable."
+      );
+
+      container.appendChild(panel);
+      return;
+    }
+
+    v6HistoricalRates(container, games);
+
+    const seasonGames = games.filter(
+      game => game.season === v6Season
+    );
+
+    v6Milestones(container, seasonGames);
+    v6RestAnalysis(container, seasonGames);
+    v6CareerProgression(container);
+  }
+
+  const v6PreviousFutureTab = renderFutureTab;
+
+  renderFutureTab = function(container) {
+    if (activeTab === "Analytics") {
+      v6RenderAnalytics(container);
+      return;
+    }
+
+    v6PreviousFutureTab(container);
+  };
+
   console.log(
-    "Sports Edge Player Profiles V5 loaded."
+    "Sports Edge Player Profiles V6 loaded."
   );
+
 
 
 
