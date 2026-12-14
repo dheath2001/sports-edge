@@ -1,0 +1,20 @@
+{
+  "teams": [
+    {
+      "id": "6",
+      "displayName": "Edmonton Oilers",
+      "abbreviation": "EDM",
+      "color": "041E42"
+    }
+  ],
+  "players": [
+    {
+      "id": "3895074",
+      "name": "Connor McDavid",
+      "position": "C",
+      "teamId": "6",
+      "teamName": "Edmonton Oilers",
+      "teamColor": "041E42"
+    }
+  ]
+}
