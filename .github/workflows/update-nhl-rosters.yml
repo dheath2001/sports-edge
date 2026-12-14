@@ -8,48 +8,24 @@ permissions:
   contents: read
 
 jobs:
-  test-rosters:
+  build-rosters:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
 
     steps:
-      - name: Test NHL data connection
+      - name: Build NHL player directory
         run: |
           python3 - <<'PY'
           import json
+          import time
           import urllib.request
+          from datetime import datetime, timezone
 
           base = "https://site.api.espn.com/apis/site/v2/sports/hockey/nhl"
 
           def fetch(url):
               with urllib.request.urlopen(url, timeout=30) as response:
                   return json.load(response)
-
-          print("Testing NHL team directory...")
-
-          data = fetch(base + "/teams")
-
-          teams = data["sports"][0]["leagues"][0]["teams"]
-
-          print("Teams found:", len(teams))
-
-          if len(teams) != 32:
-              raise RuntimeError("Expected 32 NHL teams")
-
-          for item in teams:
-              team = item["team"]
-              print(team["id"], team["displayName"])
-
-          print("Testing Edmonton Oilers roster...")
-
-          edmonton = next(
-              item["team"] for item in teams
-              if item["team"]["abbreviation"] == "EDM"
-          )
-
-          roster = fetch(
-              base + "/teams/" + str(edmonton["id"]) + "/roster"
-          )
 
           def collect(items):
               players = []
@@ -65,20 +41,99 @@ jobs:
 
               return players
 
-          players = collect(
-              roster.get("athletes") or roster.get("roster") or []
-          )
+          data = fetch(base + "/teams")
 
-          print("Players found:", len(players))
+          teams = data["sports"][0]["leagues"][0]["teams"]
 
-          if not players:
-              raise RuntimeError("No players returned")
+          if len(teams) != 32:
+              raise RuntimeError("Expected 32 NHL teams")
 
-          for player in players:
-              print(
-                  player.get("id"),
-                  player.get("displayName") or player.get("fullName")
+          directory = {
+              "updated": datetime.now(timezone.utc).isoformat(),
+              "teams": [],
+              "players": []
+          }
+
+          for item in teams:
+              team = item["team"]
+              team_id = str(team["id"])
+
+              team_info = {
+                  "id": team_id,
+                  "displayName": team["displayName"],
+                  "abbreviation": team.get("abbreviation", ""),
+                  "color": team.get("color", "")
+              }
+
+              directory["teams"].append(team_info)
+
+              roster = fetch(
+                  base + "/teams/" + team_id + "/roster"
               )
 
-          print("SUCCESS: NHL roster connection working")
+              players = collect(
+                  roster.get("athletes") or
+                  roster.get("roster") or []
+              )
+
+              if not players:
+                  raise RuntimeError(
+                      "Empty roster: " + team["displayName"]
+                  )
+
+              seen = set()
+
+              for player in players:
+                  player_id = str(player["id"])
+
+                  name = (
+                      player.get("displayName") or
+                      player.get("fullName")
+                  )
+
+                  if not name or player_id in seen:
+                      continue
+
+                  seen.add(player_id)
+
+                  position = player.get("position") or {}
+                  headshot = player.get("headshot") or {}
+
+                  directory["players"].append({
+                      "id": player_id,
+                      "name": name,
+                      "position": position.get("abbreviation", ""),
+                      "teamId": team_id,
+                      "teamName": team["displayName"],
+                      "teamColor": team.get("color", ""),
+                      "headshot": headshot.get("href", "")
+                  })
+
+              if not seen:
+                  raise RuntimeError(
+                      "No valid players: " + team["displayName"]
+                  )
+
+              print(team["displayName"], "-", len(seen), "players")
+
+              time.sleep(1)
+
+          directory["players"].sort(
+              key=lambda player: player["name"].lower()
+          )
+
+          unique_ids = {
+              player["id"] for player in directory["players"]
+          }
+
+          print("Teams:", len(directory["teams"]))
+          print("Unique players:", len(unique_ids))
+
+          if len(unique_ids) < 600:
+              raise RuntimeError("Player directory incomplete")
+
+          with open("nhl-players.json", "w", encoding="utf-8") as file:
+              json.dump(directory, file, ensure_ascii=False, indent=2)
+
+          print("SUCCESS: NHL player directory validated")
           PY
