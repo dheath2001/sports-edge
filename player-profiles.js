@@ -2503,9 +2503,245 @@
     }
   };
 
+  
+  /* ==========================================
+     SPORTS EDGE — PLAYER PROFILES V4
+     Separate season and career statistics
+  ========================================== */
+
+  let selectedSeasonV4 = "";
+
+  const v4OpenProfile =
+    window.openSportsEdgePlayerProfile;
+
+  window.openSportsEdgePlayerProfile =
+    function(player) {
+      selectedSeasonV4 = "";
+      v4OpenProfile(player);
+    };
+
+  const v4Names = {
+    "GP": "Games Played",
+    "G": "Goals",
+    "A": "Assists",
+    "PTS": "Points",
+    "+/-": "Plus/Minus",
+    "PIM": "Penalty Minutes",
+    "SPCT": "Shooting Percentage",
+    "PPG": "Power-Play Goals",
+    "PPA": "Power-Play Assists",
+    "SHG": "Short-Handed Goals",
+    "SHA": "Short-Handed Assists",
+    "GWG": "Game-Winning Goals",
+    "TOI/G": "Average Time on Ice"
+  };
+
+  function v4SeasonLabel(row) {
+    return String(
+      row.season?.displayName ||
+      row.season?.year ||
+      row.year ||
+      ""
+    );
+  }
+
+  function v4SeasonStats(container) {
+    const groups = espnStatGroups(
+      extendedStats
+    );
+
+    const seasons = new Set();
+
+    groups.forEach(group => {
+      const rows = group.statistics ||
+        group.seasons || [];
+
+      if (!Array.isArray(rows)) return;
+
+      rows.forEach(row => {
+        const year = v4SeasonLabel(row);
+
+        if (year && Array.isArray(row.stats)) {
+          seasons.add(year);
+        }
+      });
+    });
+
+    const years = [...seasons].sort(
+      (a, b) =>
+        b.localeCompare(a, undefined, {
+          numeric: true
+        })
+    );
+
+    if (!years.length) {
+      const panel = section("Season Statistics");
+
+      note(
+        panel,
+        "Season statistics are unavailable."
+      );
+
+      container.appendChild(panel);
+      return;
+    }
+
+    if (!years.includes(selectedSeasonV4)) {
+      selectedSeasonV4 = years[0];
+    }
+
+    const controls = section("Select Season");
+    const controlRow = el("div", "spp-controls");
+    const selector = el("select");
+
+    years.forEach(year => {
+      const option = el("option", "", year);
+
+      option.value = year;
+      selector.appendChild(option);
+    });
+
+    selector.value = selectedSeasonV4;
+
+    selector.onchange = () => {
+      selectedSeasonV4 = selector.value;
+      render();
+    };
+
+    controlRow.appendChild(selector);
+    controls.appendChild(controlRow);
+    container.appendChild(controls);
+
+    let displayed = false;
+
+    groups.forEach(group => {
+      const labels = group.labels ||
+        group.names ||
+        group.headers || [];
+
+      const rows = group.statistics ||
+        group.seasons || [];
+
+      if (
+        !Array.isArray(labels) ||
+        !Array.isArray(rows)
+      ) return;
+
+      rows.filter(row =>
+        v4SeasonLabel(row) === selectedSeasonV4
+      ).forEach(row => {
+
+        if (
+          !Array.isArray(row.stats) ||
+          row.stats.length !== labels.length
+        ) return;
+
+        const panel = section(
+          (group.displayName ||
+           group.name ||
+           "Season Statistics") +
+          " — " + selectedSeasonV4
+        );
+
+        const values = labels.map(
+          (label, index) => [
+            label,
+            row.stats[index]
+          ]
+        ).filter(([label]) => {
+          if (currentPlayer.league !== "NHL") {
+            return true;
+          }
+
+          return label !== "SOG";
+        }).map(([label, value]) => [
+          currentPlayer.league === "NHL"
+            ? v4Names[label] || label
+            : label,
+          value
+        ]);
+
+        if (currentPlayer.league === "NHL") {
+          const stats = {};
+
+          labels.forEach((label, index) => {
+            stats[label] = row.stats[index];
+          });
+
+          const gp = v3Number(stats.GP);
+          const pts = v3Number(stats.PTS);
+          const goals = v3Number(stats.G);
+          const assists = v3Number(stats.A);
+
+          if (gp !== null && gp > 0) {
+
+            if (pts !== null) {
+              values.push([
+                "Points Per Game",
+                (pts / gp).toFixed(2)
+              ]);
+            }
+
+            if (goals !== null) {
+              values.push([
+                "Goals Per Game",
+                (goals / gp).toFixed(2)
+              ]);
+            }
+
+            if (assists !== null) {
+              values.push([
+                "Assists Per Game",
+                (assists / gp).toFixed(2)
+              ]);
+            }
+          }
+        }
+
+        statGrid(panel, values);
+
+        note(
+          panel,
+          "Statistics for the selected season."
+        );
+
+        container.appendChild(panel);
+
+        displayed = true;
+      });
+    });
+
+    if (!displayed) {
+      const panel = section("Season Statistics");
+
+      note(
+        panel,
+        "No statistics available for this season."
+      );
+
+      container.appendChild(panel);
+    }
+  }
+
+  const v4PreviousFutureTab = renderFutureTab;
+
+  renderFutureTab = function(container) {
+
+    if (
+      activeTab === "Season Stats" &&
+      !nhlPlayer
+    ) {
+      v4SeasonStats(container);
+      return;
+    }
+
+    v4PreviousFutureTab(container);
+  };
+
   console.log(
-    "Sports Edge Player Profiles V3 loaded."
+    "Sports Edge Player Profiles V4 loaded."
   );
+
 
 
 
