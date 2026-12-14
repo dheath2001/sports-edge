@@ -4688,9 +4688,1617 @@
     v6PreviousFutureTab(container);
   };
 
+  
+  /* ==========================================
+     SPORTS EDGE — PLAYER PROFILES V7
+     Player Comparison Centre
+  ========================================== */
+
+  tabs.splice(tabs.indexOf("Awards"), 0, "Compare");
+
+  let v7Player = null;
+  let v7Stats = null;
+  let v7Logs = null;
+  let v7Bio = null;
+  let v7Teams = [];
+  let v7Roster = [];
+  let v7Team = "";
+  let v7Query = "";
+  let v7Season = "";
+  let v7Limit = 10;
+  let v7Metric = "PTS";
+  let v7Target = 1;
+  let v7CareerMetric = "PTS/GP";
+  let v7Busy = false;
+  let v7Message = "";
+  let v7Request = 0;
+
+  const v7RosterCache = new Map();
+
+  const v7PreviousOpen =
+    window.openSportsEdgePlayerProfile;
+
+  window.openSportsEdgePlayerProfile =
+    function(player) {
+      v7Request++;
+      v7Player = null;
+      v7Stats = null;
+      v7Logs = null;
+      v7Bio = null;
+      v7Roster = [];
+      v7Team = "";
+      v7Query = "";
+      v7Season = "";
+      v7Limit = 10;
+      v7Metric = "PTS";
+      v7Target = 1;
+      v7CareerMetric = "PTS/GP";
+      v7Busy = false;
+      v7Message = "";
+      v7PreviousOpen(player);
+    };
+
+  const v7CSS = document.createElement("style");
+
+  v7CSS.textContent = `
+    .spp-v7-button {
+      background: #43a5ff;
+      color: #07111e;
+      border: none;
+      border-radius: 8px;
+      padding: 12px 20px;
+      font-weight: 800;
+      cursor: pointer;
+      margin-top: 16px;
+    }
+
+    .spp-v7-input {
+      background: #182235;
+      color: white;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 12px;
+      box-sizing: border-box;
+      width: 100%;
+    }
+
+    .spp-v7-results {
+      max-height: 340px;
+      overflow-y: auto;
+      margin-top: 15px;
+    }
+
+    .spp-v7-result {
+      width: 100%;
+      background: #182235;
+      color: #f1f5f9;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .spp-v7-result:hover {
+      background: #263b54;
+    }
+
+    .spp-v7-result img {
+      width: 55px;
+      height: 42px;
+      object-fit: contain;
+    }
+
+    .spp-v7-versus {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin: 18px 0;
+    }
+
+    .spp-v7-player {
+      background: linear-gradient(
+        145deg,
+        var(--v7-color),
+        #111827 80%
+      );
+      border: 1px solid #334155;
+      border-radius: 12px;
+      text-align: center;
+      padding: 22px 12px;
+      overflow: hidden;
+    }
+
+    .spp-v7-player img {
+      width: 160px;
+      max-width: 100%;
+      height: 120px;
+      object-fit: contain;
+    }
+
+    .spp-v7-player h2 {
+      margin: 10px 0;
+      font-size: clamp(18px, 3vw, 28px);
+    }
+
+    .spp-v7-leader {
+      color: #4ade80 !important;
+      background: rgba(34,197,94,.09);
+      font-weight: 900;
+    }
+
+    .spp-v7-chart {
+      display: flex;
+      gap: 12px;
+      overflow-x: auto;
+      padding: 20px 0;
+    }
+
+    .spp-v7-year {
+      flex: 1;
+      min-width: 80px;
+      text-align: center;
+    }
+
+    .spp-v7-pair {
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      height: 180px;
+      gap: 5px;
+    }
+
+    .spp-v7-bar {
+      width: 34%;
+      border: 1px solid #64748b;
+      border-radius: 5px 5px 0 0;
+      box-sizing: border-box;
+      min-height: 2px;
+    }
+
+    .spp-v7-hit {
+      height: 12px;
+      background: #334155;
+      border-radius: 8px;
+      overflow: hidden;
+      margin: 10px 0 20px;
+    }
+
+    .spp-v7-hit-fill {
+      height: 100%;
+      border-radius: 8px;
+    }
+
+    @media(max-width: 600px) {
+      .spp-v7-versus {
+        gap: 8px;
+      }
+
+      .spp-v7-player {
+        padding: 12px 8px;
+      }
+    }
+  `;
+
+  document.head.appendChild(v7CSS);
+
+  const v7PreviousHero = renderHero;
+
+  renderHero = function(container) {
+    v7PreviousHero(container);
+
+    if (currentPlayer.league !== "NHL") return;
+
+    const hero = container.querySelector(".spp-hero");
+
+    if (!hero?.firstElementChild) return;
+
+    const button = el(
+      "button",
+      "spp-v7-button",
+      "Compare Player"
+    );
+
+    button.onclick = () => {
+      activeTab = "Compare";
+      render();
+    };
+
+    hero.firstElementChild.appendChild(button);
+  };
+
+  function v7Refresh() {
+    if (
+      currentPlayer &&
+      activeTab === "Compare"
+    ) render();
+  }
+
+  function v7Valid(request, profile) {
+    return currentPlayer &&
+      request === v7Request &&
+      profile === requestVersion;
+  }
+
+  function v7Base(id) {
+    return "https://site.web.api.espn.com" +
+      "/apis/common/v3/sports/hockey/nhl/athletes/" +
+      encodeURIComponent(id);
+  }
+
+  async function v7LoadTeams() {
+    if (v7Busy || v7Teams.length) return;
+
+    const request = ++v7Request;
+    const profile = requestVersion;
+
+    v7Busy = true;
+    v7Message = "Loading NHL teams...";
+    v7Refresh();
+
+    const data = await fetchJSON(
+      "https://site.api.espn.com/apis/site/v2/" +
+      "sports/hockey/nhl/teams?limit=100"
+    );
+
+    if (!v7Valid(request, profile)) return;
+
+    const teams =
+      data?.sports?.[0]?.leagues?.[0]?.teams || [];
+
+    v7Teams = teams.map(item => item.team)
+      .filter(team => team?.id)
+      .sort((a, b) =>
+        String(a.displayName).localeCompare(
+          String(b.displayName)
+        )
+      );
+
+    v7Busy = false;
+
+    v7Message = v7Teams.length
+      ? ""
+      : "Team directory unavailable. Please retry.";
+
+    v7Refresh();
+  }
+
+  async function v7LoadRoster(teamId) {
+    const request = ++v7Request;
+    const profile = requestVersion;
+
+    v7Team = String(teamId);
+    v7Roster = [];
+    v7Query = "";
+    v7Busy = true;
+    v7Message = "Loading team roster...";
+    v7Refresh();
+
+    let players = v7RosterCache.get(v7Team);
+
+    if (!players) {
+      const data = await fetchJSON(
+        "https://site.api.espn.com/apis/site/v2/" +
+        "sports/hockey/nhl/teams/" +
+        encodeURIComponent(teamId) +
+        "/roster"
+      );
+
+      if (!v7Valid(request, profile)) return;
+
+      const found = new Map();
+
+      function collect(items) {
+        if (!Array.isArray(items)) return;
+
+        items.forEach(item => {
+          if (Array.isArray(item?.items)) {
+            collect(item.items);
+            return;
+          }
+
+          const player = item?.athlete || item;
+
+          if (!player?.id) return;
+
+          const name =
+            player.displayName ||
+            player.fullName ||
+            [
+              player.firstName,
+              player.lastName
+            ].filter(Boolean).join(" ");
+
+          if (!name) return;
+
+          const position =
+            player.position?.abbreviation ||
+            player.position?.name ||
+            "";
+
+          if (/^(G|Goalie|Goaltender)$/i.test(position)) {
+            return;
+          }
+
+          found.set(String(player.id), {
+            id: String(player.id),
+            name,
+            position,
+            headshot: player.headshot?.href,
+            teamId: String(teamId)
+          });
+        });
+      }
+
+      collect(data?.athletes);
+      collect(data?.roster);
+
+      players = [...found.values()].sort(
+        (a, b) => a.name.localeCompare(b.name)
+      );
+
+      if (players.length) {
+        v7RosterCache.set(String(teamId), players);
+      }
+    }
+
+    if (!v7Valid(request, profile)) return;
+
+    v7Roster = players.filter(player =>
+      player.id !== String(currentPlayer.id)
+    );
+
+    v7Busy = false;
+
+    v7Message = v7Roster.length
+      ? ""
+      : "No supported players returned.";
+
+    v7Refresh();
+  }
+
+  async function v7SearchPlayers(query) {
+    query = query.trim();
+
+    if (query.length < 2) {
+      v7Message = "Enter at least two characters.";
+      v7Refresh();
+      return;
+    }
+
+    const request = ++v7Request;
+    const profile = requestVersion;
+
+    v7Query = query;
+    v7Team = "";
+    v7Roster = [];
+    v7Busy = true;
+    v7Message = "Searching NHL players...";
+    v7Refresh();
+
+    const data = await fetchJSON(
+      "https://site.api.espn.com/apis/common/v3/search" +
+      "?query=" + encodeURIComponent(query) +
+      "&limit=30&type=player"
+    );
+
+    if (!v7Valid(request, profile)) return;
+
+    const found = new Map();
+
+    (data?.results || []).forEach(group => {
+      (group.contents || []).forEach(item => {
+        const sport = String(
+          item.sport?.slug ||
+          item.sport ||
+          ""
+        ).toLowerCase();
+
+        const league = String(
+          item.league?.slug ||
+          item.league ||
+          ""
+        ).toLowerCase();
+
+        const link = String(
+          item.link ||
+          item.links?.[0]?.href ||
+          ""
+        );
+
+        const isNHL =
+          league === "nhl" ||
+          /\/nhl\/player\//i.test(link) ||
+          (
+            sport === "hockey" &&
+            /nhl/i.test(league)
+          );
+
+        if (!isNHL) return;
+
+        const match = link.match(/\/id\/(\d+)/);
+
+        const id = String(
+          item.athleteId ||
+          match?.[1] ||
+          item.id ||
+          ""
+        );
+
+        const name =
+          item.displayName ||
+          item.fullName ||
+          item.name;
+
+        if (
+          !/^\d+$/.test(id) ||
+          !name ||
+          id === String(currentPlayer.id)
+        ) return;
+
+        found.set(id, {
+          id,
+          name,
+          position: item.position?.abbreviation || "",
+          headshot:
+            item.headshot?.href ||
+            item.image?.href
+        });
+      });
+    });
+
+    v7Roster = [...found.values()];
+    v7Busy = false;
+
+    v7Message = v7Roster.length
+      ? ""
+      : "No verified NHL search results. " +
+        "Use Browse by Team instead.";
+
+    v7Refresh();
+  }
+
+  async function v7ChoosePlayer(player) {
+    const request = ++v7Request;
+    const profile = requestVersion;
+
+    v7Busy = true;
+    v7Player = null;
+    v7Stats = null;
+    v7Logs = null;
+    v7Bio = null;
+    v7Message = "Loading " + player.name + "...";
+
+    v7Refresh();
+
+    const base = v7Base(player.id);
+
+    const [bio, stats, logs, core] =
+      await Promise.all([
+        fetchJSON(base),
+        fetchJSON(base + "/stats"),
+        fetchJSON(base + "/gamelog"),
+        loadCoreAthlete({
+          id: player.id,
+          league: "NHL"
+        })
+      ]);
+
+    if (!v7Valid(request, profile)) return;
+
+    const biography = mergeAvailable(
+      bio?.athlete ||
+      (bio?.displayName ? bio : null),
+      core?.athlete || core
+    );
+
+    const actualName =
+      biography.displayName ||
+      biography.fullName;
+
+    if (
+      actualName &&
+      normalizeName(actualName) !==
+      normalizeName(player.name)
+    ) {
+      v7Busy = false;
+      v7Message =
+        "Player identity could not be verified.";
+      v7Refresh();
+      return;
+    }
+
+    const position =
+      biography.position?.abbreviation ||
+      biography.position?.name ||
+      player.position ||
+      "";
+
+    if (
+      /^(G|Goalie|Goaltender)$/i.test(position)
+    ) {
+      v7Busy = false;
+      v7Message =
+        "Goalie comparisons will be added in V8.";
+      v7Refresh();
+      return;
+    }
+
+    const seasons = v7SeasonRows(stats);
+    const games = v7ParseGames(logs);
+
+    if (!seasons.length && !games.length) {
+      v7Busy = false;
+      v7Message =
+        "Supported skater statistics are unavailable.";
+      v7Refresh();
+      return;
+    }
+
+    v7Player = player;
+    v7Stats = stats;
+    v7Logs = logs;
+    v7Bio = biography;
+    v7Season = "";
+    v7Busy = false;
+    v7Message = "";
+
+    v7Refresh();
+  }
+
+  function v7ParseGames(data) {
+    const labels = data?.labels || [];
+    const events = data?.events || {};
+    const games = [];
+    const seen = new Set();
+
+    (data?.seasonTypes || []).forEach(season => {
+      (season.categories || []).forEach(category => {
+        (category.events || []).forEach(game => {
+          const id = String(game.eventId || "");
+
+          if (
+            !id ||
+            seen.has(id) ||
+            !Array.isArray(game.stats) ||
+            game.stats.length !== labels.length
+          ) return;
+
+          const event = events[id] || {};
+          const date = event.gameDate || event.date;
+
+          if (
+            !date ||
+            Number.isNaN(new Date(date).getTime())
+          ) return;
+
+          const stats = {};
+
+          labels.forEach((label, index) => {
+            stats[String(label).toUpperCase()] =
+              game.stats[index];
+          });
+
+          if (v3Number(stats.PTS) === null) return;
+
+          seen.add(id);
+
+          games.push({
+            id,
+            date,
+            season:
+              season.displayName ||
+              season.name ||
+              "",
+            opponent:
+              event.opponent?.displayName ||
+              event.opponent?.abbreviation ||
+              "Unknown",
+            abbreviation:
+              event.opponent?.abbreviation || "",
+            opponentId:
+              String(event.opponent?.id || ""),
+            stats
+          });
+        });
+      });
+    });
+
+    return games.sort(
+      (a, b) => new Date(b.date) - new Date(a.date)
+    );
+  }
+
+  function v7SeasonRows(data) {
+    const result = [];
+
+    espnStatGroups(data).forEach(group => {
+      const name =
+        group.displayName || group.name || "";
+
+      if (!/regular.?season/i.test(name)) return;
+
+      const labels =
+        group.labels ||
+        group.names ||
+        group.headers ||
+        [];
+
+      const rows =
+        group.statistics ||
+        group.seasons ||
+        [];
+
+      if (
+        !Array.isArray(labels) ||
+        !Array.isArray(rows) ||
+        !labels.includes("PTS") ||
+        !labels.includes("GP")
+      ) return;
+
+      rows.forEach(row => {
+        if (
+          !Array.isArray(row.stats) ||
+          row.stats.length !== labels.length
+        ) return;
+
+        const season = v4SeasonLabel(row);
+
+        if (!season) return;
+
+        const stats = {};
+
+        labels.forEach((label, index) => {
+          stats[label] = v3Number(row.stats[index]);
+        });
+
+        ["PTS", "G", "A"].forEach(key => {
+          stats[key + "/GP"] =
+            stats.GP > 0 && stats[key] !== null &&
+            stats[key] !== undefined
+              ? stats[key] / stats.GP
+              : null;
+        });
+
+        result.push({
+          season,
+          team: row.team?.abbreviation || "",
+          stats
+        });
+      });
+    });
+
+    return result.sort((a, b) =>
+      a.season.localeCompare(
+        b.season,
+        undefined,
+        { numeric: true }
+      )
+    );
+  }
+
+  function v7UniqueSeason(rows, season) {
+    const matches = rows.filter(
+      row => row.season === season
+    );
+
+    if (matches.length === 1) {
+      return matches[0];
+    }
+
+    const totals = matches.filter(row =>
+      /^(TOT|TOTAL|\d+TM)$/i.test(row.team)
+    );
+
+    return totals.length === 1
+      ? totals[0]
+      : null;
+  }
+
+  function v7Format(value, digits = 0) {
+    const number = v3Number(value);
+
+    return number === null
+      ? "—"
+      : number.toFixed(digits);
+  }
+
+  function v7CompareTable(parent, names, rows) {
+    makeTable(
+      parent,
+      ["Statistic", names[0], names[1]],
+      rows.map(row => [
+        row.label,
+        v7Format(row.a, row.digits || 0) +
+          (row.a != null ? row.suffix || "" : ""),
+        v7Format(row.b, row.digits || 0) +
+          (row.b != null ? row.suffix || "" : "")
+      ])
+    );
+
+    const tables = parent.querySelectorAll(".spp-table");
+    const table = tables[tables.length - 1];
+
+    if (!table) return;
+
+    table.querySelectorAll("tbody tr").forEach(
+      (tr, index) => {
+        const row = rows[index];
+
+        const a = v3Number(row.a);
+        const b = v3Number(row.b);
+
+        if (
+          row.highlight === false ||
+          a === null ||
+          b === null ||
+          a === b
+        ) return;
+
+        const cell = a > b
+          ? tr.children[1]
+          : tr.children[2];
+
+        cell?.classList.add("spp-v7-leader");
+      }
+    );
+  }
+
+  function v7PlayerCard(parent, player, bio, color) {
+    const card = el("div", "spp-v7-player");
+
+    card.style.setProperty(
+      "--v7-color",
+      safeColor(color)
+    );
+
+    const headshot =
+      bio?.headshot?.href ||
+      player.headshot;
+
+    if (headshot) {
+      const image = el("img");
+      image.src = headshot;
+      image.alt = player.name;
+      image.onerror = () => image.remove();
+      card.appendChild(image);
+    }
+
+    card.appendChild(
+      el(
+        "h2",
+        "",
+        bio?.displayName ||
+        bio?.fullName ||
+        player.name
+      )
+    );
+
+    const team = v7Teams.find(item =>
+      String(item.id) === String(player.teamId)
+    );
+
+    note(
+      card,
+      bio?.team?.displayName ||
+      team?.displayName ||
+      player.teamName ||
+      "NHL"
+    );
+
+    note(
+      card,
+      [
+        bio?.position?.displayName ||
+          bio?.position?.abbreviation ||
+          player.position,
+        bio?.age != null ? "Age " + bio.age : "",
+        bio?.displayHeight,
+        bio?.displayWeight
+      ].filter(Boolean).join(" • ")
+    );
+
+    if (bio?.draft?.year) {
+      note(
+        card,
+        [
+          "Draft " + bio.draft.year,
+          bio.draft.round != null
+            ? "Round " + bio.draft.round : "",
+          bio.draft.selection != null
+            ? "Pick " + bio.draft.selection : ""
+        ].filter(Boolean).join(" • ")
+      );
+    }
+
+    parent.appendChild(card);
+  }
+
+  function v7SearchPanel(container) {
+    const panel = section("Find a Comparison Player");
+
+    const input = el("input", "spp-v7-input");
+
+    input.type = "search";
+    input.placeholder = "Search NHL player name...";
+    input.value = v7Query;
+
+    input.setAttribute(
+      "aria-label",
+      "Search NHL player"
+    );
+
+    input.oninput = () => {
+      v7Query = input.value;
+
+      if (v7Team) {
+        drawResults();
+      }
+    };
+
+    input.onkeydown = event => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        v7SearchPlayers(input.value);
+      }
+    };
+
+    const search = el(
+      "button",
+      "spp-v7-button",
+      "Search NHL"
+    );
+
+    search.disabled = v7Busy;
+    search.onclick = () => v7SearchPlayers(input.value);
+
+    panel.append(input, search);
+
+    const controls = el("div", "spp-controls");
+
+    controls.style.marginTop = "18px";
+
+    if (v7Teams.length) {
+      const select = el("select");
+
+      select.setAttribute(
+        "aria-label",
+        "Browse NHL teams"
+      );
+
+      const placeholder = el(
+        "option",
+        "",
+        "Browse by Team"
+      );
+
+      placeholder.value = "";
+      select.appendChild(placeholder);
+
+      v7Teams.forEach(team => {
+        const option = el(
+          "option",
+          "",
+          team.displayName
+        );
+
+        option.value = String(team.id);
+        select.appendChild(option);
+      });
+
+      select.value = v7Team;
+      select.disabled = v7Busy;
+
+      select.onchange = () => {
+        if (select.value) {
+          v7LoadRoster(select.value);
+        }
+      };
+
+      controls.appendChild(select);
+
+    } else {
+      const browse = el(
+        "button",
+        "spp-back",
+        "Load NHL Team Directory"
+      );
+
+      browse.disabled = v7Busy;
+      browse.onclick = v7LoadTeams;
+
+      controls.appendChild(browse);
+    }
+
+    panel.appendChild(controls);
+
+    if (v7Message) note(panel, v7Message);
+
+    const results = el("div", "spp-v7-results");
+
+    function drawResults() {
+      results.replaceChildren();
+
+      const players = v7Roster.filter(player =>
+        !v7Team ||
+        normalizeName(player.name).includes(
+          normalizeName(v7Query)
+        )
+      );
+
+      players.forEach(player => {
+        const button = el("button", "spp-v7-result");
+
+        button.disabled = v7Busy;
+
+        if (player.headshot) {
+          const image = el("img");
+          image.src = player.headshot;
+          image.alt = "";
+          image.onerror = () => image.remove();
+          button.appendChild(image);
+        }
+
+        const info = el("div");
+
+        info.appendChild(
+          el("strong", "", player.name)
+        );
+
+        if (player.position) {
+          note(info, player.position);
+        }
+
+        button.appendChild(info);
+
+        button.onclick = () => {
+          v7ChoosePlayer(player);
+        };
+
+        results.appendChild(button);
+      });
+    }
+
+    drawResults();
+
+    panel.appendChild(results);
+    container.appendChild(panel);
+  }
+
+  function v7SeasonComparison(
+    container, names, rowsA, rowsB
+  ) {
+    const panel = section("Regular Season Comparison");
+
+    const seasons = [
+      ...new Set([
+        ...rowsA.map(row => row.season),
+        ...rowsB.map(row => row.season)
+      ])
+    ].sort((a, b) =>
+      b.localeCompare(a, undefined, { numeric: true })
+    );
+
+    if (!seasons.length) {
+      note(panel, "Season statistics unavailable.");
+      container.appendChild(panel);
+      return;
+    }
+
+    if (!seasons.includes(v7Season)) {
+      v7Season = seasons.find(season =>
+        v7UniqueSeason(rowsA, season) &&
+        v7UniqueSeason(rowsB, season)
+      ) || seasons[0];
+    }
+
+    const controls = el("div", "spp-controls");
+
+    v5Select(
+      controls,
+      "Season",
+      seasons.map(season => [season, season]),
+      v7Season,
+      value => {
+        v7Season = value;
+      }
+    );
+
+    panel.appendChild(controls);
+
+    const a =
+      v7UniqueSeason(rowsA, v7Season)?.stats || {};
+
+    const b =
+      v7UniqueSeason(rowsB, v7Season)?.stats || {};
+
+    const metrics = [
+      ["GP", "Games Played", 0, false],
+      ["G", "Goals", 0, true],
+      ["A", "Assists", 0, true],
+      ["PTS", "Points", 0, true],
+      ["PTS/GP", "Points Per Game", 2, true],
+      ["G/GP", "Goals Per Game", 2, true],
+      ["A/GP", "Assists Per Game", 2, true],
+      ["+/-", "Plus/Minus", 0, true],
+      ["PPG", "Power-Play Goals", 0, true],
+      ["PPA", "Power-Play Assists", 0, true],
+      ["GWG", "Game-Winning Goals", 0, true],
+      ["SPCT", "Shooting Percentage", 1, true],
+      ["PIM", "Penalty Minutes", 0, false]
+    ];
+
+    v7CompareTable(
+      panel,
+      names,
+      metrics.map(
+        ([key, label, digits, highlight]) => ({
+          label,
+          a: a[key],
+          b: b[key],
+          digits,
+          highlight
+        })
+      )
+    );
+
+    note(
+      panel,
+      "Green highlights the higher recorded value, " +
+      "not necessarily the better overall player. " +
+      "Ambiguous multi-team season records are " +
+      "left unavailable rather than double-counted."
+    );
+
+    container.appendChild(panel);
+  }
+
+  function v7RecentComparison(
+    container, names, gamesA, gamesB
+  ) {
+    const panel = section("Recent Form Comparison");
+
+    const controls = el("div", "spp-controls");
+
+    v5Select(
+      controls,
+      "Game Range",
+      [
+        [5, "Last 5 Games"],
+        [10, "Last 10 Games"],
+        [20, "Last 20 Games"]
+      ],
+      v7Limit,
+      value => {
+        v7Limit = Number(value);
+      }
+    );
+
+    panel.appendChild(controls);
+
+    const a = gamesA.slice(0, v7Limit);
+    const b = gamesB.slice(0, v7Limit);
+
+    const equalSample =
+      a.length === b.length &&
+      a.length > 0;
+
+    v7CompareTable(panel, names, [
+      {
+        label: "Available Games",
+        a: a.length,
+        b: b.length,
+        highlight: false
+      },
+      ...[
+        ["G", "Goals"],
+        ["A", "Assists"],
+        ["PTS", "Points"],
+        ["S", "Shots on Goal"]
+      ].map(([key, label]) => ({
+        label,
+        a: v3Total(a, key),
+        b: v3Total(b, key),
+        highlight: equalSample
+      })),
+      ...[
+        ["PTS", "Points Per Game"],
+        ["G", "Goals Per Game"],
+        ["A", "Assists Per Game"],
+        ["S", "Shots Per Game"]
+      ].map(([key, label]) => ({
+        label,
+        a: v3Average(a, key),
+        b: v3Average(b, key),
+        digits: 2
+      }))
+    ]);
+
+    note(
+      panel,
+      "Uses each player's most recent available " +
+      "games in the selected regular season. " +
+      "Totals are highlighted only when sample " +
+      "sizes match."
+    );
+
+    container.appendChild(panel);
+  }
+
+  function v7HitComparison(
+    container, names, gamesA, gamesB, colors
+  ) {
+    const panel = section("Historical Hit Rate Comparison");
+
+    const controls = el("div", "spp-controls");
+
+    v5Select(
+      controls,
+      "Statistic",
+      [
+        ["PTS", "Points"],
+        ["G", "Goals"],
+        ["A", "Assists"],
+        ["S", "Shots on Goal"],
+        ["PPG", "Power-Play Goals"]
+      ],
+      v7Metric,
+      value => {
+        v7Metric = value;
+      }
+    );
+
+    v5Select(
+      controls,
+      "Minimum Target",
+      Array.from(
+        { length: 10 },
+        (_, i) => [i + 1, (i + 1) + "+"]
+      ),
+      v7Target,
+      value => {
+        v7Target = Number(value);
+      }
+    );
+
+    panel.appendChild(controls);
+
+    const samples = [
+      gamesA.slice(0, v7Limit),
+      gamesB.slice(0, v7Limit)
+    ];
+
+    samples.forEach((games, index) => {
+      const result = v6Rate(
+        games,
+        v7Metric,
+        v7Target
+      );
+
+      panel.appendChild(
+        el("h3", "", names[index])
+      );
+
+      const value = el(
+        "div",
+        "spp-v6-rate",
+        result.rate === null
+          ? "—"
+          : result.rate.toFixed(1) + "%"
+      );
+
+      value.style.color = "#f1f5f9";
+
+      panel.appendChild(value);
+
+      const bar = el("div", "spp-v7-hit");
+      const fill = el("div", "spp-v7-hit-fill");
+
+      fill.style.background = colors[index];
+      fill.style.width = (result.rate ?? 0) + "%";
+
+      bar.appendChild(fill);
+      panel.appendChild(bar);
+
+      note(
+        panel,
+        result.hits + " hits in " +
+        result.known + " games with data • " +
+        result.missing + " missing values"
+      );
+    });
+
+    note(
+      panel,
+      "Uses the recent-form game range above. " +
+      "Historical hit rates are not predictions " +
+      "of future outcomes."
+    );
+
+    container.appendChild(panel);
+  }
+
+  function v7CareerComparison(
+    container, names, rowsA, rowsB, colors
+  ) {
+    const panel = section("Career Progression Comparison");
+
+    const controls = el("div", "spp-controls");
+
+    v5Select(
+      controls,
+      "Statistic",
+      [
+        ["PTS/GP", "Points Per Game"],
+        ["PTS", "Total Points"],
+        ["G", "Goals"],
+        ["A", "Assists"],
+        ["GP", "Games Played"],
+        ["G/GP", "Goals Per Game"],
+        ["A/GP", "Assists Per Game"]
+      ],
+      v7CareerMetric,
+      value => {
+        v7CareerMetric = value;
+      }
+    );
+
+    panel.appendChild(controls);
+
+    const seasons = [
+      ...new Set([
+        ...rowsA.map(row => row.season),
+        ...rowsB.map(row => row.season)
+      ])
+    ].sort((a, b) =>
+      a.localeCompare(b, undefined, { numeric: true })
+    );
+
+    const rows = seasons.map(season => ({
+      season,
+      a: v7UniqueSeason(
+        rowsA, season
+      )?.stats?.[v7CareerMetric],
+      b: v7UniqueSeason(
+        rowsB, season
+      )?.stats?.[v7CareerMetric]
+    }));
+
+    const values = rows.flatMap(row => [
+      row.a, row.b
+    ]).filter(value =>
+      value != null && value >= 0
+    );
+
+    if (!values.length) {
+      note(panel, "Career chart data unavailable.");
+      container.appendChild(panel);
+      return;
+    }
+
+    const max = Math.max(...values, 0.01);
+
+    const legend = el("div", "spp-v6-legend");
+
+    names.forEach((name, index) => {
+      const label = el("span", "", "● " + name);
+      label.style.color = colors[index];
+      legend.appendChild(label);
+    });
+
+    panel.appendChild(legend);
+
+    const chart = el("div", "spp-v7-chart");
+
+    rows.forEach(row => {
+      const column = el("div", "spp-v7-year");
+      const pair = el("div", "spp-v7-pair");
+
+      [row.a, row.b].forEach((value, index) => {
+        const bar = el("div", "spp-v7-bar");
+
+        bar.style.height = value == null
+          ? "0px"
+          : (Math.max(0, value) / max * 100) + "%";
+
+        bar.style.background = colors[index];
+
+        if (value == null) {
+          bar.style.visibility = "hidden";
+        }
+
+        bar.title =
+          names[index] + " • " +
+          row.season + " • " +
+          v7Format(
+            value,
+            v7CareerMetric.includes("/") ? 2 : 0
+          );
+
+        pair.appendChild(bar);
+      });
+
+      column.append(
+        pair,
+        el("div", "spp-v6-label", row.season)
+      );
+
+      chart.appendChild(column);
+    });
+
+    panel.appendChild(chart);
+
+    makeTable(
+      panel,
+      ["Season", names[0], names[1]],
+      rows.map(row => [
+        row.season,
+        v7Format(
+          row.a,
+          v7CareerMetric.includes("/") ? 2 : 0
+        ),
+        v7Format(
+          row.b,
+          v7CareerMetric.includes("/") ? 2 : 0
+        )
+      ])
+    );
+
+    note(
+      panel,
+      "Regular season career records. Missing " +
+      "seasons are not treated as zero. Current " +
+      "seasons may be incomplete."
+    );
+
+    container.appendChild(panel);
+  }
+
+  function v7OpponentComparison(
+    container, names, gamesA, gamesB
+  ) {
+    const panel = section(
+      "Performance Against Each Other's Teams"
+    );
+
+    const teamA = String(
+      athlete?.team?.id ||
+      currentPlayer.teamId ||
+      ""
+    );
+
+    const teamB = String(
+      v7Bio?.team?.id ||
+      v7Player.teamId ||
+      ""
+    );
+
+    const nameA =
+      athlete?.team?.displayName ||
+      currentPlayer.teamName ||
+      "";
+
+    const nameB =
+      v7Bio?.team?.displayName ||
+      v7Teams.find(team =>
+        String(team.id) === teamB
+      )?.displayName ||
+      "";
+
+    if (
+      (teamA && teamA === teamB) ||
+      (
+        nameA && nameB &&
+        normalizeName(nameA) === normalizeName(nameB)
+      )
+    ) {
+      note(
+        panel,
+        "Both players are on the same recorded team."
+      );
+
+      container.appendChild(panel);
+      return;
+    }
+
+    function against(games, id, name) {
+      return games.filter(game =>
+        (id && game.opponentId === id) ||
+        (
+          name &&
+          normalizeName(game.opponent) ===
+          normalizeName(name)
+        )
+      );
+    }
+
+    const a = against(gamesA, teamB, nameB);
+    const b = against(gamesB, teamA, nameA);
+
+    v7CompareTable(panel, names, [
+      {
+        label: "Recorded Games",
+        a: a.length,
+        b: b.length,
+        highlight: false
+      },
+      {
+        label: "Goals",
+        a: v3Total(a, "G"),
+        b: v3Total(b, "G"),
+        highlight: false
+      },
+      {
+        label: "Assists",
+        a: v3Total(a, "A"),
+        b: v3Total(b, "A"),
+        highlight: false
+      },
+      {
+        label: "Points",
+        a: v3Total(a, "PTS"),
+        b: v3Total(b, "PTS"),
+        highlight: false
+      },
+      {
+        label: "Points Per Game",
+        a: v3Average(a, "PTS"),
+        b: v3Average(b, "PTS"),
+        digits: 2
+      },
+      {
+        label: "Shots Per Game",
+        a: v3Average(a, "S"),
+        b: v3Average(b, "S"),
+        digits: 2
+      }
+    ]);
+
+    note(
+      panel,
+      "Performance against the other player's " +
+      "recorded current team. This does not verify " +
+      "that both players appeared in the same game. " +
+      "Coverage is limited to available logs."
+    );
+
+    container.appendChild(panel);
+  }
+
+  function v7RenderComparison(container) {
+    if (currentPlayer.league !== "NHL") {
+      const panel = section("Player Comparisons");
+
+      note(
+        panel,
+        "Currently available for NHL skaters. " +
+        "Additional leagues are planned."
+      );
+
+      container.appendChild(panel);
+      return;
+    }
+
+    if (
+      /^(G|Goalie|Goaltender)$/i.test(
+        athlete?.position?.abbreviation ||
+        athlete?.position?.name ||
+        ""
+      )
+    ) {
+      const panel = section("Goalie Comparisons");
+
+      note(panel, "Coming in a future update.");
+      container.appendChild(panel);
+      return;
+    }
+
+    v7SearchPanel(container);
+
+    if (!v7Player) return;
+
+    const names = [
+      athlete?.displayName || currentPlayer.name,
+      v7Bio?.displayName || v7Player.name
+    ];
+
+    const teamB = v7Teams.find(team =>
+      String(team.id) === String(v7Player.teamId)
+    );
+
+    const colors = [
+      safeColor(
+        athlete?.team?.color ||
+        currentPlayer.teamColor ||
+        "43a5ff"
+      ),
+      safeColor(
+        v7Bio?.team?.color ||
+        teamB?.color ||
+        "f59e0b"
+      )
+    ];
+
+    if (colors[0] === colors[1]) {
+      colors[1] = "#f59e0b";
+    }
+
+    const matchup = section("Player vs Player");
+    const versus = el("div", "spp-v7-versus");
+
+    v7PlayerCard(
+      versus,
+      currentPlayer,
+      athlete,
+      colors[0]
+    );
+
+    v7PlayerCard(
+      versus,
+      v7Player,
+      v7Bio,
+      colors[1]
+    );
+
+    matchup.appendChild(versus);
+    container.appendChild(matchup);
+
+    const rowsA = v7SeasonRows(extendedStats);
+    const rowsB = v7SeasonRows(v7Stats);
+
+    v7SeasonComparison(
+      container, names, rowsA, rowsB
+    );
+
+    function selectedGames(data) {
+      return v7ParseGames(data).filter(game =>
+        /regular.?season/i.test(game.season) &&
+        (
+          !v7Season ||
+          game.season.includes(v7Season)
+        )
+      );
+    }
+
+    const gamesA = selectedGames(extendedLogs);
+    const gamesB = selectedGames(v7Logs);
+
+    v7RecentComparison(
+      container, names, gamesA, gamesB
+    );
+
+    v7HitComparison(
+      container, names, gamesA, gamesB, colors
+    );
+
+    v7CareerComparison(
+      container, names, rowsA, rowsB, colors
+    );
+
+    v7OpponentComparison(
+      container, names, gamesA, gamesB
+    );
+  }
+
+  const v7PreviousFutureTab = renderFutureTab;
+
+  renderFutureTab = function(container) {
+    if (activeTab === "Compare") {
+      v7RenderComparison(container);
+      return;
+    }
+
+    v7PreviousFutureTab(container);
+  };
+
   console.log(
-    "Sports Edge Player Profiles V6 loaded."
+    "Sports Edge Player Profiles V7 loaded."
   );
+
 
 
 
