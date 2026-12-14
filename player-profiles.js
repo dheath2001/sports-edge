@@ -2738,9 +2738,1067 @@
     v4PreviousFutureTab(container);
   };
 
+  
+  /* ==========================================
+     SPORTS EDGE — PLAYER PROFILES V5
+     Splits and Performance Trends
+  ========================================== */
+
+  let v5Season = "";
+  let v5Split = "venue";
+  let v5Metric = "PTS";
+  let v5Limit = 20;
+  let v5Rolling = 5;
+
+  const v5PreviousOpen =
+    window.openSportsEdgePlayerProfile;
+
+  window.openSportsEdgePlayerProfile =
+    function(player) {
+      v5Season = "";
+      v5Split = "venue";
+      v5Metric = "PTS";
+      v5Limit = 20;
+      v5Rolling = 5;
+      v5PreviousOpen(player);
+    };
+
+  const v5Metrics = {
+    "G": "Goals",
+    "A": "Assists",
+    "PTS": "Points",
+    "S": "Shots on Goal",
+    "+/-": "Plus/Minus",
+    "PIM": "Penalty Minutes",
+    "PPG": "Power-Play Goals",
+    "PPA": "Power-Play Assists",
+    "SHG": "Short-Handed Goals",
+    "SHA": "Short-Handed Assists",
+    "GWG": "Game-Winning Goals"
+  };
+
+  const v5CSS = document.createElement("style");
+
+  v5CSS.textContent = `
+    .spp-v5-chart {
+      background: #0b1120;
+      border: 1px solid #26344b;
+      border-radius: 12px;
+      padding: 15px;
+      margin: 20px 0;
+      overflow-x: auto;
+    }
+
+    .spp-v5-chart svg {
+      display: block;
+      width: 100%;
+      min-width: 550px;
+    }
+
+    .spp-v5-control {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      flex: 1;
+      min-width: 150px;
+    }
+
+    .spp-v5-control label {
+      font-size: 12px;
+      color: #94a3b8;
+      font-weight: 700;
+    }
+
+    .spp-v5-control select {
+      width: 100%;
+    }
+
+    .spp-v5-legend {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      color: #cbd5e1;
+      margin: 15px 0;
+    }
+
+    .spp-v5-legend span {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .spp-v5-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+  `;
+
+  document.head.appendChild(v5CSS);
+
+  function v5Games() {
+    const events = extendedLogs?.events || {};
+
+    return v3Games().map(game => {
+      const event = events[game.id] || {};
+
+      const venueValue = String(
+        event.homeAway ||
+        event.homeRoadFlag ||
+        event.atVs ||
+        ""
+      ).trim().toLowerCase();
+
+      let venue = "Unknown";
+
+      if (
+        ["home", "h", "vs", "vs."]
+          .includes(venueValue)
+      ) {
+        venue = "Home";
+      }
+
+      if (
+        ["away", "road", "a", "r", "@"]
+          .includes(venueValue)
+      ) {
+        venue = "Away";
+      }
+
+      const resultValue = String(
+        event.gameResult ||
+        event.result ||
+        ""
+      ).trim().toUpperCase();
+
+      let result = "Unknown";
+
+      if (/^W(?:$|[\s-])/.test(resultValue)) {
+        result = "Wins";
+      }
+
+      if (/^L(?:$|[\s-])/.test(resultValue)) {
+        result = "Losses";
+      }
+
+      const date = new Date(game.date);
+
+      const month = date.toLocaleDateString(
+        "en-US",
+        {
+          month: "long",
+          year: "numeric",
+          timeZone: "America/New_York"
+        }
+      );
+
+      const monthKey = date.toLocaleDateString(
+        "en-CA",
+        {
+          year: "numeric",
+          month: "2-digit",
+          timeZone: "America/New_York"
+        }
+      );
+
+      return {
+        ...game,
+        venue,
+        result,
+        month,
+        monthKey
+      };
+    });
+  }
+
+  function v5Select(
+    parent,
+    label,
+    options,
+    selected,
+    onChange
+  ) {
+    const wrap = el(
+      "div",
+      "spp-v5-control"
+    );
+
+    const selector = el("select");
+
+    selector.setAttribute("aria-label", label);
+
+    options.forEach(([value, name]) => {
+      const option = el("option", "", name);
+
+      option.value = String(value);
+      selector.appendChild(option);
+    });
+
+    selector.value = String(selected);
+
+    selector.onchange = () => {
+      onChange(selector.value);
+      render();
+    };
+
+    wrap.append(
+      el("label", "", label),
+      selector
+    );
+
+    parent.appendChild(wrap);
+  }
+
+  function v5SeasonControls(parent, games) {
+    const seasons = [
+      ...new Set(
+        games.map(game => game.season)
+      )
+    ];
+
+    if (!seasons.includes(v5Season)) {
+      v5Season = seasons[0];
+    }
+
+    v5Select(
+      parent,
+      "Season / Game Type",
+      seasons.map(season => [
+        season,
+        season || "Available Game Logs"
+      ]),
+      v5Season,
+      value => {
+        v5Season = value;
+      }
+    );
+  }
+
+  function v5Total(games, key) {
+    return v3Total(games, key);
+  }
+
+  function v5Average(games, key) {
+    return v3Average(games, key);
+  }
+
+  function v5Format(value) {
+    if (value === null ||
+        value === undefined) {
+      return "—";
+    }
+
+    return value;
+  }
+
+  function v5SplitRows(games, key) {
+    const groups = new Map();
+
+    games.forEach(game => {
+      const name = game[key] || "Unknown";
+
+      if (!groups.has(name)) {
+        groups.set(name, []);
+      }
+
+      groups.get(name).push(game);
+    });
+
+    return [...groups.entries()].sort(
+      (a, b) => {
+        if (a[0] === "Unknown") return 1;
+        if (b[0] === "Unknown") return -1;
+
+        if (key === "month") {
+          return new Date(b[1][0].date) -
+            new Date(a[1][0].date);
+        }
+
+        return a[0].localeCompare(b[0]);
+      }
+    );
+  }
+
+  function v5RenderSplits(container) {
+    const games = v5Games();
+
+    const panel = section(
+      "Situational Performance"
+    );
+
+    if (!games.length) {
+      note(
+        panel,
+        "No supported game logs are available."
+      );
+
+      container.appendChild(panel);
+      return;
+    }
+
+    const controls = el(
+      "div",
+      "spp-controls"
+    );
+
+    v5SeasonControls(controls, games);
+
+    v5Select(
+      controls,
+      "Split By",
+      [
+        ["venue", "Home vs. Away"],
+        ["result", "Wins vs. Losses"],
+        ["opponent", "Opponent"],
+        ["month", "Month"],
+        ["season", "Season / Game Type"]
+      ],
+      v5Split,
+      value => {
+        v5Split = value;
+      }
+    );
+
+    panel.appendChild(controls);
+
+    const selected = v5Split === "season"
+      ? games
+      : games.filter(
+          game => game.season === v5Season
+        );
+
+    const groups = v5SplitRows(
+      selected,
+      v5Split
+    );
+
+    const rows = groups.map(
+      ([name, group]) => [
+        name,
+        group.length,
+        v5Total(group, "G"),
+        v5Total(group, "A"),
+        v5Total(group, "PTS"),
+        v5Average(group, "PTS"),
+        v5Total(group, "S"),
+        v5Average(group, "S"),
+        v5Total(group, "+/-"),
+        v5Total(group, "PIM")
+      ]
+    );
+
+    rows.push([
+      "All Available Games",
+      selected.length,
+      v5Total(selected, "G"),
+      v5Total(selected, "A"),
+      v5Total(selected, "PTS"),
+      v5Average(selected, "PTS"),
+      v5Total(selected, "S"),
+      v5Average(selected, "S"),
+      v5Total(selected, "+/-"),
+      v5Total(selected, "PIM")
+    ]);
+
+    makeTable(
+      panel,
+      [
+        "Split",
+        "GP",
+        "G",
+        "A",
+        "PTS",
+        "PTS/GP",
+        "SOG",
+        "SOG/GP",
+        "+/-",
+        "PIM"
+      ],
+      rows
+    );
+
+    note(
+      panel,
+      "GP = Games Played • G = Goals • " +
+      "A = Assists • PTS = Points • " +
+      "PTS/GP = Points Per Game • " +
+      "SOG = Shots on Goal • " +
+      "SOG/GP = Shots Per Game • " +
+      "PIM = Penalty Minutes"
+    );
+
+    note(
+      panel,
+      "Calculated from " +
+      selected.length +
+      " available ESPN game logs. " +
+      "Unknown game locations and results " +
+      "are not estimated."
+    );
+
+    if (
+      ["venue", "result"].includes(v5Split) &&
+      selected.every(
+        game => game[v5Split] === "Unknown"
+      )
+    ) {
+      note(
+        panel,
+        "The current feed does not provide " +
+        "recognizable information for this split."
+      );
+    }
+
+    container.appendChild(panel);
+  }
+
+  function v5SVG(tag, attributes) {
+    const node = document.createElementNS(
+      "http://www.w3.org/2000/svg",
+      tag
+    );
+
+    Object.entries(attributes || {})
+      .forEach(([key, value]) => {
+        node.setAttribute(key, value);
+      });
+
+    return node;
+  }
+
+  function v5SVGText(svg, x, y, text) {
+    const node = v5SVG("text", {
+      x,
+      y,
+      fill: "#94a3b8",
+      "font-size": 11,
+      "text-anchor": "middle"
+    });
+
+    node.textContent = text;
+    svg.appendChild(node);
+  }
+
+  function v5RollingValues(games, key, windowSize) {
+    return games.map((game, index) => {
+      if (index + 1 < windowSize) {
+        return null;
+      }
+
+      const sample = games.slice(
+        index + 1 - windowSize,
+        index + 1
+      );
+
+      const total = v5Total(sample, key);
+
+      return total === null
+        ? null
+        : total / windowSize;
+    });
+  }
+
+  function v5TrendChart(
+    parent,
+    games,
+    key,
+    rolling
+  ) {
+    const values = games.map(
+      game => v3Number(game.stats[key])
+    );
+
+    const known = values.filter(
+      value => value !== null
+    );
+
+    if (!known.length) return;
+
+    const width = 900;
+    const height = 300;
+    const left = 55;
+    const right = 25;
+    const top = 25;
+    const bottom = 55;
+
+    const chartWidth = width - left - right;
+    const chartHeight = height - top - bottom;
+
+    const min = Math.min(0, ...known);
+    const max = Math.max(1, ...known);
+    const range = max - min || 1;
+
+    const step = chartWidth /
+      Math.max(1, games.length);
+
+    const x = index =>
+      left + step * (index + 0.5);
+
+    const y = value =>
+      top + (max - value) /
+        range * chartHeight;
+
+    const wrap = el(
+      "div",
+      "spp-v5-chart"
+    );
+
+    const svg = v5SVG("svg", {
+      viewBox: `0 0 ${width} ${height}`,
+      role: "img",
+      "aria-label":
+        v5Metrics[key] + " performance chart"
+    });
+
+    const color = safeColor(
+      athlete?.team?.color ||
+      currentPlayer.teamColor ||
+      "43a5ff"
+    );
+
+    for (let i = 0; i <= 4; i++) {
+      const value = min + range * i / 4;
+      const position = y(value);
+
+      svg.appendChild(
+        v5SVG("line", {
+          x1: left,
+          x2: width - right,
+          y1: position,
+          y2: position,
+          stroke: "#26344b"
+        })
+      );
+
+      v5SVGText(
+        svg,
+        28,
+        position + 4,
+        Number(value.toFixed(2))
+      );
+    }
+
+    svg.appendChild(
+      v5SVG("line", {
+        x1: left,
+        x2: width - right,
+        y1: y(0),
+        y2: y(0),
+        stroke: "#94a3b8"
+      })
+    );
+
+    games.forEach((game, index) => {
+      const value = values[index];
+
+      if (value !== null) {
+        const bar = v5SVG("rect", {
+          x: x(index) - step * 0.3,
+          y: Math.min(y(value), y(0)),
+          width: step * 0.6,
+          height: Math.max(
+            1,
+            Math.abs(y(value) - y(0))
+          ),
+          fill: color,
+          stroke: "#94a3b8",
+          "stroke-width": 0.5,
+          rx: 2
+        });
+
+        const tooltip = v5SVG("title");
+
+        tooltip.textContent =
+          v3Date(game.date) +
+          " vs. " + game.opponent +
+          " | " + v5Metrics[key] +
+          ": " + value;
+
+        bar.appendChild(tooltip);
+        svg.appendChild(bar);
+      }
+
+      const interval = Math.max(
+        1,
+        Math.ceil(games.length / 15)
+      );
+
+      if (index % interval === 0) {
+        v5SVGText(
+          svg,
+          x(index),
+          height - 30,
+          game.abbreviation ||
+          String(index + 1)
+        );
+      }
+    });
+
+    let previous = null;
+
+    rolling.forEach((value, index) => {
+      if (value === null) {
+        previous = null;
+        return;
+      }
+
+      if (previous !== null) {
+        svg.appendChild(
+          v5SVG("line", {
+            x1: x(previous),
+            y1: y(rolling[previous]),
+            x2: x(index),
+            y2: y(value),
+            stroke: "#fbbf24",
+            "stroke-width": 3
+          })
+        );
+      }
+
+      const dot = v5SVG("circle", {
+        cx: x(index),
+        cy: y(value),
+        r: 3,
+        fill: "#fbbf24"
+      });
+
+      const tooltip = v5SVG("title");
+
+      tooltip.textContent =
+        "Rolling average: " +
+        value.toFixed(2);
+
+      dot.appendChild(tooltip);
+      svg.appendChild(dot);
+
+      previous = index;
+    });
+
+    wrap.appendChild(svg);
+    parent.appendChild(wrap);
+
+    const legend = el(
+      "div",
+      "spp-v5-legend"
+    );
+
+    [
+      [color, v5Metrics[key] + " per game"],
+      [
+        "#fbbf24",
+        v5Rolling + "-game rolling average"
+      ]
+    ].forEach(([shade, name]) => {
+      const item = el("span");
+      const dot = el("i", "spp-v5-dot");
+
+      dot.style.background = shade;
+
+      item.append(
+        dot,
+        el("span", "", name)
+      );
+
+      legend.appendChild(item);
+    });
+
+    parent.appendChild(legend);
+  }
+
+  function v5RenderTrends(container) {
+    const games = v5Games();
+
+    const panel = section(
+      "Performance Trends"
+    );
+
+    if (!games.length) {
+      note(
+        panel,
+        "No supported game logs are available."
+      );
+
+      container.appendChild(panel);
+      return;
+    }
+
+    const controls = el(
+      "div",
+      "spp-controls"
+    );
+
+    v5SeasonControls(controls, games);
+
+    const seasonGames = games.filter(
+      game => game.season === v5Season
+    );
+
+    const metrics = Object.entries(
+      v5Metrics
+    ).filter(([key]) =>
+      seasonGames.some(game =>
+        v3Number(game.stats[key]) !== null
+      )
+    );
+
+    if (!metrics.length) {
+      panel.appendChild(controls);
+
+      note(
+        panel,
+        "No supported statistics are available."
+      );
+
+      container.appendChild(panel);
+      return;
+    }
+
+    if (!metrics.some(
+      ([key]) => key === v5Metric
+    )) {
+      v5Metric = metrics[0][0];
+    }
+
+    v5Select(
+      controls,
+      "Statistic",
+      metrics,
+      v5Metric,
+      value => {
+        v5Metric = value;
+      }
+    );
+
+    v5Select(
+      controls,
+      "Game Range",
+      [
+        [5, "Last 5 Games"],
+        [10, "Last 10 Games"],
+        [20, "Last 20 Games"],
+        [0, "All Available Games"]
+      ],
+      v5Limit,
+      value => {
+        v5Limit = Number(value);
+      }
+    );
+
+    v5Select(
+      controls,
+      "Rolling Average",
+      [
+        [5, "5 Games"],
+        [10, "10 Games"],
+        [20, "20 Games"]
+      ],
+      v5Rolling,
+      value => {
+        v5Rolling = Number(value);
+      }
+    );
+
+    panel.appendChild(controls);
+
+    const ordered = [
+      ...seasonGames
+    ].reverse();
+
+    const allRolling = v5RollingValues(
+      ordered,
+      v5Metric,
+      v5Rolling
+    );
+
+    const start = v5Limit
+      ? Math.max(
+          0,
+          ordered.length - v5Limit
+        )
+      : 0;
+
+    const selected = ordered.slice(start);
+    const rolling = allRolling.slice(start);
+
+    const values = selected.map(
+      game => v3Number(
+        game.stats[v5Metric]
+      )
+    );
+
+    const known = values.filter(
+      value => value !== null
+    );
+
+    const complete =
+      known.length === selected.length &&
+      known.length > 0;
+
+    const average = complete
+      ? known.reduce(
+          (sum, value) => sum + value,
+          0
+        ) / known.length
+      : null;
+
+    const variance = average === null
+      ? null
+      : known.reduce(
+          (sum, value) =>
+            sum + Math.pow(
+              value - average,
+              2
+            ),
+          0
+        ) / known.length;
+
+    const deviation = variance === null
+      ? null
+      : Math.sqrt(variance).toFixed(2);
+
+    const latestRolling =
+      rolling[rolling.length - 1];
+
+    statGrid(panel, [
+      ["Games Displayed", selected.length],
+      [
+        "Total " + v5Metrics[v5Metric],
+        v5Total(selected, v5Metric)
+      ],
+      [
+        "Average Per Game",
+        average === null
+          ? null
+          : average.toFixed(2)
+      ],
+      [
+        "Highest Recorded Game",
+        known.length
+          ? Math.max(...known)
+          : null
+      ],
+      [
+        "Lowest Recorded Game",
+        known.length
+          ? Math.min(...known)
+          : null
+      ],
+      [
+        v5Rolling + "-Game Rolling Average",
+        latestRolling === null ||
+        latestRolling === undefined
+          ? null
+          : latestRolling.toFixed(2)
+      ],
+      [
+        "Standard Deviation",
+        deviation
+      ],
+      [
+        "Games With Positive Value",
+        complete
+          ? (
+              known.filter(
+                value => value > 0
+              ).length /
+              known.length * 100
+            ).toFixed(1) + "%"
+          : null
+      ]
+    ]);
+
+    v5TrendChart(
+      panel,
+      selected,
+      v5Metric,
+      rolling
+    );
+
+    note(
+      panel,
+      "Standard deviation measures how much " +
+      "performance varies between games. " +
+      "Lower values indicate more consistent " +
+      "results for the selected statistic."
+    );
+
+    note(
+      panel,
+      "Rolling averages require a complete " +
+      v5Rolling +
+      "-game sample. Earlier available games " +
+      "may be used to calculate the rolling " +
+      "average at the beginning of the chart."
+    );
+
+    makeTable(
+      panel,
+      [
+        "Date",
+        "Opponent",
+        "H/A",
+        "Result",
+        v5Metrics[v5Metric],
+        "Rolling Average"
+      ],
+      selected.map((game, index) => [
+        v3Date(game.date),
+        game.opponent,
+        game.venue,
+        game.result,
+        v5Format(
+          v3Number(game.stats[v5Metric])
+        ),
+        rolling[index] === null
+          ? "—"
+          : rolling[index].toFixed(2)
+      ]).reverse()
+    );
+
+    note(
+      panel,
+      "Source: ESPN game logs. " +
+      "Highs and lows refer only to the " +
+      "selected available games, not the " +
+      "player's complete career."
+    );
+
+    container.appendChild(panel);
+  }
+
+  function v5ScoringStreaks(container) {
+    const games = v5Games().filter(
+      game => game.season === v5Season
+    );
+
+    if (!games.length) return;
+
+    const panel = section(
+      "Scoring Streaks"
+    );
+
+    const metrics = [
+      ["G", "Goal"],
+      ["A", "Assist"],
+      ["PTS", "Point"]
+    ];
+
+    const rows = [];
+
+    metrics.forEach(([key, label]) => {
+      let current = 0;
+      let longest = 0;
+      let run = 0;
+
+      const values = games.map(
+        game => v3Number(game.stats[key])
+      );
+
+      if (values.some(
+        value => value === null
+      )) {
+        rows.push([label, null, null]);
+        return;
+      }
+
+      for (const value of values) {
+        if (value > 0) {
+          current++;
+        } else {
+          break;
+        }
+      }
+
+      values.forEach(value => {
+        if (value > 0) {
+          run++;
+          longest = Math.max(
+            longest,
+            run
+          );
+        } else {
+          run = 0;
+        }
+      });
+
+      rows.push([
+        label,
+        current,
+        longest
+      ]);
+    });
+
+    makeTable(
+      panel,
+      [
+        "Streak Type",
+        "Current",
+        "Longest Available"
+      ],
+      rows
+    );
+
+    note(
+      panel,
+      "Streaks are measured in consecutive " +
+      "available player game logs for the " +
+      "selected season or game type."
+    );
+
+    container.appendChild(panel);
+  }
+
+  const v5PreviousFutureTab =
+    renderFutureTab;
+
+  renderFutureTab = function(container) {
+    const supported =
+      currentPlayer?.league === "NHL" &&
+      v3Games().some(game =>
+        Object.prototype.hasOwnProperty.call(
+          game.stats,
+          "PTS"
+        )
+      );
+
+    if (
+      activeTab === "Splits" ||
+      activeTab === "Trends"
+    ) {
+      if (supported) {
+        if (activeTab === "Splits") {
+          v5RenderSplits(container);
+        } else {
+          v5RenderTrends(container);
+          v5ScoringStreaks(container);
+        }
+
+        return;
+      }
+
+      const panel = section(activeTab);
+
+      note(
+        panel,
+        "Extended analytics currently require " +
+        "supported NHL skater game logs. " +
+        "Additional positions and leagues " +
+        "will be supported in future updates."
+      );
+
+      container.appendChild(panel);
+      return;
+    }
+
+    v5PreviousFutureTab(container);
+  };
+
   console.log(
-    "Sports Edge Player Profiles V4 loaded."
+    "Sports Edge Player Profiles V5 loaded."
   );
+
 
 
 
