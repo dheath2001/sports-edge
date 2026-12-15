@@ -21637,9 +21637,456 @@
       v96PreviousOpen(player);
     };
 
+  
+  /* =========================================
+     SPORTS EDGE V9.7
+     NFL POSITION INTEGRATION
+  ========================================= */
+
+  const v97Positions = {
+    QB: "Quarterback",
+    RB: "Running Back",
+    WR: "Wide Receiver",
+    TE: "Tight End",
+    DL: "Defensive Line",
+    LB: "Linebacker",
+    CB: "Cornerback",
+    S: "Safety",
+    K: "Kicker",
+    P: "Punter"
+  };
+
+  function v97Position() {
+
+    const positions = [
+      athlete?.position?.abbreviation,
+      athlete?.position?.displayName,
+      athlete?.position?.name,
+      athlete?.position,
+      currentPlayer?.position?.abbreviation,
+      currentPlayer?.position
+    ].filter(value =>
+      typeof value === "string"
+    ).map(value =>
+      value.trim().toUpperCase()
+    );
+
+    const groups = {
+
+      QB: ["QB","QUARTERBACK"],
+
+      RB: [
+        "RB","HB","FB",
+        "RUNNING BACK","HALFBACK","FULLBACK"
+      ],
+
+      WR: ["WR","WIDE RECEIVER"],
+
+      TE: ["TE","TIGHT END"],
+
+      DL: [
+        "DL","DE","DT","NT",
+        "DEFENSIVE END",
+        "DEFENSIVE TACKLE",
+        "DEFENSIVE LINE",
+        "NOSE TACKLE"
+      ],
+
+      LB: [
+        "LB","OLB","ILB","MLB",
+        "LINEBACKER",
+        "OUTSIDE LINEBACKER",
+        "INSIDE LINEBACKER",
+        "MIDDLE LINEBACKER"
+      ],
+
+      CB: ["CB","CORNERBACK"],
+
+      S: [
+        "S","FS","SS",
+        "SAFETY","FREE SAFETY","STRONG SAFETY"
+      ],
+
+      K: ["K","PK","KICKER","PLACEKICKER"],
+
+      P: ["P","PUNTER"]
+    };
+
+    for (const position of positions) {
+
+      for (const [group, names] of
+        Object.entries(groups)) {
+
+        if (names.includes(position)) {
+          return group;
+        }
+      }
+    }
+
+    return null;
+  }
+
+  const v97Style = el("style");
+
+  v97Style.textContent = `
+    .spp-v97-position {
+      display:inline-block;
+      padding:7px 12px;
+      margin-top:12px;
+      border-radius:8px;
+      background:#19334a;
+      color:#38bdf8;
+      font-size:13px;
+      font-weight:700;
+    }
+
+    .spp-v97-notice {
+      background:#17212e;
+      border:1px solid #334155;
+      border-radius:12px;
+      padding:18px;
+      margin:18px 0;
+      line-height:1.6;
+    }
+
+    .spp-v97-button {
+      display:inline-block;
+      background:#38bdf8;
+      color:#07111e;
+      border:0;
+      border-radius:8px;
+      padding:12px 18px;
+      margin-top:12px;
+      font-weight:700;
+      cursor:pointer;
+    }
+  `;
+
+  document.head.appendChild(v97Style);
+
+  let v97LastPosition = null;
+
+  function v97SyncPosition(position) {
+
+    if (v97LastPosition === position) {
+      return;
+    }
+
+    v97LastPosition = position;
+
+    if (position === "WR" ||
+        position === "TE") {
+
+      v93Position = position;
+      v93Metric = "recYards";
+      v93Target = position === "WR"
+        ? 75 : 50;
+      v93CareerMetric = "recYards";
+    }
+
+    if (["DL","LB","CB","S"]
+        .includes(position)) {
+
+      if (typeof v94Position !== "undefined") {
+        v94Position = position;
+      }
+    }
+
+    if (position === "K" ||
+        position === "P") {
+
+      v95Position = position;
+
+      v95Metric = position === "K"
+        ? "fgMade" : "netAverage";
+
+      v95CareerMetric = v95Metric;
+
+      v95Target =
+        v95DefaultTarget(v95Metric);
+    }
+
+    if (position) {
+
+      v96Position = position === "TE"
+        ? "WR" : position;
+
+      if (v96Definitions[v96Position]) {
+
+        v96Metric = Object.keys(
+          v96Definitions[v96Position]
+        )[0];
+
+        v96Target =
+          v96DefaultTarget(v96Metric);
+      }
+    }
+  }
+
+  function v97Notice(container) {
+
+    const panel = section(
+      "Position-Specific Analytics"
+    );
+
+    const position = v97Position();
+
+    if (!position) {
+
+      note(
+        panel,
+        "This player's position is unavailable " +
+        "or is not currently supported. Existing " +
+        "player statistics remain accessible."
+      );
+
+      container.appendChild(panel);
+      return;
+    }
+
+    const notice = el(
+      "div","spp-v97-notice"
+    );
+
+    notice.appendChild(
+      el(
+        "strong","",
+        v97Positions[position] +
+        " Analytics Framework"
+      )
+    );
+
+    note(
+      notice,
+      "The position-specific analytics " +
+      "framework is available in demo mode. " +
+      "All demonstration statistics are " +
+      "fictional and are not attributed " +
+      "to this player."
+    );
+
+    const button = el(
+      "button",
+      "spp-v97-button",
+      "Explore " +
+        v97Positions[position] +
+        " Analytics Demo"
+    );
+
+    button.onclick = () => {
+
+      activeTab = "Analytics Lab";
+      render();
+    };
+
+    notice.appendChild(button);
+    panel.appendChild(notice);
+    container.appendChild(panel);
+  }
+
+  const v97PreviousHero = renderHero;
+
+  renderHero = function(container) {
+
+    v97PreviousHero(container);
+
+    if (currentPlayer?.league !== "NFL") {
+      return;
+    }
+
+    const position = v97Position();
+
+    if (!position) return;
+
+    const hero = container.querySelector(
+      ".spp-hero"
+    );
+
+    if (!hero) return;
+
+    hero.appendChild(
+      el(
+        "div",
+        "spp-v97-position",
+        v97Positions[position]
+      )
+    );
+  };
+
+  const v97PreviousTabs = renderTabs;
+
+  renderTabs = function(container) {
+
+    v97PreviousTabs(container);
+
+    if (currentPlayer?.league !== "NFL") {
+      return;
+    }
+
+    const navigation = container.querySelector(
+      ".spp-tabs"
+    );
+
+    if (!navigation) return;
+
+    navigation.querySelectorAll(
+      ".spp-tab"
+    ).forEach(button => {
+
+      if (button.textContent.trim()
+          .endsWith("Lab")) {
+
+        button.remove();
+      }
+    });
+
+    const position = v97Position();
+
+    if (!position) return;
+
+    const button = el(
+      "button",
+      "spp-tab" +
+        (activeTab === "Analytics Lab"
+          ? " active" : ""),
+      "Analytics Lab"
+    );
+
+    button.onclick = () => {
+
+      activeTab = "Analytics Lab";
+      render();
+    };
+
+    navigation.appendChild(button);
+  };
+
+  function v97RenderPositionLab(container) {
+
+    const position = v97Position();
+
+    if (!position) {
+
+      v97Notice(container);
+      return;
+    }
+
+    v97SyncPosition(position);
+
+    switch (position) {
+
+      case "QB":
+        v91RenderLab(container);
+        break;
+
+      case "RB":
+        v92RenderLab(container);
+        break;
+
+      case "WR":
+      case "TE":
+        v93RenderLab(container);
+        break;
+
+      case "DL":
+      case "LB":
+      case "CB":
+      case "S":
+
+        if (typeof v94RenderLab === "function") {
+
+          v94RenderLab(container);
+
+        } else {
+
+          note(
+            container,
+            "Defensive demo renderer " +
+            "could not be located."
+          );
+        }
+
+        break;
+
+      case "K":
+      case "P":
+        v95RenderLab(container);
+        break;
+    }
+  }
+
+  const v97PreviousFutureTab =
+    renderFutureTab;
+
+  renderFutureTab = function(container) {
+
+    if (currentPlayer?.league !== "NFL") {
+
+      v97PreviousFutureTab(container);
+      return;
+    }
+
+    const position = v97Position();
+
+    if (activeTab === "Analytics Lab") {
+
+      v97RenderPositionLab(container);
+      return;
+    }
+
+    if (activeTab === "Compare") {
+
+      if (!position) {
+
+        v97Notice(container);
+        return;
+      }
+
+      v97SyncPosition(position);
+
+      v96RenderLab(container);
+      return;
+    }
+
+    if ([
+      "Analytics","Splits","Trends"
+    ].includes(activeTab)) {
+
+      v97Notice(container);
+      return;
+    }
+
+    v97PreviousFutureTab(container);
+  };
+
+  const v97PreviousOverview =
+    renderOverviewStats;
+
+  renderOverviewStats = function(container) {
+
+    v97PreviousOverview(container);
+
+    if (currentPlayer?.league === "NFL") {
+
+      v97Notice(container);
+    }
+  };
+
+  const v97PreviousOpen =
+    window.openSportsEdgePlayerProfile;
+
+  window.openSportsEdgePlayerProfile =
+    function(player) {
+
+      v97LastPosition = null;
+
+      v97PreviousOpen(player);
+    };
+
   console.log(
-    "Sports Edge Player Profiles V9.6 loaded."
+    "Sports Edge Player Profiles V9.7 loaded."
   );
+
 
 
 
