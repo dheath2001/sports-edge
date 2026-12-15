@@ -9698,9 +9698,1164 @@
     v83RenderMilestones(container);
   };
 
-  console.log(
-    "Sports Edge Player Profiles V8.3 loaded."
+  
+  /* =========================================
+     SPORTS EDGE V8.4
+     GOALIE VS GOALIE COMPARISONS
+     FICTIONAL DEVELOPMENT DATA
+  ========================================= */
+
+  let v84Range = 10;
+  let v84Metric = "saves";
+  let v84Target = 30;
+  let v84CareerMetric = "percentage";
+
+  const v84Colors = [
+    "#38bdf8",
+    "#fb923c"
+  ];
+
+  const v84Names = [
+    "Demo Goalie A",
+    "Demo Goalie B"
+  ];
+
+  const v84GamesA = v82Games;
+
+  // Independent fictional statistics
+  // for the second sample goalie.
+
+  const v84SampleB = [
+    [28, 27, "W"],
+    [35, 32, "W"],
+    [30, 26, "L"],
+    [41, 39, "W"],
+    [25, 23, "W"],
+    [32, 30, "W"],
+    [29, 25, "L"],
+    [38, 35, "W"],
+    [34, 31, "L"],
+    [27, 27, "W"],
+    [31, 29, "W"],
+    [36, 33, "W"],
+    [28, 24, "L"],
+    [33, 31, "W"],
+    [39, 36, "W"],
+    [26, 23, "L"],
+    [30, 28, "W"],
+    [42, 40, "W"],
+    [35, 31, "L"],
+    [29, 29, "W"]
+  ];
+
+  const v84GamesB = v84SampleB.map(
+    ([shots, saves, result], index) => ({
+      ...v82Games[index],
+      shots,
+      saves,
+      result,
+      goals: shots - saves,
+      percentage: saves / shots,
+      minutes: 60
+    })
   );
+
+  const v84SeasonB = v81Calculate(
+    v84GamesB
+  );
+
+  const v84CareerB = [
+    {
+      season: "2022–23",
+      gp: 30, wins: 16, losses: 14,
+      shots: 920, saves: 834,
+      minutes: 1800, shutouts: 2
+    },
+    {
+      season: "2023–24",
+      gp: 45, wins: 26, losses: 19,
+      shots: 1400, saves: 1285,
+      minutes: 2700, shutouts: 4
+    },
+    {
+      season: "2024–25",
+      gp: 56, wins: 34, losses: 22,
+      shots: 1750, saves: 1600,
+      minutes: 3360, shutouts: 5
+    },
+    {
+      season: "2025–26",
+      gp: 61, wins: 39, losses: 22,
+      shots: 1900, saves: 1755,
+      minutes: 3660, shutouts: 7
+    },
+    {
+      season: "2026–27",
+      gp: v84SeasonB.gp,
+      wins: v84SeasonB.wins,
+      losses: v84SeasonB.losses,
+      shots: v84SeasonB.shots,
+      saves: v84SeasonB.saves,
+      minutes: v84SeasonB.minutes,
+      shutouts: v84SeasonB.shutouts
+    }
+  ].map(row => ({
+    ...row,
+    percentage: row.saves / row.shots,
+    gaa: (row.shots - row.saves) *
+      60 / row.minutes,
+    savesPerGame: row.saves / row.gp
+  }));
+
+  const v84Style = el("style");
+
+  v84Style.textContent = `
+    .spp-v84-players {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin: 18px 0;
+    }
+
+    .spp-v84-player {
+      padding: 24px 16px;
+      border: 1px solid #344154;
+      border-radius: 12px;
+      text-align: center;
+      background: #101923;
+    }
+
+    .spp-v84-avatar {
+      width: 70px;
+      height: 70px;
+      margin: 0 auto 15px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 30px;
+      font-weight: 800;
+    }
+
+    .spp-v84-bars {
+      margin: 22px 0;
+    }
+
+    .spp-v84-bar-row {
+      margin-bottom: 20px;
+    }
+
+    .spp-v84-bar-label {
+      text-align: center;
+      font-size: 13px;
+      color: #aab6c5;
+      margin-bottom: 8px;
+    }
+
+    .spp-v84-bar-values {
+      display: flex;
+      justify-content: space-between;
+      font-size: 17px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .spp-v84-bar-track {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      height: 13px;
+    }
+
+    .spp-v84-bar-half {
+      background: #293646;
+      border-radius: 4px;
+      overflow: hidden;
+      display: flex;
+    }
+
+    .spp-v84-career {
+      overflow-x: auto;
+      background: #101923;
+      padding: 18px;
+      border-radius: 10px;
+      margin: 18px 0;
+    }
+
+    .spp-v84-career svg {
+      display: block;
+      width: 100%;
+      min-width: 560px;
+    }
+  `;
+
+  document.head.appendChild(v84Style);
+
+  function v84PlayerCards(parent) {
+
+    const grid = el(
+      "div", "spp-v84-players"
+    );
+
+    v84Names.forEach((name, index) => {
+
+      const card = el(
+        "div", "spp-v84-player"
+      );
+
+      card.style.borderTop =
+        "4px solid " + v84Colors[index];
+
+      const avatar = el(
+        "div",
+        "spp-v84-avatar",
+        index === 0 ? "A" : "B"
+      );
+
+      avatar.style.color = v84Colors[index];
+
+      avatar.style.background =
+        v84Colors[index] + "22";
+
+      const title = el("h3", "", name);
+
+      title.style.color = v84Colors[index];
+
+      card.append(
+        avatar,
+        title,
+        el("p", "spp-muted", "Goaltender"),
+        el("p", "spp-muted", "Fictional test profile")
+      );
+
+      grid.appendChild(card);
+    });
+
+    parent.appendChild(grid);
+  }
+
+  function v84CompareTable(parent, rows) {
+
+    makeTable(
+      parent,
+      [
+        "Statistic",
+        v84Names[0],
+        v84Names[1]
+      ],
+      rows
+    );
+  }
+
+  function v84ComparisonBars(parent, rows) {
+
+    const wrapper = el(
+      "div", "spp-v84-bars"
+    );
+
+    rows.forEach(([label, a, b]) => {
+
+      const row = el(
+        "div", "spp-v84-bar-row"
+      );
+
+      row.appendChild(
+        el(
+          "div",
+          "spp-v84-bar-label",
+          label
+        )
+      );
+
+      const values = el(
+        "div", "spp-v84-bar-values"
+      );
+
+      const leftValue = el(
+        "span", "", String(a)
+      );
+
+      const rightValue = el(
+        "span", "", String(b)
+      );
+
+      leftValue.style.color = v84Colors[0];
+      rightValue.style.color = v84Colors[1];
+
+      values.append(leftValue, rightValue);
+      row.appendChild(values);
+
+      const numberA = Number(a);
+      const numberB = Number(b);
+
+      const maximum = Math.max(
+        0.001, numberA, numberB
+      );
+
+      const track = el(
+        "div", "spp-v84-bar-track"
+      );
+
+      [numberA, numberB].forEach(
+        (value, index) => {
+
+          const half = el(
+            "div", "spp-v84-bar-half"
+          );
+
+          half.style.justifyContent =
+            index === 0
+              ? "flex-end"
+              : "flex-start";
+
+          const fill = el("div");
+
+          fill.style.height = "100%";
+
+          fill.style.width =
+            Math.max(
+              0, value / maximum * 100
+            ) + "%";
+
+          fill.style.background =
+            v84Colors[index];
+
+          half.appendChild(fill);
+          track.appendChild(half);
+        }
+      );
+
+      row.appendChild(track);
+      wrapper.appendChild(row);
+    });
+
+    parent.appendChild(wrapper);
+  }
+
+  function v84StatRows(gamesA, gamesB) {
+
+    const a = v81Calculate(gamesA);
+    const b = v81Calculate(gamesB);
+
+    return [
+      ["Games Played", a.gp, b.gp],
+      ["Wins", a.wins, b.wins],
+      ["Losses", a.losses, b.losses],
+      [
+        "Win Percentage",
+        (a.wins / a.gp * 100).toFixed(1) + "%",
+        (b.wins / b.gp * 100).toFixed(1) + "%"
+      ],
+      [
+        "Save Percentage",
+        a.savePercentage,
+        b.savePercentage
+      ],
+      [
+        "Goals Against Average",
+        a.gaa,
+        b.gaa
+      ],
+      ["Shots Against", a.shots, b.shots],
+      ["Total Saves", a.saves, b.saves],
+      ["Goals Against", a.goals, b.goals],
+      [
+        "Saves Per Game",
+        a.savesPerGame,
+        b.savesPerGame
+      ],
+      [
+        "Shutouts",
+        a.shutouts,
+        b.shutouts
+      ]
+    ];
+  }
+
+  function v84RenderSeason(container) {
+
+    const panel = section(
+      "Goalie vs Goalie — Season Comparison"
+    );
+
+    v84PlayerCards(panel);
+
+    note(
+      panel,
+      "DEMO MODE: Both goalies and all " +
+      "statistics are fictional. These are " +
+      "not statistics for the selected NHL player."
+    );
+
+    v84CompareTable(
+      panel,
+      v84StatRows(
+        v84GamesA,
+        v84GamesB
+      )
+    );
+
+    const a = v81Calculate(v84GamesA);
+    const b = v81Calculate(v84GamesB);
+
+    v84ComparisonBars(panel, [
+      ["Wins", a.wins, b.wins],
+      [
+        "Save Percentage",
+        a.savePercentage,
+        b.savePercentage
+      ],
+      [
+        "Goals Against Average",
+        a.gaa,
+        b.gaa
+      ],
+      [
+        "Saves Per Game",
+        a.savesPerGame,
+        b.savesPerGame
+      ],
+      [
+        "Shutouts",
+        a.shutouts,
+        b.shutouts
+      ]
+    ]);
+
+    note(
+      panel,
+      "Bar lengths represent statistical magnitude, " +
+      "not an overall player rating. " +
+      "Lower GAA is generally preferable."
+    );
+
+    container.appendChild(panel);
+  }
+
+  function v84RenderRecent(container) {
+
+    const panel = section(
+      "Recent Form Comparison"
+    );
+
+    const controls = el(
+      "div", "spp-v82-controls"
+    );
+
+    v82Select(
+      controls,
+      "Recent Games",
+      [
+        [5, "Last 5 Games"],
+        [10, "Last 10 Games"],
+        [20, "Last 20 Games"]
+      ],
+      v84Range,
+      value => v84Range = Number(value)
+    );
+
+    panel.appendChild(controls);
+
+    const a = v84GamesA.slice(
+      0, v84Range
+    );
+
+    const b = v84GamesB.slice(
+      0, v84Range
+    );
+
+    v84CompareTable(
+      panel,
+      v84StatRows(a, b)
+    );
+
+    const statsA = v81Calculate(a);
+    const statsB = v81Calculate(b);
+
+    v84ComparisonBars(panel, [
+      ["Wins", statsA.wins, statsB.wins],
+      [
+        "Saves Per Game",
+        statsA.savesPerGame,
+        statsB.savesPerGame
+      ],
+      [
+        "Save Percentage",
+        statsA.savePercentage,
+        statsB.savePercentage
+      ],
+      [
+        "Goals Against Average",
+        statsA.gaa,
+        statsB.gaa
+      ]
+    ]);
+
+    note(
+      panel,
+      "Compares each fictional goalie's most " +
+      "recent appearances, not necessarily " +
+      "games played against one another."
+    );
+
+    container.appendChild(panel);
+  }
+
+  function v84RenderHitRates(container) {
+
+    const panel = section(
+      "Historical Hit Rate Comparison"
+    );
+
+    const controls = el(
+      "div", "spp-v82-controls"
+    );
+
+    v82Select(
+      controls,
+      "Statistic",
+      [
+        ["saves", "Saves"],
+        ["percentage", "Save Percentage"],
+        ["shots", "Shots Against"],
+        ["goals", "Goals Against"]
+      ],
+      v84Metric,
+      value => {
+
+        v84Metric = value;
+
+        v84Target =
+          value === "percentage" ? 0.920 :
+          value === "goals" ? 2 : 30;
+      }
+    );
+
+    const wrapper = el(
+      "div", "spp-v82-control"
+    );
+
+    wrapper.appendChild(
+      el("span", "spp-muted", "Threshold")
+    );
+
+    const input = el("input");
+
+    input.type = "number";
+    input.min = "0";
+
+    input.max =
+      v84Metric === "percentage"
+        ? "1" : "100";
+
+    input.step =
+      v84Metric === "percentage"
+        ? "0.005" : "1";
+
+    input.value = v84Target;
+
+    input.style.cssText =
+      "background:#17212e;color:white;" +
+      "border:1px solid #344154;" +
+      "border-radius:7px;padding:10px;";
+
+    input.onchange = () => {
+
+      if (
+        input.value === "" ||
+        !input.checkValidity()
+      ) return;
+
+      const value = Number(input.value);
+
+      if (!Number.isFinite(value)) return;
+
+      v84Target = value;
+      render();
+    };
+
+    wrapper.appendChild(input);
+    controls.appendChild(wrapper);
+    panel.appendChild(controls);
+
+    const a = v84GamesA.slice(
+      0, v84Range
+    );
+
+    const b = v84GamesB.slice(
+      0, v84Range
+    );
+
+    const hits = (games, target) =>
+      games.filter(
+        game => game[v84Metric] >= target
+      ).length;
+
+    const rate = (games, target) =>
+      hits(games, target) /
+      games.length * 100;
+
+    const rateA = rate(a, v84Target);
+    const rateB = rate(b, v84Target);
+
+    v84CompareTable(panel, [
+      ["Games Evaluated", a.length, b.length],
+      [
+        "Hits",
+        hits(a, v84Target),
+        hits(b, v84Target)
+      ],
+      [
+        "Misses",
+        a.length - hits(a, v84Target),
+        b.length - hits(b, v84Target)
+      ],
+      [
+        "Historical Hit Rate",
+        rateA.toFixed(1) + "%",
+        rateB.toFixed(1) + "%"
+      ]
+    ]);
+
+    const thresholds =
+      v84Metric === "percentage"
+        ? [0.900, 0.910, 0.920, 0.930, 0.950]
+        : v84Metric === "goals"
+          ? [1, 2, 3, 4, 5]
+          : [20, 25, 30, 35, 40];
+
+    makeTable(
+      panel,
+      [
+        "Threshold",
+        "Goalie A Hits",
+        "Goalie A Rate",
+        "Goalie B Hits",
+        "Goalie B Rate"
+      ],
+      thresholds.map(target => [
+        (
+          v84Metric === "percentage"
+            ? target.toFixed(3)
+            : target
+        ) + "+",
+        hits(a, target) + "/" + a.length,
+        rate(a, target).toFixed(1) + "%",
+        hits(b, target) + "/" + b.length,
+        rate(b, target).toFixed(1) + "%"
+      ])
+    );
+
+    v84ComparisonBars(panel, [
+      [
+        "Historical Hit Rate (%)",
+        rateA.toFixed(1),
+        rateB.toFixed(1)
+      ]
+    ]);
+
+    note(
+      panel,
+      "Uses the recent game range selected above. " +
+      "Thresholds are inclusive. Fictional historical " +
+      "frequencies are not future probabilities."
+    );
+
+    container.appendChild(panel);
+  }
+
+  function v84Deviation(games, metric) {
+
+    const values = games.map(
+      game => game[metric]
+    );
+
+    const mean = values.reduce(
+      (sum, value) => sum + value, 0
+    ) / values.length;
+
+    return Math.sqrt(
+      values.reduce(
+        (sum, value) =>
+          sum + Math.pow(value - mean, 2),
+        0
+      ) / values.length
+    );
+  }
+
+  function v84RenderAdvanced(container) {
+
+    const panel = section(
+      "Advanced Goaltending Comparison"
+    );
+
+    const controls = el(
+      "div", "spp-v82-controls"
+    );
+
+    v82Select(
+      controls,
+      "Reference Save Percentage",
+      [
+        [0.895, ".895"],
+        [0.900, ".900"],
+        [0.905, ".905"],
+        [0.910, ".910"],
+        [0.915, ".915"]
+      ],
+      v83Baseline,
+      value => v83Baseline = Number(value)
+    );
+
+    panel.appendChild(controls);
+
+    const a = v84GamesA.slice(
+      0, v84Range
+    );
+
+    const b = v84GamesB.slice(
+      0, v84Range
+    );
+
+    const quality = games =>
+      games.filter(v83QualityStart).length;
+
+    const poor = games =>
+      games.filter(
+        game => game.percentage < 0.850
+      ).length;
+
+    const gsaaA = v83GSAA(
+      a, v83Baseline
+    );
+
+    const gsaaB = v83GSAA(
+      b, v83Baseline
+    );
+
+    v84CompareTable(panel, [
+      [
+        "Goals Saved Above Average",
+        gsaaA.toFixed(2),
+        gsaaB.toFixed(2)
+      ],
+      [
+        "GSAA Per Game",
+        (gsaaA / a.length).toFixed(2),
+        (gsaaB / b.length).toFixed(2)
+      ],
+      [
+        "Quality Starts",
+        quality(a),
+        quality(b)
+      ],
+      [
+        "Quality Start Percentage",
+        (quality(a) / a.length * 100)
+          .toFixed(1) + "%",
+        (quality(b) / b.length * 100)
+          .toFixed(1) + "%"
+      ],
+      [
+        "Really Bad Starts",
+        poor(a),
+        poor(b)
+      ],
+      [
+        "SV% Standard Deviation",
+        v84Deviation(a, "percentage")
+          .toFixed(3),
+        v84Deviation(b, "percentage")
+          .toFixed(3)
+      ],
+      [
+        "Saves Standard Deviation",
+        v84Deviation(a, "saves")
+          .toFixed(2),
+        v84Deviation(b, "saves")
+          .toFixed(2)
+      ],
+      [
+        "Goals Against Standard Deviation",
+        v84Deviation(a, "goals")
+          .toFixed(2),
+        v84Deviation(b, "goals")
+          .toFixed(2)
+      ]
+    ]);
+
+    note(
+      panel,
+      "Both goalies use the same fictional " +
+      "reference save percentage of " +
+      v83Baseline.toFixed(3) + ". " +
+      "Lower standard deviation means less " +
+      "game-to-game variation. GSAA does not " +
+      "account for shot quality."
+    );
+
+    container.appendChild(panel);
+  }
+
+  function v84RenderWorkload(container) {
+
+    const panel = section(
+      "Goalie Workload Comparison"
+    );
+
+    const groups = [
+      ["Under 25", 0, 24],
+      ["25–29", 25, 29],
+      ["30–34", 30, 34],
+      ["35–39", 35, 39],
+      ["40+", 40, Infinity]
+    ];
+
+    const rows = groups.map(
+      ([label, min, max]) => {
+
+        const filter = game =>
+          game.shots >= min &&
+          game.shots <= max;
+
+        const a = v84GamesA.filter(filter);
+        const b = v84GamesB.filter(filter);
+
+        const statsA = v81Calculate(a);
+        const statsB = v81Calculate(b);
+
+        return [
+          label,
+          a.length,
+          statsA.savePercentage,
+          statsA.gaa,
+          b.length,
+          statsB.savePercentage,
+          statsB.gaa
+        ];
+      }
+    );
+
+    makeTable(
+      panel,
+      [
+        "Shots Faced",
+        "A GP", "A SV%", "A GAA",
+        "B GP", "B SV%", "B GAA"
+      ],
+      rows
+    );
+
+    note(
+      panel,
+      "Uses all 20 fictional appearances per goalie. " +
+      "Small sample sizes should not be interpreted " +
+      "as reliable evidence of superior performance."
+    );
+
+    container.appendChild(panel);
+  }
+
+  function v84RenderStreaks(container) {
+
+    const panel = section(
+      "Performance Streak Comparison"
+    );
+
+    const conditions = [
+      [
+        "Consecutive Wins",
+        game => game.result === "W"
+      ],
+      [
+        ".900+ SV%",
+        game => game.percentage >= 0.900
+      ],
+      [
+        ".920+ SV%",
+        game => game.percentage >= 0.920
+      ],
+      [
+        "Quality Starts",
+        v83QualityStart
+      ],
+      [
+        "30+ Saves",
+        game => game.saves >= 30
+      ],
+      [
+        "Two or Fewer Goals Against",
+        game => game.goals <= 2
+      ],
+      [
+        "Shutouts",
+        game => game.goals === 0
+      ]
+    ];
+
+    makeTable(
+      panel,
+      [
+        "Streak",
+        "A Current",
+        "A Longest",
+        "B Current",
+        "B Longest"
+      ],
+      conditions.map(
+        ([label, condition]) => [
+          label,
+          ...v83Streak(
+            v84GamesA, condition
+          ),
+          ...v83Streak(
+            v84GamesB, condition
+          )
+        ]
+      )
+    );
+
+    note(
+      panel,
+      "Uses all available fictional appearances."
+    );
+
+    container.appendChild(panel);
+  }
+
+  function v84RenderCareer(container) {
+
+    const panel = section(
+      "Goalie Career Progression Comparison"
+    );
+
+    const metrics = {
+      percentage: "Save Percentage",
+      gaa: "Goals Against Average",
+      wins: "Wins",
+      saves: "Saves",
+      savesPerGame: "Saves Per Game",
+      shutouts: "Shutouts",
+      gp: "Games Played"
+    };
+
+    const controls = el(
+      "div", "spp-v82-controls"
+    );
+
+    v82Select(
+      controls,
+      "Career Statistic",
+      Object.entries(metrics),
+      v84CareerMetric,
+      value => v84CareerMetric = value
+    );
+
+    panel.appendChild(controls);
+
+    const a = v83Career;
+    const b = v84CareerB;
+
+    const values = [
+      ...a.map(row => row[v84CareerMetric]),
+      ...b.map(row => row[v84CareerMetric])
+    ];
+
+    const minimum =
+      v84CareerMetric === "percentage"
+        ? Math.max(
+            0,
+            Math.floor(
+              (Math.min(...values) - 0.01) *
+              100
+            ) / 100
+          )
+        : 0;
+
+    const maximum =
+      v84CareerMetric === "percentage"
+        ? 1
+        : Math.max(...values) * 1.18;
+
+    const width = 900;
+    const height = 310;
+    const left = 55;
+    const bottom = 255;
+    const plotHeight = 220;
+    const step = (width - left - 20) /
+      a.length;
+
+    const y = value =>
+      bottom -
+      (value - minimum) /
+      (maximum - minimum) *
+      plotHeight;
+
+    const format = value =>
+      v84CareerMetric === "percentage"
+        ? value.toFixed(3)
+        : Number.isInteger(value)
+          ? String(value)
+          : value.toFixed(2);
+
+    const wrapper = el(
+      "div", "spp-v84-career"
+    );
+
+    const svg = v82SVG("svg", {
+      viewBox: `0 0 ${width} ${height}`,
+      role: "img",
+      "aria-label":
+        "Fictional goalie career comparison"
+    });
+
+    for (let i = 0; i <= 4; i++) {
+
+      const value =
+        minimum +
+        (maximum - minimum) * i / 4;
+
+      const lineY = y(value);
+
+      svg.appendChild(
+        v82SVG("line", {
+          x1: left,
+          x2: width - 15,
+          y1: lineY,
+          y2: lineY,
+          stroke: "#293646",
+          "stroke-dasharray": "4 4"
+        })
+      );
+
+      v82Text(
+        svg,
+        left - 8,
+        lineY + 4,
+        v84CareerMetric === "percentage"
+          ? value.toFixed(3)
+          : value.toFixed(1),
+        "end"
+      );
+    }
+
+    a.forEach((row, index) => {
+
+      const centre =
+        left + step * index + step / 2;
+
+      const barWidth = step * 0.30;
+
+      [
+        row[v84CareerMetric],
+        b[index][v84CareerMetric]
+      ].forEach((value, player) => {
+
+        const x = player === 0
+          ? centre - barWidth - 3
+          : centre + 3;
+
+        const bar = v82SVG("rect", {
+          x,
+          y: y(value),
+          width: barWidth,
+          height: Math.max(
+            0, bottom - y(value)
+          ),
+          rx: 4,
+          fill: v84Colors[player]
+        });
+
+        const tooltip = v82SVG("title");
+
+        tooltip.textContent =
+          v84Names[player] + " — " +
+          row.season + ": " +
+          format(value);
+
+        bar.appendChild(tooltip);
+        svg.appendChild(bar);
+
+        v82Text(
+          svg,
+          x + barWidth / 2,
+          y(value) - 8,
+          format(value)
+        );
+      });
+
+      v82Text(
+        svg,
+        centre,
+        bottom + 25,
+        row.season
+      );
+    });
+
+    wrapper.appendChild(svg);
+
+    const legend = el(
+      "div", "spp-v82-legend"
+    );
+
+    v84Names.forEach((name, index) => {
+
+      const item = el(
+        "span", "", "■ " + name
+      );
+
+      item.style.color = v84Colors[index];
+
+      legend.appendChild(item);
+    });
+
+    wrapper.appendChild(legend);
+    panel.appendChild(wrapper);
+
+    makeTable(
+      panel,
+      [
+        "Season",
+        v84Names[0],
+        v84Names[1]
+      ],
+      a.map((row, index) => [
+        row.season,
+        format(row[v84CareerMetric]),
+        format(b[index][v84CareerMetric])
+      ])
+    );
+
+    note(
+      panel,
+      "All career seasons are fictional. " +
+      "Save percentage uses a shortened vertical " +
+      "scale. The final season is an incomplete " +
+      "sample season."
+    );
+
+    container.appendChild(panel);
+  }
+
+  const v84PreviousGoalie = v81RenderGoalie;
+
+  v81RenderGoalie = function(container) {
+
+    v84PreviousGoalie(container);
+
+    v84RenderSeason(container);
+    v84RenderRecent(container);
+    v84RenderHitRates(container);
+    v84RenderAdvanced(container);
+    v84RenderWorkload(container);
+    v84RenderStreaks(container);
+    v84RenderCareer(container);
+  };
+
+  console.log(
+    "Sports Edge Player Profiles V8.4 loaded."
+  );
+
 
 
 
