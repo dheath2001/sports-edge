@@ -7839,9 +7839,288 @@
       });
   };
 
+  
+  /* =========================================
+     SPORTS EDGE V8.1
+     GOALIE ANALYTICS - TEST MODE
+  ========================================= */
+
+  let v81Limit = 5;
+
+  // Fictional statistics for development only.
+  const v81Games = [
+    { opponent: "TOR", shots: 34, saves: 32, minutes: 60, result: "W" },
+    { opponent: "BOS", shots: 29, saves: 26, minutes: 60, result: "L" },
+    { opponent: "MTL", shots: 31, saves: 31, minutes: 60, result: "W" },
+    { opponent: "OTT", shots: 38, saves: 35, minutes: 60, result: "W" },
+    { opponent: "BUF", shots: 27, saves: 25, minutes: 60, result: "W" },
+    { opponent: "DET", shots: 33, saves: 29, minutes: 60, result: "L" },
+    { opponent: "FLA", shots: 36, saves: 34, minutes: 60, result: "W" },
+    { opponent: "TBL", shots: 30, saves: 27, minutes: 60, result: "L" },
+    { opponent: "NYR", shots: 32, saves: 30, minutes: 60, result: "W" },
+    { opponent: "NJD", shots: 28, saves: 28, minutes: 60, result: "W" },
+    { opponent: "CAR", shots: 35, saves: 32, minutes: 60, result: "W" },
+    { opponent: "WSH", shots: 26, saves: 22, minutes: 60, result: "L" },
+    { opponent: "PIT", shots: 29, saves: 27, minutes: 60, result: "W" },
+    { opponent: "PHI", shots: 31, saves: 28, minutes: 60, result: "L" },
+    { opponent: "NYI", shots: 25, saves: 24, minutes: 60, result: "W" },
+    { opponent: "EDM", shots: 40, saves: 36, minutes: 60, result: "L" },
+    { opponent: "CGY", shots: 28, saves: 26, minutes: 60, result: "W" },
+    { opponent: "VAN", shots: 33, saves: 33, minutes: 60, result: "W" },
+    { opponent: "WPG", shots: 37, saves: 34, minutes: 60, result: "W" },
+    { opponent: "COL", shots: 39, saves: 35, minutes: 60, result: "L" }
+  ];
+
+  function v81Calculate(games) {
+
+    const total = key => games.reduce(
+      (sum, game) => sum + game[key], 0
+    );
+
+    const shots = total("shots");
+    const saves = total("saves");
+    const minutes = total("minutes");
+    const goals = shots - saves;
+
+    return {
+      gp: games.length,
+      wins: games.filter(g => g.result === "W").length,
+      losses: games.filter(g => g.result === "L").length,
+      shutouts: games.filter(g => g.shots === g.saves).length,
+      shots,
+      saves,
+      goals,
+      minutes,
+      savePercentage: shots
+        ? (saves / shots).toFixed(3)
+        : "—",
+      gaa: minutes
+        ? (goals * 60 / minutes).toFixed(2)
+        : "—",
+      savesPerGame: games.length
+        ? (saves / games.length).toFixed(2)
+        : "—"
+    };
+  }
+
+  function v81StatCards(parent, games) {
+
+    const data = v81Calculate(games);
+
+    statGrid(parent, [
+      ["Games Played", data.gp],
+      ["Wins", data.wins],
+      ["Losses", data.losses],
+      ["Save Percentage", data.savePercentage],
+      ["Goals Against Average", data.gaa],
+      ["Shutouts", data.shutouts],
+      ["Shots Against", data.shots],
+      ["Saves", data.saves],
+      ["Goals Against", data.goals],
+      ["Saves Per Game", data.savesPerGame],
+      ["Minutes Played", data.minutes]
+    ]);
+  }
+
+  function v81Chart(parent, games) {
+
+    const chart = el("div", "");
+
+    chart.style.display = "flex";
+    chart.style.alignItems = "flex-end";
+    chart.style.gap = "10px";
+    chart.style.height = "210px";
+    chart.style.overflowX = "auto";
+    chart.style.padding = "16px 0";
+
+    const maximum = Math.max(
+      1, ...games.map(game => game.shots)
+    );
+
+    [...games].reverse().forEach(game => {
+
+      const column = el("div", "");
+
+      column.style.flex = "1";
+      column.style.minWidth = "32px";
+      column.style.textAlign = "center";
+
+      const value = el("div", "", game.saves);
+
+      value.style.fontSize = "12px";
+      value.style.marginBottom = "5px";
+
+      const bar = el("div", "");
+
+      bar.style.height =
+        (game.saves / maximum * 145) + "px";
+
+      bar.style.background = "#38bdf8";
+      bar.style.borderRadius = "5px 5px 0 0";
+
+      bar.title =
+        game.opponent + ": " +
+        game.saves + " saves on " +
+        game.shots + " shots";
+
+      const label = el(
+        "div", "", game.opponent
+      );
+
+      label.style.fontSize = "11px";
+      label.style.marginTop = "7px";
+
+      column.append(value, bar, label);
+      chart.appendChild(column);
+    });
+
+    parent.appendChild(chart);
+  }
+
+  function v81RenderGoalie(container) {
+
+    const intro = section("Goalie Analytics Lab");
+
+    const warning = el(
+      "p",
+      "spp-muted",
+      "DEMO MODE — Fictional test statistics. " +
+      "These numbers do not represent any real player."
+    );
+
+    warning.style.color = "#fbbf24";
+
+    intro.appendChild(warning);
+    container.appendChild(intro);
+
+    const season = section("Sample Season Statistics");
+
+    v81StatCards(season, v81Games);
+
+    container.appendChild(season);
+
+    const recent = section("Recent Form");
+
+    const controls = el("div", "");
+
+    controls.style.display = "flex";
+    controls.style.gap = "8px";
+    controls.style.marginBottom = "16px";
+
+    [5, 10, 20].forEach(limit => {
+
+      const button = el(
+        "button",
+        "spp-tab" +
+        (v81Limit === limit ? " active" : ""),
+        "Last " + limit
+      );
+
+      button.onclick = () => {
+        v81Limit = limit;
+        render();
+      };
+
+      controls.appendChild(button);
+    });
+
+    recent.appendChild(controls);
+
+    const games = v81Games.slice(0, v81Limit);
+
+    v81StatCards(recent, games);
+
+    container.appendChild(recent);
+
+    const chart = section("Saves Per Game");
+
+    v81Chart(chart, games);
+
+    container.appendChild(chart);
+
+    const logs = section("Goalie Game Logs");
+
+    makeTable(
+      logs,
+      [
+        "Opponent",
+        "Result",
+        "SA",
+        "SV",
+        "GA",
+        "SV%",
+        "TOI"
+      ],
+      games.map(game => [
+        game.opponent,
+        game.result,
+        game.shots,
+        game.saves,
+        game.shots - game.saves,
+        game.shots
+          ? (game.saves / game.shots).toFixed(3)
+          : "—",
+        game.minutes + ":00"
+      ])
+    );
+
+    logs.appendChild(
+      el(
+        "p",
+        "spp-muted",
+        "SA: Shots Against | SV: Saves | " +
+        "GA: Goals Against | SV%: Save Percentage | " +
+        "TOI: Time on Ice"
+      )
+    );
+
+    container.appendChild(logs);
+  }
+
+  const v81PreviousTabs = renderTabs;
+
+  renderTabs = function(container) {
+
+    v81PreviousTabs(container);
+
+    if (currentPlayer?.league !== "NHL") return;
+
+    const navigation =
+      container.querySelector(".spp-tabs");
+
+    if (!navigation) return;
+
+    const button = el(
+      "button",
+      "spp-tab" +
+      (activeTab === "Goalie Lab" ? " active" : ""),
+      "Goalie Lab"
+    );
+
+    button.onclick = () => {
+      activeTab = "Goalie Lab";
+      render();
+    };
+
+    navigation.appendChild(button);
+  };
+
+  const v81PreviousFutureTab = renderFutureTab;
+
+  renderFutureTab = function(container) {
+
+    if (activeTab === "Goalie Lab") {
+      v81RenderGoalie(container);
+      return;
+    }
+
+    v81PreviousFutureTab(container);
+  };
+
   console.log(
-    "Sports Edge Player Profiles V7.3.1 loaded."
+    "Sports Edge Player Profiles V8.1 loaded."
   );
+
 
 
 
