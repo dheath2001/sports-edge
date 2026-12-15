@@ -16207,9 +16207,1556 @@
       v93PreviousOpen(player);
     };
 
-  console.log(
-    "Sports Edge Player Profiles V9.3 loaded."
+  
+  /* =========================================
+     SPORTS EDGE V9.4
+     NFL DEFENSIVE PLAYER ANALYTICS
+     FICTIONAL DEVELOPMENT DATA
+  ========================================= */
+
+  let v94Tab = "Overview";
+  let v94Position = "LB";
+  let v94Range = 10;
+  let v94Metric = "tackles";
+  let v94Target = 8;
+  let v94Direction = "over";
+  let v94Rolling = 5;
+  let v94Split = "venue";
+  let v94CareerMetric = "tackles";
+
+  const v94Positions = {
+    DL: "Defensive Line",
+    LB: "Linebacker",
+    CB: "Cornerback",
+    S: "Safety"
+  };
+
+  const v94Tabs = [
+    "Overview",
+    "Season Stats",
+    "Career Stats",
+    "Game Logs",
+    "Splits",
+    "Trends",
+    "Analytics",
+    "Awards"
+  ];
+
+  const v94Metrics = {
+    tackles: "Total Tackles",
+    solo: "Solo Tackles",
+    assisted: "Assisted Tackles",
+    sacks: "Sacks",
+    tfl: "Tackles For Loss",
+    qbHits: "Quarterback Hits",
+    interceptions: "Interceptions",
+    passesDefended: "Passes Defended",
+    forcedFumbles: "Forced Fumbles",
+    recoveries: "Fumble Recoveries",
+    touchdowns: "Defensive Touchdowns"
+  };
+
+  const v94Keys = Object.keys(v94Metrics);
+
+  /*
+    Fictional game data:
+    Solo tackles, assisted tackles, sacks,
+    tackles for loss, QB hits, interceptions,
+    passes defended, forced fumbles,
+    fumble recoveries, defensive touchdowns.
+  */
+
+  const v94Samples = {
+
+    DL: [
+      [4,2,2,3,4,0,0,1,0,0],
+      [3,1,1,2,3,0,1,0,0,0],
+      [2,2,0,1,1,0,0,0,0,0],
+      [5,2,2.5,3,5,0,0,1,1,0],
+      [4,1,1,2,3,0,0,0,0,0],
+      [2,1,0,0,1,0,0,0,0,0],
+      [6,2,3,4,6,0,1,1,0,0],
+      [3,2,1,2,2,0,0,0,0,0],
+      [4,3,1.5,2,4,0,0,1,0,0],
+      [5,1,2,3,4,0,1,0,1,0],
+      [1,2,0,0,1,0,0,0,0,0],
+      [4,2,1,2,3,0,0,0,0,0],
+      [3,1,0.5,1,2,0,0,0,0,0],
+      [5,3,2,3,5,0,0,1,0,0],
+      [4,2,1,2,3,0,1,0,0,0],
+      [2,2,0,1,1,0,0,0,0,0],
+      [6,1,3,4,6,0,0,1,1,1],
+      [4,2,1.5,2,4,0,0,0,0,0],
+      [2,1,0,0,1,0,0,0,0,0],
+      [5,2,2,3,5,0,1,1,0,0]
+    ],
+
+    LB: [
+      [8,4,1,2,2,0,1,1,0,0],
+      [7,3,0,1,1,1,2,0,0,0],
+      [5,3,0,0,0,0,0,0,0,0],
+      [10,5,2,3,3,0,1,1,1,0],
+      [8,4,0.5,1,2,0,1,0,0,0],
+      [6,2,0,1,0,0,0,0,0,0],
+      [11,4,1,2,2,1,2,0,0,0],
+      [7,3,0,1,1,0,1,0,0,0],
+      [9,5,1,2,3,0,1,1,0,0],
+      [8,4,1.5,2,2,0,0,0,1,0],
+      [4,3,0,0,0,0,0,0,0,0],
+      [9,3,1,2,2,1,2,0,0,0],
+      [6,4,0,1,1,0,1,0,0,0],
+      [10,4,2,3,3,0,1,1,0,0],
+      [8,3,0.5,1,1,0,0,0,0,0],
+      [5,4,0,0,0,0,1,0,0,0],
+      [12,5,1,2,2,1,3,1,1,1],
+      [9,4,0,1,1,0,1,0,0,0],
+      [6,2,0,0,0,0,0,0,0,0],
+      [10,5,1.5,3,3,0,2,1,0,0]
+    ],
+
+    CB: [
+      [5,1,0,0,0,1,3,0,0,0],
+      [4,2,0,1,0,0,2,1,0,0],
+      [3,1,0,0,0,0,1,0,0,0],
+      [6,2,0,1,0,2,4,0,0,1],
+      [4,1,0,0,0,0,2,0,0,0],
+      [3,2,0,0,0,0,0,0,0,0],
+      [7,1,0,1,0,1,3,1,0,0],
+      [4,1,0,0,0,0,1,0,0,0],
+      [5,2,1,1,1,0,2,0,0,0],
+      [6,1,0,0,0,1,3,0,0,0],
+      [2,1,0,0,0,0,0,0,0,0],
+      [5,2,0,1,0,1,2,0,0,0],
+      [3,2,0,0,0,0,1,0,0,0],
+      [6,2,0,0,0,1,3,1,1,0],
+      [4,1,0,0,0,0,2,0,0,0],
+      [3,1,0,0,0,0,1,0,0,0],
+      [7,2,0,1,0,2,4,0,0,1],
+      [5,1,0,0,0,0,2,0,0,0],
+      [2,2,0,0,0,0,0,0,0,0],
+      [6,1,0,1,0,1,3,0,0,0]
+    ],
+
+    S: [
+      [7,3,0,1,0,1,2,1,0,0],
+      [6,2,0,0,0,0,1,0,0,0],
+      [4,3,0,0,0,0,0,0,0,0],
+      [9,3,1,2,1,1,3,1,1,0],
+      [7,2,0,1,0,0,2,0,0,0],
+      [5,2,0,0,0,0,1,0,0,0],
+      [8,4,0,1,0,2,3,0,0,1],
+      [6,3,0,0,0,0,1,0,0,0],
+      [7,4,0.5,1,1,0,2,1,0,0],
+      [8,2,0,1,0,1,2,0,0,0],
+      [3,3,0,0,0,0,0,0,0,0],
+      [7,3,1,2,1,0,1,0,0,0],
+      [5,2,0,0,0,0,1,0,0,0],
+      [9,4,0,1,0,1,3,1,0,0],
+      [6,3,0,0,0,0,2,0,0,0],
+      [4,2,0,0,0,0,0,0,0,0],
+      [10,4,1,2,2,2,4,1,1,1],
+      [8,3,0,1,0,0,1,0,0,0],
+      [5,2,0,0,0,0,0,0,0,0],
+      [9,3,0.5,1,1,1,3,1,0,0]
+    ]
+  };
+
+  const v94Opponents = [
+    "BUF","MIA","NYJ","KC","BAL",
+    "CIN","PIT","CLE","HOU","IND",
+    "TEN","JAX","DEN","LV","LAC",
+    "BUF","MIA","NYJ","KC","BAL"
+  ];
+
+  const v94Results = [
+    "W","W","L","W","W",
+    "L","W","W","W","W",
+    "L","W","L","W","W",
+    "L","W","W","L","W"
+  ];
+
+  function v94BuildGames(sample) {
+
+    return sample.map((row, index) => {
+
+      const [
+        solo, assisted, sacks, tfl,
+        qbHits, interceptions,
+        passesDefended, forcedFumbles,
+        recoveries, touchdowns
+      ] = row;
+
+      const season = index < 13
+        ? 2026 : 2025;
+
+      const week = index < 13
+        ? index : index - 13;
+
+      return {
+        solo,
+        assisted,
+        tackles: solo + assisted,
+        sacks,
+        tfl,
+        qbHits,
+        interceptions,
+        passesDefended,
+        forcedFumbles,
+        recoveries,
+        touchdowns,
+        opponent: v94Opponents[index],
+        result: v94Results[index],
+        venue: index % 2 === 0
+          ? "Home" : "Away",
+        season,
+        date: new Date(
+          Date.UTC(
+            season, 11, 13 - week * 7, 18
+          )
+        ).toISOString()
+      };
+    });
+  }
+
+  const v94Datasets = {};
+
+  Object.entries(v94Samples).forEach(
+    ([position, sample]) => {
+
+      v94Datasets[position] =
+        v94BuildGames(sample);
+    }
   );
+
+  function v94Games() {
+    return v94Datasets[v94Position];
+  }
+
+  function v94Selected() {
+    return v94Games().slice(0, v94Range);
+  }
+
+  function v94Current() {
+    return v94Games().filter(
+      game => game.season === 2026
+    );
+  }
+
+  function v94Name() {
+    return v94Positions[v94Position];
+  }
+
+  function v94Format(value, decimals = 1) {
+
+    return Number.isFinite(value)
+      ? Number(value.toFixed(decimals))
+        .toLocaleString()
+      : "—";
+  }
+
+  function v94Calculate(games) {
+
+    const totals = {};
+
+    v94Keys.forEach(key => {
+
+      totals[key] = games.reduce(
+        (sum, game) => sum + game[key], 0
+      );
+    });
+
+    return {
+      ...totals,
+      gp: games.length,
+      wins: games.filter(
+        game => game.result === "W"
+      ).length,
+      losses: games.filter(
+        game => game.result === "L"
+      ).length
+    };
+  }
+
+  function v94PriorityMetrics() {
+
+    return ({
+      DL: [
+        "sacks","tfl","qbHits",
+        "tackles","forcedFumbles"
+      ],
+      LB: [
+        "tackles","solo","assisted",
+        "tfl","sacks"
+      ],
+      CB: [
+        "interceptions","passesDefended",
+        "tackles","solo","forcedFumbles"
+      ],
+      S: [
+        "tackles","interceptions",
+        "passesDefended","forcedFumbles",
+        "solo"
+      ]
+    })[v94Position];
+  }
+
+  function v94Cards(parent, games) {
+
+    const s = v94Calculate(games);
+
+    const ordered = [
+      ...new Set([
+        ...v94PriorityMetrics(),
+        ...v94Keys
+      ])
+    ];
+
+    statGrid(parent, [
+      ["Games Played", s.gp],
+      ["Team Record", s.wins + "–" + s.losses],
+      ...ordered.map(key => [
+        v94Metrics[key],
+        v94Format(s[key])
+      ]),
+      ["Tackles / Game",
+        v94Format(s.tackles / s.gp, 2)],
+      ["Sacks / Game",
+        v94Format(s.sacks / s.gp, 2)],
+      ["Passes Defended / Game",
+        v94Format(
+          s.passesDefended / s.gp, 2
+        )]
+    ]);
+  }
+
+  function v94RangeControls(parent) {
+
+    const controls = el(
+      "div", "spp-v82-controls"
+    );
+
+    v82Select(
+      controls,
+      "Game Range",
+      [
+        [5, "Last 5 Games"],
+        [10, "Last 10 Games"],
+        [20, "Last 20 Games"]
+      ],
+      v94Range,
+      value => v94Range = Number(value)
+    );
+
+    parent.appendChild(controls);
+  }
+
+  function v94GameTable(parent, games) {
+
+    makeTable(
+      parent,
+      [
+        "Date","Season","OPP","H/A","W/L",
+        "TOT","SOLO","AST","SACK","TFL",
+        "QB HIT","INT","PD","FF","FR","TD"
+      ],
+      games.map(game => [
+        v3Date(game.date),
+        game.season,
+        game.opponent,
+        game.venue,
+        game.result,
+        ...v94Keys.map(
+          key => v94Format(game[key])
+        )
+      ])
+    );
+  }
+
+  function v94Overview(container) {
+
+    const panel = section(
+      "Demo " + v94Name() +
+      " — Season Overview"
+    );
+
+    v94Cards(panel, v94Current());
+
+    note(
+      panel,
+      "2026 fictional partial season."
+    );
+
+    container.appendChild(panel);
+
+    const recent = section("Recent Form");
+
+    v94RangeControls(recent);
+    v94Cards(recent, v94Selected());
+
+    v94PriorityMetrics()
+      .slice(0, 2)
+      .forEach(metric => {
+
+        recent.appendChild(
+          el("h3", "", v94Metrics[metric])
+        );
+
+        v93Chart(
+          recent,
+          v94Selected(),
+          metric,
+          5
+        );
+      });
+
+    container.appendChild(recent);
+  }
+
+  function v94Season(container) {
+
+    const panel = section(
+      "2026 Defensive Season Statistics"
+    );
+
+    v94Cards(panel, v94Current());
+    v94GameTable(panel, v94Current());
+
+    note(
+      panel,
+      "Sacks and tackles for loss can " +
+      "overlap with other defensive stats. " +
+      "They should not be added together " +
+      "to calculate total tackles."
+    );
+
+    container.appendChild(panel);
+  }
+
+  function v94Logs(container) {
+
+    const panel = section(
+      v94Name() + " Game Logs"
+    );
+
+    v94RangeControls(panel);
+    v94Cards(panel, v94Selected());
+    v94GameTable(panel, v94Selected());
+
+    note(
+      panel,
+      "The 20-game sample includes " +
+      "appearances from two fictional seasons."
+    );
+
+    container.appendChild(panel);
+  }
+
+  function v94GroupTable(parent, groups) {
+
+    makeTable(
+      parent,
+      [
+        "Split","GP","TKL/G","SOLO/G",
+        "SACK","TFL","QB HIT",
+        "INT","PD","FF","FR"
+      ],
+      Array.from(groups.entries())
+        .map(([name, games]) => {
+
+          const s = v94Calculate(games);
+
+          return [
+            name,
+            s.gp,
+            v94Format(s.tackles / s.gp, 2),
+            v94Format(s.solo / s.gp, 2),
+            s.sacks,
+            s.tfl,
+            s.qbHits,
+            s.interceptions,
+            s.passesDefended,
+            s.forcedFumbles,
+            s.recoveries
+          ];
+        })
+    );
+  }
+
+  function v94Splits(container) {
+
+    const panel = section(
+      v94Name() + " Performance Splits"
+    );
+
+    v94RangeControls(panel);
+
+    const controls = el(
+      "div", "spp-v82-controls"
+    );
+
+    v82Select(
+      controls,
+      "Split By",
+      [
+        ["venue", "Home vs Away"],
+        ["result", "Wins vs Losses"],
+        ["opponent", "Opponent"],
+        ["season", "Season"],
+        ["month", "Month"]
+      ],
+      v94Split,
+      value => v94Split = value
+    );
+
+    panel.appendChild(controls);
+
+    const groups = new Map();
+
+    v94Selected().forEach(game => {
+
+      let key = game[v94Split];
+
+      if (v94Split === "month") {
+
+        key = new Date(game.date)
+          .toLocaleDateString("en-US", {
+            month: "long",
+            year: "numeric",
+            timeZone: "UTC"
+          });
+      }
+
+      if (!groups.has(key)) {
+        groups.set(key, []);
+      }
+
+      groups.get(key).push(game);
+    });
+
+    v94GroupTable(panel, groups);
+
+    note(
+      panel,
+      "Totals and per-game averages " +
+      "are based on the selected range. " +
+      "Small samples may be misleading."
+    );
+
+    container.appendChild(panel);
+  }
+
+  function v94DefaultTarget(metric) {
+
+    return ({
+      tackles: v94Position === "LB" ? 8 : 5,
+      solo: 4,
+      assisted: 3,
+      sacks: 1,
+      tfl: 1,
+      qbHits: 2,
+      interceptions: 1,
+      passesDefended: 1,
+      forcedFumbles: 1,
+      recoveries: 1,
+      touchdowns: 1
+    })[metric] ?? 1;
+  }
+
+  function v94MetricControls(parent) {
+
+    v82Select(
+      parent,
+      "Statistic",
+      Object.entries(v94Metrics),
+      v94Metric,
+      value => {
+
+        v94Metric = value;
+        v94Target = v94DefaultTarget(value);
+      }
+    );
+  }
+
+  function v94Trends(container) {
+
+    const panel = section(
+      v94Name() + " Performance Trends"
+    );
+
+    v94RangeControls(panel);
+
+    const controls = el(
+      "div", "spp-v82-controls"
+    );
+
+    v94MetricControls(controls);
+
+    v82Select(
+      controls,
+      "Rolling Window",
+      [
+        [3, "3 Games"],
+        [5, "5 Games"],
+        [10, "10 Games"]
+      ],
+      v94Rolling,
+      value => v94Rolling = Number(value)
+    );
+
+    panel.appendChild(controls);
+
+    const games = v94Selected();
+
+    const values = games.map(
+      game => game[v94Metric]
+    );
+
+    const average = values.reduce(
+      (sum, value) => sum + value, 0
+    ) / values.length;
+
+    statGrid(panel, [
+      ["Average", v94Format(average, 2)],
+      ["Highest",
+        v94Format(Math.max(...values))],
+      ["Lowest",
+        v94Format(Math.min(...values))],
+      ["Latest", v94Format(values[0])]
+    ]);
+
+    v93Chart(
+      panel,
+      games,
+      v94Metric,
+      v94Rolling
+    );
+
+    note(
+      panel,
+      "Blue bars show individual games. " +
+      "The yellow line shows the rolling " +
+      "average within the selected range."
+    );
+
+    container.appendChild(panel);
+  }
+
+  function v94Thresholds(metric) {
+
+    return ({
+      tackles: [3,5,7,8,10,12,15],
+      solo: [2,4,6,8,10],
+      assisted: [1,2,3,4,5],
+      sacks: [0.5,1,1.5,2,3],
+      tfl: [1,2,3,4],
+      qbHits: [1,2,3,4,5],
+      interceptions: [1,2,3],
+      passesDefended: [1,2,3,4],
+      forcedFumbles: [1,2],
+      recoveries: [1,2],
+      touchdowns: [1,2]
+    })[metric] || [1,2,3];
+  }
+
+  function v94HitRates(container) {
+
+    const panel = section(
+      "Defensive Historical Hit Rates"
+    );
+
+    v94RangeControls(panel);
+
+    const controls = el(
+      "div", "spp-v82-controls"
+    );
+
+    v94MetricControls(controls);
+
+    v82Select(
+      controls,
+      "Threshold Direction",
+      [
+        ["over", "At or Above"],
+        ["under", "At or Below"]
+      ],
+      v94Direction,
+      value => v94Direction = value
+    );
+
+    const targetBox = el(
+      "div", "spp-v82-control"
+    );
+
+    targetBox.appendChild(
+      el("span", "spp-muted", "Threshold")
+    );
+
+    const input = el("input");
+
+    input.type = "number";
+    input.min = "0";
+    input.step = "any";
+    input.value = v94Target;
+
+    input.style.cssText =
+      "background:#17212e;color:white;" +
+      "border:1px solid #334155;" +
+      "border-radius:8px;padding:10px;";
+
+    input.onchange = () => {
+
+      if (
+        input.value === "" ||
+        !input.checkValidity()
+      ) return;
+
+      const value = Number(input.value);
+
+      if (!Number.isFinite(value)) return;
+
+      v94Target = value;
+      render();
+    };
+
+    targetBox.appendChild(input);
+    controls.appendChild(targetBox);
+    panel.appendChild(controls);
+
+    const games = v94Selected();
+
+    const qualifies = (game, target) =>
+      v94Direction === "over"
+        ? game[v94Metric] >= target
+        : game[v94Metric] <= target;
+
+    const hits = games.filter(
+      game => qualifies(game, v94Target)
+    ).length;
+
+    const rate = hits / games.length * 100;
+
+    statGrid(panel, [
+      ["Games Evaluated", games.length],
+      ["Hits", hits],
+      ["Misses", games.length - hits],
+      ["Historical Hit Rate",
+        v94Format(rate) + "%"]
+    ]);
+
+    const track = el("div");
+
+    track.style.cssText =
+      "height:14px;background:#293646;" +
+      "border-radius:8px;overflow:hidden;" +
+      "margin:20px 0;";
+
+    const fill = el("div");
+
+    fill.style.cssText =
+      "height:100%;background:#38bdf8;" +
+      "width:" + rate + "%;";
+
+    track.appendChild(fill);
+    panel.appendChild(track);
+
+    makeTable(
+      panel,
+      ["Threshold","Hits","Hit Rate"],
+      v94Thresholds(v94Metric)
+        .map(target => {
+
+          const count = games.filter(
+            game => qualifies(game, target)
+          ).length;
+
+          return [
+            (v94Direction === "over"
+              ? "≥ " : "≤ ") + target,
+            count + "/" + games.length,
+            v94Format(
+              count / games.length * 100
+            ) + "%"
+          ];
+        })
+    );
+
+    makeTable(
+      panel,
+      [
+        "Date","Opponent",
+        v94Metrics[v94Metric],"Outcome"
+      ],
+      games.map(game => [
+        v3Date(game.date),
+        game.opponent,
+        v94Format(game[v94Metric]),
+        qualifies(game, v94Target)
+          ? "HIT" : "MISS"
+      ])
+    );
+
+    note(
+      panel,
+      "Thresholds are inclusive. Fictional " +
+      "historical frequencies are not " +
+      "future probabilities."
+    );
+
+    container.appendChild(panel);
+  }
+
+  function v94Impact(container) {
+
+    const games = v94Selected();
+    const s = v94Calculate(games);
+
+    const panel = section(
+      "Defensive Impact Analysis"
+    );
+
+    const takeaways =
+      s.interceptions + s.recoveries;
+
+    const takeawayGames = games.filter(
+      game =>
+        game.interceptions +
+        game.recoveries > 0
+    ).length;
+
+    statGrid(panel, [
+      ["Total Tackles", s.tackles],
+      ["Solo Tackle Share",
+        v94Format(
+          s.solo / s.tackles * 100
+        ) + "%"],
+      ["Assisted Tackle Share",
+        v94Format(
+          s.assisted / s.tackles * 100
+        ) + "%"],
+      ["Sacks", s.sacks],
+      ["Quarterback Hits", s.qbHits],
+      ["Tackles For Loss", s.tfl],
+      ["Interceptions", s.interceptions],
+      ["Forced Fumbles", s.forcedFumbles],
+      ["Fumble Recoveries", s.recoveries],
+      ["Individual Takeaways", takeaways],
+      ["Games With a Takeaway",
+        takeawayGames],
+      ["Takeaway Game Rate",
+        v94Format(
+          takeawayGames / s.gp * 100
+        ) + "%"],
+      ["Defensive Touchdowns",
+        s.touchdowns]
+    ]);
+
+    const track = el("div");
+
+    track.style.cssText =
+      "display:flex;height:24px;" +
+      "border-radius:8px;overflow:hidden;" +
+      "margin:20px 0;";
+
+    const solo = el("div");
+    const assisted = el("div");
+
+    solo.style.cssText =
+      "background:#38bdf8;width:" +
+      s.solo / s.tackles * 100 + "%;";
+
+    assisted.style.cssText =
+      "background:#fb923c;width:" +
+      s.assisted / s.tackles * 100 + "%;";
+
+    track.append(solo, assisted);
+    panel.appendChild(track);
+
+    note(
+      panel,
+      "Blue: solo tackles. Orange: assisted " +
+      "tackles. Individual takeaways count " +
+      "interceptions and opponent fumble " +
+      "recoveries. Forced fumbles alone " +
+      "do not necessarily create turnovers."
+    );
+
+    container.appendChild(panel);
+  }
+
+  function v94Workload(container) {
+
+    const panel = section(
+      "Tackle Volume Analysis"
+    );
+
+    const groups = new Map();
+
+    [
+      ["Under 5 Tackles",
+        game => game.tackles < 5],
+      ["5–7 Tackles",
+        game => game.tackles >= 5 &&
+          game.tackles < 8],
+      ["8–10 Tackles",
+        game => game.tackles >= 8 &&
+          game.tackles < 11],
+      ["11+ Tackles",
+        game => game.tackles >= 11]
+    ].forEach(([label, condition]) => {
+
+      const games = v94Selected().filter(
+        condition
+      );
+
+      if (games.length) {
+        groups.set(label, games);
+      }
+    });
+
+    v94GroupTable(panel, groups);
+
+    note(
+      panel,
+      "Tackle volume is an observed outcome, " +
+      "not a measure of defensive snap count " +
+      "or total playing opportunities."
+    );
+
+    container.appendChild(panel);
+  }
+
+  function v94Consistency(container) {
+
+    const games = v94Selected();
+
+    const panel = section(
+      "Defensive Consistency Analysis"
+    );
+
+    makeTable(
+      panel,
+      [
+        "Statistic","Average","Minimum",
+        "Maximum","Standard Deviation"
+      ],
+      v94Keys.map(metric => {
+
+        const values = games.map(
+          game => game[metric]
+        );
+
+        const mean = values.reduce(
+          (sum, value) => sum + value, 0
+        ) / values.length;
+
+        const deviation = Math.sqrt(
+          values.reduce(
+            (sum, value) =>
+              sum + (value - mean) ** 2,
+            0
+          ) / values.length
+        );
+
+        return [
+          v94Metrics[metric],
+          v94Format(mean, 2),
+          v94Format(Math.min(...values)),
+          v94Format(Math.max(...values)),
+          v94Format(deviation, 2)
+        ];
+      })
+    );
+
+    note(
+      panel,
+      "Standard deviation measures variation " +
+      "within each statistic. It is not " +
+      "an overall defensive player rating."
+    );
+
+    container.appendChild(panel);
+
+    const streaks = section(
+      "Defensive Performance Streaks"
+    );
+
+    const conditions = [
+      ["5+ Total Tackles",
+        game => game.tackles >= 5],
+      ["8+ Total Tackles",
+        game => game.tackles >= 8],
+      ["10+ Total Tackles",
+        game => game.tackles >= 10],
+      ["1+ Sacks",
+        game => game.sacks >= 1],
+      ["1+ Tackles For Loss",
+        game => game.tfl >= 1],
+      ["2+ QB Hits",
+        game => game.qbHits >= 2],
+      ["1+ Interceptions",
+        game => game.interceptions >= 1],
+      ["1+ Passes Defended",
+        game => game.passesDefended >= 1],
+      ["1+ Forced Fumbles",
+        game => game.forcedFumbles >= 1],
+      ["1+ Takeaways",
+        game =>
+          game.interceptions +
+          game.recoveries >= 1]
+    ];
+
+    makeTable(
+      streaks,
+      ["Streak","Current","Longest"],
+      conditions.map(
+        ([label, condition]) => [
+          label,
+          ...v83Streak(games, condition)
+        ]
+      )
+    );
+
+    note(
+      streaks,
+      "Streaks are limited to the selected " +
+      "game range."
+    );
+
+    container.appendChild(streaks);
+  }
+
+  /*
+    Fictional career season totals:
+    Season, GP, solo, assisted, sacks,
+    TFL, QB hits, INT, PD, FF, FR, TD.
+  */
+
+  const v94CareerSamples = {
+
+    DL: [
+      [2022,12,32,16,6,10,15,0,2,2,1,0],
+      [2023,17,45,23,11,17,25,0,3,3,1,0],
+      [2024,16,51,25,14,21,31,0,4,4,2,0],
+      [2025,17,58,30,17.5,26,39,0,5,5,3,1]
+    ],
+
+    LB: [
+      [2022,12,65,32,3,7,8,1,4,1,1,0],
+      [2023,17,91,47,5,10,12,2,7,2,1,0],
+      [2024,16,105,54,7,14,16,3,9,3,2,1],
+      [2025,17,118,61,9,18,21,4,13,4,3,1]
+    ],
+
+    CB: [
+      [2022,12,34,11,0,1,0,2,9,1,0,0],
+      [2023,17,49,17,1,3,1,4,14,1,1,0],
+      [2024,16,57,19,0,4,0,5,18,2,1,1],
+      [2025,17,65,22,1,5,2,7,23,3,2,2]
+    ],
+
+    S: [
+      [2022,13,49,22,1,3,2,2,6,1,1,0],
+      [2023,17,72,32,2,5,3,3,10,2,1,0],
+      [2024,16,84,39,3,7,5,5,14,3,2,1],
+      [2025,17,99,45,4,9,7,6,17,4,3,1]
+    ]
+  };
+
+  function v94CareerData() {
+
+    const rows =
+      v94CareerSamples[v94Position]
+        .map(row => {
+
+          const [
+            season,gp,solo,assisted,
+            sacks,tfl,qbHits,
+            interceptions,passesDefended,
+            forcedFumbles,recoveries,
+            touchdowns
+          ] = row;
+
+          return {
+            season,
+            gp,
+            solo,
+            assisted,
+            tackles: solo + assisted,
+            sacks,
+            tfl,
+            qbHits,
+            interceptions,
+            passesDefended,
+            forcedFumbles,
+            recoveries,
+            touchdowns
+          };
+        });
+
+    rows.push({
+      season: 2026,
+      ...v94Calculate(v94Current())
+    });
+
+    return rows.map(row => ({
+      ...row,
+      tacklesPerGame: row.tackles / row.gp,
+      sacksPerGame: row.sacks / row.gp,
+      takeaways:
+        row.interceptions + row.recoveries
+    }));
+  }
+
+  function v94CareerStats(container) {
+
+    const career = v94CareerData();
+
+    const panel = section(
+      v94Name() + " Career Statistics"
+    );
+
+    const totals = {};
+
+    ["gp", ...v94Keys].forEach(key => {
+
+      totals[key] = career.reduce(
+        (sum, row) => sum + row[key], 0
+      );
+    });
+
+    statGrid(panel, [
+      ["Career Games", totals.gp],
+      ...v94Keys.map(key => [
+        "Career " + v94Metrics[key],
+        v94Format(totals[key])
+      ]),
+      ["Career Tackles / Game",
+        v94Format(
+          totals.tackles / totals.gp, 2
+        )],
+      ["Career Sacks / Game",
+        v94Format(
+          totals.sacks / totals.gp, 2
+        )]
+    ]);
+
+    makeTable(
+      panel,
+      [
+        "Season","GP","TOT","SOLO","AST",
+        "SACK","TFL","QB HIT","INT",
+        "PD","FF","FR","TD"
+      ],
+      career.map(row => [
+        row.season,
+        row.gp,
+        ...v94Keys.map(
+          key => v94Format(row[key])
+        )
+      ])
+    );
+
+    container.appendChild(panel);
+
+    const chartPanel = section(
+      "Defensive Career Progression"
+    );
+
+    const controls = el(
+      "div", "spp-v82-controls"
+    );
+
+    v82Select(
+      controls,
+      "Career Statistic",
+      [
+        ...Object.entries(v94Metrics),
+        ["tacklesPerGame", "Tackles / Game"],
+        ["sacksPerGame", "Sacks / Game"],
+        ["takeaways", "Takeaways"]
+      ],
+      v94CareerMetric,
+      value => v94CareerMetric = value
+    );
+
+    chartPanel.appendChild(controls);
+
+    const maximum = Math.max(
+      1,
+      ...career.map(
+        row => row[v94CareerMetric]
+      )
+    );
+
+    const chart = el("div", "spp-chart");
+
+    career.forEach(row => {
+
+      const value = row[v94CareerMetric];
+
+      const column = el(
+        "div", "spp-chart-column"
+      );
+
+      const track = el(
+        "div", "spp-chart-track"
+      );
+
+      const bar = el(
+        "div", "spp-chart-bar"
+      );
+
+      bar.style.height =
+        value / maximum * 100 + "%";
+
+      bar.style.background = "#38bdf8";
+
+      track.appendChild(bar);
+
+      column.append(
+        el(
+          "div", "spp-chart-value",
+          v94Format(value, 2)
+        ),
+        track,
+        el(
+          "div", "spp-chart-label",
+          String(row.season)
+        )
+      );
+
+      chart.appendChild(column);
+    });
+
+    chartPanel.appendChild(chart);
+
+    note(
+      chartPanel,
+      "All career seasons are fictional. " +
+      "2026 is an incomplete season."
+    );
+
+    container.appendChild(chartPanel);
+
+    const milestones = section(
+      "Defensive Career Milestones"
+    );
+
+    const targets = ({
+      DL: [
+        ["100 Career Sacks","sacks",100],
+        ["150 Tackles For Loss","tfl",150],
+        ["250 QB Hits","qbHits",250],
+        ["500 Tackles","tackles",500]
+      ],
+      LB: [
+        ["1,000 Tackles","tackles",1000],
+        ["500 Solo Tackles","solo",500],
+        ["50 Sacks","sacks",50],
+        ["25 Forced Fumbles","forcedFumbles",25]
+      ],
+      CB: [
+        ["30 Interceptions","interceptions",30],
+        ["100 Passes Defended","passesDefended",100],
+        ["500 Tackles","tackles",500],
+        ["10 Defensive TD","touchdowns",10]
+      ],
+      S: [
+        ["750 Tackles","tackles",750],
+        ["30 Interceptions","interceptions",30],
+        ["100 Passes Defended","passesDefended",100],
+        ["20 Forced Fumbles","forcedFumbles",20]
+      ]
+    })[v94Position];
+
+    [
+      ...targets,
+      ["100 Career Games","gp",100]
+    ].forEach(([label, key, target]) => {
+
+      const value = totals[key];
+
+      const percent = Math.min(
+        100, value / target * 100
+      );
+
+      const row = el("div");
+
+      row.style.marginBottom = "20px";
+
+      row.appendChild(
+        el("strong", "", label)
+      );
+
+      note(
+        row,
+        v94Format(value) + " / " +
+        target.toLocaleString() + " — " +
+        percent.toFixed(1) + "%"
+      );
+
+      const track = el("div");
+
+      track.style.cssText =
+        "height:12px;background:#293646;" +
+        "border-radius:8px;overflow:hidden;";
+
+      const fill = el("div");
+
+      fill.style.cssText =
+        "height:100%;background:#38bdf8;" +
+        "width:" + percent + "%;";
+
+      track.appendChild(fill);
+      row.appendChild(track);
+      milestones.appendChild(row);
+    });
+
+    container.appendChild(milestones);
+  }
+
+  function v94Awards(container) {
+
+    const panel = section(
+      "Defensive Awards & Achievements"
+    );
+
+    [
+      ["NFL MVP",
+        "Most Valuable Player"],
+      ["Defensive Player of the Year",
+        "Outstanding defensive performance"],
+      ["Defensive Rookie of the Year",
+        "Outstanding defensive rookie"],
+      ["Super Bowl MVP",
+        "Super Bowl Most Valuable Player"],
+      ["First-Team All-Pro",
+        "First-team positional recognition"],
+      ["Pro Bowl",
+        "All-star recognition"],
+      ["NFL Sack Leader",
+        "Season sacks leader"],
+      ["NFL Interception Leader",
+        "Season interceptions leader"],
+      ["NFL Tackle Leader",
+        "Season total tackles leader"]
+    ].forEach(([name, description]) => {
+
+      const item = el("div", "spp-award");
+
+      item.appendChild(
+        el("strong", "", name)
+      );
+
+      note(item, description);
+      panel.appendChild(item);
+    });
+
+    note(
+      panel,
+      "Historical winners, finalists and " +
+      "voting results remain pending. " +
+      "Statistical leaders are achievements, " +
+      "not necessarily formal awards. " +
+      "No awards are assigned to this demo."
+    );
+
+    container.appendChild(panel);
+  }
+
+  function v94RenderLab(container) {
+
+    const banner = el(
+      "div", "spp-v85-banner"
+    );
+
+    banner.append(
+      el(
+        "strong", "",
+        "NFL DEFENSIVE ANALYTICS — DEMO"
+      ),
+      el(
+        "div", "",
+        "All statistics belong to fictional " +
+        "players, not the real player above."
+      )
+    );
+
+    container.appendChild(banner);
+
+    const controls = el(
+      "div", "spp-v82-controls"
+    );
+
+    v82Select(
+      controls,
+      "Demo Player Position",
+      Object.entries(v94Positions),
+      v94Position,
+      value => {
+
+        v94Position = value;
+
+        v94Metric =
+          v94PriorityMetrics()[0];
+
+        v94CareerMetric = v94Metric;
+
+        v94Target =
+          v94DefaultTarget(v94Metric);
+      }
+    );
+
+    container.appendChild(controls);
+
+    const navigation = el(
+      "div", "spp-v85-tabs"
+    );
+
+    v94Tabs.forEach(name => {
+
+      const button = el(
+        "button",
+        "spp-tab" +
+        (v94Tab === name ? " active" : ""),
+        name
+      );
+
+      button.onclick = () => {
+
+        v94Tab = name;
+        render();
+
+        root.querySelector(".spp-v85-tabs")
+          ?.scrollIntoView({
+            block: "nearest"
+          });
+      };
+
+      navigation.appendChild(button);
+    });
+
+    container.appendChild(navigation);
+
+    switch (v94Tab) {
+
+      case "Overview":
+        v94Overview(container);
+        break;
+
+      case "Season Stats":
+        v94Season(container);
+        break;
+
+      case "Career Stats":
+        v94CareerStats(container);
+        break;
+
+      case "Game Logs":
+        v94Logs(container);
+        break;
+
+      case "Splits":
+        v94Splits(container);
+        break;
+
+      case "Trends":
+        v94Trends(container);
+        break;
+
+      case "Analytics":
+        v94HitRates(container);
+        v94Impact(container);
+        v94Workload(container);
+        v94Consistency(container);
+        break;
+
+      case "Awards":
+        v94Awards(container);
+        break;
+    }
+
+    note(
+      container,
+      "Source: fictional Sports Edge " +
+      "development data. No live NFL " +
+      "statistics are represented in this lab."
+    );
+  }
+
+  const v94PreviousTabs = renderTabs;
+
+  renderTabs = function(container) {
+
+    v94PreviousTabs(container);
+
+    if (currentPlayer?.league !== "NFL") {
+      return;
+    }
+
+    const navigation = container.querySelector(
+      ".spp-tabs"
+    );
+
+    if (!navigation) return;
+
+    const button = el(
+      "button",
+      "spp-tab" +
+      (activeTab === "Defense Lab"
+        ? " active" : ""),
+      "Defense Lab"
+    );
+
+    button.onclick = () => {
+
+      activeTab = "Defense Lab";
+      render();
+    };
+
+    navigation.appendChild(button);
+  };
+
+  const v94PreviousFutureTab =
+    renderFutureTab;
+
+  renderFutureTab = function(container) {
+
+    if (
+      currentPlayer?.league === "NFL" &&
+      activeTab === "Defense Lab"
+    ) {
+
+      v94RenderLab(container);
+      return;
+    }
+
+    v94PreviousFutureTab(container);
+  };
+
+  const v94PreviousOpen =
+    window.openSportsEdgePlayerProfile;
+
+  window.openSportsEdgePlayerProfile =
+    function(player) {
+
+      v94Tab = "Overview";
+      v94Position = "LB";
+      v94Range = 10;
+      v94Metric = "tackles";
+      v94Target = 8;
+      v94Direction = "over";
+      v94Rolling = 5;
+      v94Split = "venue";
+      v94CareerMetric = "tackles";
+
+      v94PreviousOpen(player);
+    };
+
+  console.log(
+    "Sports Edge Player Profiles V9.4 loaded."
+  );
+
 
 
 
