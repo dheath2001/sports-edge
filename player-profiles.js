@@ -8835,9 +8835,873 @@
     v82RenderConsistency(container);
   };
 
+  
+  /* =========================================
+     SPORTS EDGE V8.3
+     ADVANCED GOALIE ANALYTICS
+     FICTIONAL DEVELOPMENT DATA
+  ========================================= */
+
+  let v83Metric = "saves";
+  let v83Target = 30;
+  let v83Range = 20;
+  let v83Baseline = 0.905;
+  let v83CareerMetric = "percentage";
+
+  const v83Metrics = {
+    saves: "Saves",
+    shots: "Shots Against",
+    percentage: "Save Percentage",
+    goals: "Goals Against"
+  };
+
+  function v83FormatPercentage(value) {
+    return Number.isFinite(value)
+      ? value.toFixed(3)
+      : "—";
+  }
+
+  function v83GSAA(games, baseline) {
+
+    return games.reduce(
+      (total, game) =>
+        total + game.saves -
+        game.shots * baseline,
+      0
+    );
+  }
+
+  function v83QualityStart(game) {
+
+    return game.percentage >= v83Baseline ||
+      (
+        game.goals <= 2 &&
+        game.percentage >= 0.885
+      );
+  }
+
+  function v83RenderHitRates(container) {
+
+    const panel = section(
+      "Historical Performance Hit Rates"
+    );
+
+    const controls = el(
+      "div", "spp-v82-controls"
+    );
+
+    v82Select(
+      controls,
+      "Statistic",
+      Object.entries(v83Metrics),
+      v83Metric,
+      value => {
+
+        v83Metric = value;
+
+        v83Target =
+          value === "percentage" ? 0.920 :
+          value === "goals" ? 2 : 30;
+      }
+    );
+
+    v82Select(
+      controls,
+      "Game Range",
+      [
+        [5, "Last 5 Games"],
+        [10, "Last 10 Games"],
+        [20, "Last 20 Games"]
+      ],
+      v83Range,
+      value => v83Range = Number(value)
+    );
+
+    const targetControl = el(
+      "div", "spp-v82-control"
+    );
+
+    targetControl.appendChild(
+      el("span", "spp-muted", "Custom Threshold")
+    );
+
+    const input = el("input");
+
+    input.type = "number";
+    input.min = "0";
+    input.max =
+      v83Metric === "percentage" ? "1" : "100";
+
+    input.step =
+      v83Metric === "percentage" ? "0.005" : "1";
+
+    input.value = v83Target;
+
+    input.style.cssText =
+      "background:#17212e;color:white;" +
+      "border:1px solid #344154;" +
+      "border-radius:7px;padding:10px;";
+
+    input.onchange = () => {
+
+      if (
+        input.value === "" ||
+        !input.checkValidity()
+      ) return;
+
+      const value = Number(input.value);
+
+      if (!Number.isFinite(value)) return;
+
+      v83Target = value;
+      render();
+    };
+
+    targetControl.appendChild(input);
+    controls.appendChild(targetControl);
+    panel.appendChild(controls);
+
+    const games = v82Games.slice(0, v83Range);
+
+    const hits = games.filter(
+      game => game[v83Metric] >= v83Target
+    ).length;
+
+    const rate = hits / games.length * 100;
+
+    statGrid(panel, [
+      ["Threshold", v83Target + "+"],
+      ["Games Hit", hits],
+      ["Games Missed", games.length - hits],
+      ["Games Evaluated", games.length],
+      ["Historical Hit Rate", rate.toFixed(1) + "%"]
+    ]);
+
+    const progress = el("div");
+
+    progress.style.cssText =
+      "height:14px;background:#293646;" +
+      "border-radius:10px;overflow:hidden;" +
+      "margin:20px 0;";
+
+    const fill = el("div");
+
+    fill.style.cssText =
+      "height:100%;background:#38bdf8;" +
+      "width:" + rate + "%;";
+
+    progress.appendChild(fill);
+    panel.appendChild(progress);
+
+    const thresholds =
+      v83Metric === "percentage"
+        ? [0.900, 0.910, 0.920, 0.930, 0.950]
+        : v83Metric === "goals"
+          ? [1, 2, 3, 4, 5]
+          : [20, 25, 30, 35, 40];
+
+    makeTable(
+      panel,
+      ["Threshold", "Hits", "GP", "Hit Rate"],
+      thresholds.map(target => {
+
+        const count = games.filter(
+          game => game[v83Metric] >= target
+        ).length;
+
+        return [
+          (
+            v83Metric === "percentage"
+              ? target.toFixed(3)
+              : target
+          ) + "+",
+          count,
+          games.length,
+          (count / games.length * 100)
+            .toFixed(1) + "%"
+        ];
+      })
+    );
+
+    makeTable(
+      panel,
+      ["Opponent", v83Metrics[v83Metric], "Outcome"],
+      games.map(game => [
+        game.opponent,
+        v83Metric === "percentage"
+          ? game.percentage.toFixed(3)
+          : game[v83Metric],
+        game[v83Metric] >= v83Target
+          ? "HIT"
+          : "MISS"
+      ])
+    );
+
+    note(
+      panel,
+      "Fictional historical frequencies. " +
+      "These are not betting probabilities " +
+      "or predictions."
+    );
+
+    container.appendChild(panel);
+  }
+
+  function v83RenderAdvanced(container) {
+
+    const panel = section(
+      "Advanced Goaltending Metrics"
+    );
+
+    const controls = el(
+      "div", "spp-v82-controls"
+    );
+
+    v82Select(
+      controls,
+      "Reference Save Percentage",
+      [
+        [0.895, ".895"],
+        [0.900, ".900"],
+        [0.905, ".905"],
+        [0.910, ".910"],
+        [0.915, ".915"]
+      ],
+      v83Baseline,
+      value => v83Baseline = Number(value)
+    );
+
+    panel.appendChild(controls);
+
+    const games = v82Games;
+    const stats = v81Calculate(games);
+
+    const gsaa = v83GSAA(
+      games, v83Baseline
+    );
+
+    const expectedGoals =
+      stats.shots * (1 - v83Baseline);
+
+    const qualityStarts = games.filter(
+      v83QualityStart
+    ).length;
+
+    const poorStarts = games.filter(
+      game => game.percentage < 0.850
+    ).length;
+
+    statGrid(panel, [
+      [
+        "Reference SV%",
+        v83Baseline.toFixed(3)
+      ],
+      [
+        "Goals Saved Above Average",
+        gsaa.toFixed(2)
+      ],
+      [
+        "GSAA Per Game",
+        (gsaa / games.length).toFixed(2)
+      ],
+      [
+        "Reference Goals Against",
+        expectedGoals.toFixed(2)
+      ],
+      [
+        "Actual Goals Against",
+        stats.goals
+      ],
+      [
+        "Quality Starts",
+        qualityStarts
+      ],
+      [
+        "Quality Start Percentage",
+        (qualityStarts / games.length * 100)
+          .toFixed(1) + "%"
+      ],
+      [
+        "Really Bad Starts",
+        poorStarts
+      ],
+      [
+        "Really Bad Start Percentage",
+        (poorStarts / games.length * 100)
+          .toFixed(1) + "%"
+      ]
+    ]);
+
+    note(
+      panel,
+      "GSAA = saves minus shots against multiplied " +
+      "by the selected reference save percentage."
+    );
+
+    note(
+      panel,
+      "The reference save percentage is fictional, " +
+      "not a verified NHL league average. " +
+      "GSAA does not account for shot quality " +
+      "and is not Goals Saved Above Expected."
+    );
+
+    note(
+      panel,
+      "Quality starts use the selected reference " +
+      "save percentage, or two or fewer goals " +
+      "against with at least a .885 save percentage. " +
+      "Really bad starts are below .850. " +
+      "All fictional appearances are treated as starts."
+    );
+
+    container.appendChild(panel);
+  }
+
+  function v83GroupRow(name, games) {
+
+    const stats = v81Calculate(games);
+
+    return [
+      name,
+      stats.gp,
+      stats.wins,
+      stats.losses,
+      stats.savePercentage,
+      stats.gaa,
+      stats.savesPerGame,
+      v83GSAA(games, v83Baseline).toFixed(2)
+    ];
+  }
+
+  function v83RenderWorkload(container) {
+
+    const panel = section(
+      "Shot Volume & Workload Analysis"
+    );
+
+    const groups = [
+      [
+        "Under 25 Shots",
+        game => game.shots < 25
+      ],
+      [
+        "25–29 Shots",
+        game => game.shots >= 25 &&
+          game.shots < 30
+      ],
+      [
+        "30–34 Shots",
+        game => game.shots >= 30 &&
+          game.shots < 35
+      ],
+      [
+        "35–39 Shots",
+        game => game.shots >= 35 &&
+          game.shots < 40
+      ],
+      [
+        "40+ Shots",
+        game => game.shots >= 40
+      ]
+    ];
+
+    const rows = groups.map(
+      ([name, filter]) => {
+
+        const games = v82Games.filter(filter);
+
+        return games.length
+          ? v83GroupRow(name, games)
+          : [name, 0, "—", "—", "—",
+             "—", "—", "—"];
+      }
+    );
+
+    makeTable(
+      panel,
+      [
+        "Workload", "GP", "W", "L",
+        "SV%", "GAA", "SV/GP", "GSAA"
+      ],
+      rows
+    );
+
+    note(
+      panel,
+      "Workload groups are based on total shots " +
+      "faced during each appearance. " +
+      "Shot volume alone does not measure shot quality."
+    );
+
+    container.appendChild(panel);
+  }
+
+  function v83RenderRest(container) {
+
+    const panel = section(
+      "Rest Days & Recovery Analysis"
+    );
+
+    // Separate fictional schedule to test
+    // different rest-day categories.
+
+    const intervals = [
+      1, 2, 3, 4, 2, 1, 5, 3, 2, 4,
+      1, 3, 2, 5, 4, 1, 2, 3, 4
+    ];
+
+    let day = Date.UTC(2026, 11, 14);
+
+    const games = v82Games.map(
+      (game, index) => {
+
+        if (index > 0) {
+          day -= intervals[index - 1] *
+            86400000;
+        }
+
+        return {
+          ...game,
+          restDate: day
+        };
+      }
+    );
+
+    const groups = new Map([
+      ["0 Days — Back-to-Back", []],
+      ["1 Day", []],
+      ["2 Days", []],
+      ["3+ Days", []],
+      ["Unknown", []]
+    ]);
+
+    games.forEach((game, index) => {
+
+      const previous = games[index + 1];
+
+      if (!previous) {
+
+        groups.get("Unknown").push(game);
+        return;
+      }
+
+      const rest = Math.max(
+        0,
+        Math.round(
+          (game.restDate - previous.restDate) /
+          86400000
+        ) - 1
+      );
+
+      const label =
+        rest === 0 ? "0 Days — Back-to-Back" :
+        rest === 1 ? "1 Day" :
+        rest === 2 ? "2 Days" :
+        "3+ Days";
+
+      groups.get(label).push(game);
+    });
+
+    const rows = [];
+
+    groups.forEach((games, name) => {
+
+      rows.push(
+        games.length
+          ? v83GroupRow(name, games)
+          : [name, 0, "—", "—", "—",
+             "—", "—", "—"]
+      );
+    });
+
+    makeTable(
+      panel,
+      [
+        "Rest", "GP", "W", "L",
+        "SV%", "GAA", "SV/GP", "GSAA"
+      ],
+      rows
+    );
+
+    note(
+      panel,
+      "Uses a separate fictional schedule to test " +
+      "different recovery periods. Rest represents " +
+      "calendar days between goalie appearances, " +
+      "not verified team rest or physical recovery."
+    );
+
+    container.appendChild(panel);
+  }
+
+  function v83Streak(games, condition) {
+
+    let current = 0;
+    let longest = 0;
+    let running = 0;
+
+    for (const game of games) {
+
+      if (!condition(game)) break;
+
+      current++;
+    }
+
+    games.forEach(game => {
+
+      if (condition(game)) {
+
+        running++;
+        longest = Math.max(longest, running);
+
+      } else {
+
+        running = 0;
+      }
+    });
+
+    return [current, longest];
+  }
+
+  function v83RenderStreaks(container) {
+
+    const panel = section(
+      "Goaltending Performance Streaks"
+    );
+
+    const conditions = [
+      ["Wins", game => game.result === "W"],
+      [
+        ".900+ Save Percentage",
+        game => game.percentage >= 0.900
+      ],
+      [
+        ".920+ Save Percentage",
+        game => game.percentage >= 0.920
+      ],
+      [
+        "Quality Starts",
+        v83QualityStart
+      ],
+      [
+        "30+ Saves",
+        game => game.saves >= 30
+      ],
+      [
+        "Two or Fewer Goals Against",
+        game => game.goals <= 2
+      ],
+      [
+        "Shutouts",
+        game => game.goals === 0
+      ]
+    ];
+
+    makeTable(
+      panel,
+      ["Streak", "Current", "Longest"],
+      conditions.map(([name, condition]) => [
+        name,
+        ...v83Streak(v82Games, condition)
+      ])
+    );
+
+    note(
+      panel,
+      "Streaks are measured across consecutive " +
+      "fictional goalie appearances."
+    );
+
+    container.appendChild(panel);
+  }
+
+  const v83CurrentSeason =
+    v81Calculate(v82Games);
+
+  // Entirely fictional career totals.
+
+  const v83Career = [
+    {
+      season: "2022–23",
+      gp: 24, wins: 12, losses: 12,
+      shots: 740, saves: 665,
+      minutes: 1440, shutouts: 2
+    },
+    {
+      season: "2023–24",
+      gp: 38, wins: 21, losses: 17,
+      shots: 1150, saves: 1042,
+      minutes: 2280, shutouts: 3
+    },
+    {
+      season: "2024–25",
+      gp: 52, wins: 31, losses: 21,
+      shots: 1600, saves: 1465,
+      minutes: 3120, shutouts: 5
+    },
+    {
+      season: "2025–26",
+      gp: 58, wins: 36, losses: 22,
+      shots: 1780, saves: 1640,
+      minutes: 3480, shutouts: 6
+    },
+    {
+      season: "2026–27",
+      gp: v83CurrentSeason.gp,
+      wins: v83CurrentSeason.wins,
+      losses: v83CurrentSeason.losses,
+      shots: v83CurrentSeason.shots,
+      saves: v83CurrentSeason.saves,
+      minutes: v83CurrentSeason.minutes,
+      shutouts: v83CurrentSeason.shutouts
+    }
+  ].map(row => ({
+    ...row,
+    percentage: row.saves / row.shots,
+    gaa: (row.shots - row.saves) *
+      60 / row.minutes,
+    savesPerGame: row.saves / row.gp
+  }));
+
+  function v83RenderCareer(container) {
+
+    const panel = section(
+      "Goalie Career Progression"
+    );
+
+    const metrics = {
+      percentage: "Save Percentage",
+      gaa: "Goals Against Average",
+      wins: "Wins",
+      saves: "Saves",
+      savesPerGame: "Saves Per Game",
+      shutouts: "Shutouts",
+      gp: "Games Played"
+    };
+
+    const controls = el(
+      "div", "spp-v82-controls"
+    );
+
+    v82Select(
+      controls,
+      "Career Statistic",
+      Object.entries(metrics),
+      v83CareerMetric,
+      value => v83CareerMetric = value
+    );
+
+    panel.appendChild(controls);
+
+    const values = v83Career.map(
+      row => row[v83CareerMetric]
+    );
+
+    const minimum =
+      v83CareerMetric === "percentage"
+        ? Math.floor(
+            (Math.min(...values) - 0.01) * 100
+          ) / 100
+        : 0;
+
+    const maximum =
+      v83CareerMetric === "percentage"
+        ? 1
+        : Math.max(...values) * 1.15;
+
+    const chart = el("div");
+
+    chart.style.cssText =
+      "display:flex;align-items:flex-end;" +
+      "gap:16px;height:250px;" +
+      "overflow-x:auto;padding:20px 0;";
+
+    v83Career.forEach(row => {
+
+      const value = row[v83CareerMetric];
+
+      const column = el("div");
+
+      column.style.cssText =
+        "flex:1;min-width:65px;text-align:center;";
+
+      const formatted =
+        v83CareerMetric === "percentage"
+          ? value.toFixed(3)
+          : Number.isInteger(value)
+            ? value
+            : value.toFixed(2);
+
+      const label = el(
+        "div", "", formatted
+      );
+
+      label.style.marginBottom = "8px";
+
+      const bar = el("div");
+
+      bar.style.cssText =
+        "background:#38bdf8;" +
+        "border-radius:6px 6px 0 0;" +
+        "height:" +
+        (
+          (value - minimum) /
+          (maximum - minimum) * 170
+        ) + "px;";
+
+      bar.title =
+        row.season + ": " + formatted;
+
+      const season = el(
+        "div", "", row.season
+      );
+
+      season.style.cssText =
+        "font-size:12px;margin-top:8px;";
+
+      column.append(label, bar, season);
+      chart.appendChild(column);
+    });
+
+    panel.appendChild(chart);
+
+    makeTable(
+      panel,
+      [
+        "Season", "GP", "W", "L",
+        "SV%", "GAA", "SV", "SO"
+      ],
+      v83Career.map(row => [
+        row.season,
+        row.gp,
+        row.wins,
+        row.losses,
+        row.percentage.toFixed(3),
+        row.gaa.toFixed(2),
+        row.saves,
+        row.shutouts
+      ])
+    );
+
+    note(
+      panel,
+      "All seasons are fictional. The save " +
+      "percentage chart uses a shortened scale. " +
+      "The final season is an in-progress sample " +
+      "and should not be compared directly with " +
+      "completed seasons using counting totals."
+    );
+
+    container.appendChild(panel);
+  }
+
+  function v83RenderMilestones(container) {
+
+    const panel = section(
+      "Career Milestone Tracker"
+    );
+
+    const total = key => v83Career.reduce(
+      (sum, row) => sum + row[key], 0
+    );
+
+    const milestones = [
+      ["Games Played", total("gp"), 200],
+      ["Career Wins", total("wins"), 125],
+      ["Career Saves", total("saves"), 6000],
+      ["Career Shutouts", total("shutouts"), 20]
+    ];
+
+    milestones.forEach(
+      ([name, current, target]) => {
+
+        const wrapper = el("div");
+
+        wrapper.style.marginBottom = "22px";
+
+        const header = el("div");
+
+        header.style.cssText =
+          "display:flex;justify-content:space-between;" +
+          "gap:10px;margin-bottom:8px;";
+
+        header.append(
+          el("strong", "", name),
+          el(
+            "span", "",
+            current.toLocaleString() + " / " +
+            target.toLocaleString()
+          )
+        );
+
+        wrapper.appendChild(header);
+
+        const progress = el("div");
+
+        progress.style.cssText =
+          "height:12px;background:#293646;" +
+          "border-radius:8px;overflow:hidden;";
+
+        const fill = el("div");
+
+        const percentage = Math.min(
+          100, current / target * 100
+        );
+
+        fill.style.cssText =
+          "height:100%;background:#38bdf8;" +
+          "width:" + percentage + "%;";
+
+        progress.appendChild(fill);
+        wrapper.appendChild(progress);
+
+        const remaining = Math.max(
+          0, target - current
+        );
+
+        const detail = el(
+          "p", "spp-muted",
+          remaining === 0
+            ? "Milestone achieved"
+            : remaining.toLocaleString() +
+              " remaining"
+        );
+
+        wrapper.appendChild(detail);
+        panel.appendChild(wrapper);
+      }
+    );
+
+    note(
+      panel,
+      "Milestones use fictional career totals. " +
+      "No achievement dates or future projections " +
+      "are inferred."
+    );
+
+    container.appendChild(panel);
+  }
+
+  const v83PreviousGoalie = v81RenderGoalie;
+
+  v81RenderGoalie = function(container) {
+
+    v83PreviousGoalie(container);
+
+    v83RenderHitRates(container);
+    v83RenderAdvanced(container);
+    v83RenderWorkload(container);
+    v83RenderRest(container);
+    v83RenderStreaks(container);
+    v83RenderCareer(container);
+    v83RenderMilestones(container);
+  };
+
   console.log(
-    "Sports Edge Player Profiles V8.2 loaded."
+    "Sports Edge Player Profiles V8.3 loaded."
   );
+
 
 
 
