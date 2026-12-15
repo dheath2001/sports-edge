@@ -8117,9 +8117,728 @@
     v81PreviousFutureTab(container);
   };
 
+  
+  /* =========================================
+     SPORTS EDGE V8.2
+     GOALIE SPLITS AND TRENDS
+  ========================================= */
+
+  let v82Split = "venue";
+  let v82Metric = "saves";
+  let v82Range = 20;
+  let v82Rolling = 5;
+
+  const v82Metrics = {
+    saves: "Saves",
+    shots: "Shots Against",
+    percentage: "Save Percentage",
+    goals: "Goals Against"
+  };
+
+  // Additional fictional game information.
+  const v82Games = v81Games.map((game, index) => {
+
+    const date = new Date(
+      Date.UTC(2026, 11, 14 - index * 3)
+    );
+
+    return {
+      ...game,
+      date: date.toISOString(),
+      venue: index % 2 === 0 ? "Home" : "Away",
+      month: date.toLocaleDateString("en-US", {
+        month: "long",
+        year: "numeric",
+        timeZone: "UTC"
+      }),
+      goals: game.shots - game.saves,
+      percentage: game.shots
+        ? game.saves / game.shots
+        : null
+    };
+  });
+
+  const v82Style = el("style");
+
+  v82Style.textContent = `
+    .spp-v82-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .spp-v82-control {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+      min-width: 130px;
+    }
+
+    .spp-v82-control select {
+      background: #17212e;
+      color: #fff;
+      border: 1px solid #344154;
+      border-radius: 7px;
+      padding: 10px;
+      width: 100%;
+    }
+
+    .spp-v82-chart {
+      background: #101923;
+      border-radius: 10px;
+      padding: 12px;
+      overflow-x: auto;
+      margin: 14px 0;
+    }
+
+    .spp-v82-chart svg {
+      display: block;
+      width: 100%;
+      min-width: 560px;
+    }
+
+    .spp-v82-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      font-size: 12px;
+      color: #aab6c5;
+      margin-top: 12px;
+    }
+  `;
+
+  document.head.appendChild(v82Style);
+
+  function v82Select(
+    parent, label, options, selected, callback
+  ) {
+
+    const wrapper = el("div", "spp-v82-control");
+
+    wrapper.appendChild(
+      el("span", "spp-muted", label)
+    );
+
+    const select = el("select");
+
+    select.setAttribute("aria-label", label);
+
+    options.forEach(([value, name]) => {
+
+      const option = el("option", "", name);
+
+      option.value = value;
+      option.selected =
+        String(value) === String(selected);
+
+      select.appendChild(option);
+    });
+
+    select.onchange = () => {
+      callback(select.value);
+      render();
+    };
+
+    wrapper.appendChild(select);
+    parent.appendChild(wrapper);
+  }
+
+  function v82RenderSplits(container) {
+
+    const panel = section("Goalie Performance Splits");
+
+    const controls = el(
+      "div", "spp-v82-controls"
+    );
+
+    v82Select(
+      controls,
+      "Split By",
+      [
+        ["venue", "Home / Away"],
+        ["result", "Wins / Losses"],
+        ["opponent", "Opponent"],
+        ["month", "Month"]
+      ],
+      v82Split,
+      value => v82Split = value
+    );
+
+    panel.appendChild(controls);
+
+    const groups = new Map();
+
+    v82Games.forEach(game => {
+
+      let key = game[v82Split];
+
+      if (v82Split === "result") {
+        key = key === "W" ? "Wins" : "Losses";
+      }
+
+      if (!groups.has(key)) {
+        groups.set(key, []);
+      }
+
+      groups.get(key).push(game);
+    });
+
+    const rows = [];
+
+    groups.forEach((games, name) => {
+
+      const stats = v81Calculate(games);
+
+      rows.push([
+        name,
+        stats.gp,
+        stats.wins,
+        stats.losses,
+        stats.shots,
+        stats.saves,
+        stats.goals,
+        stats.savePercentage,
+        stats.gaa,
+        stats.savesPerGame,
+        stats.shutouts
+      ]);
+    });
+
+    const total = v81Calculate(v82Games);
+
+    rows.push([
+      "Overall",
+      total.gp,
+      total.wins,
+      total.losses,
+      total.shots,
+      total.saves,
+      total.goals,
+      total.savePercentage,
+      total.gaa,
+      total.savesPerGame,
+      total.shutouts
+    ]);
+
+    makeTable(
+      panel,
+      [
+        "Split", "GP", "W", "L",
+        "SA", "SV", "GA", "SV%",
+        "GAA", "SV/GP", "SO"
+      ],
+      rows
+    );
+
+    panel.appendChild(
+      el(
+        "p",
+        "spp-muted",
+        "Save percentage is calculated using total " +
+        "saves divided by total shots against. " +
+        "GAA is calculated per 60 minutes played."
+      )
+    );
+
+    container.appendChild(panel);
+  }
+
+  function v82Format(value, metric) {
+
+    if (value === null ||
+        value === undefined ||
+        !Number.isFinite(value)) {
+      return "—";
+    }
+
+    return metric === "percentage"
+      ? value.toFixed(3)
+      : value.toFixed(2);
+  }
+
+  function v82MetricValue(games, metric) {
+
+    if (!games.length) return null;
+
+    if (metric === "percentage") {
+
+      const shots = games.reduce(
+        (sum, game) => sum + game.shots, 0
+      );
+
+      const saves = games.reduce(
+        (sum, game) => sum + game.saves, 0
+      );
+
+      return shots ? saves / shots : null;
+    }
+
+    return games.reduce(
+      (sum, game) => sum + game[metric], 0
+    ) / games.length;
+  }
+
+  function v82RollingValues(games, metric, size) {
+
+    return games.map((game, index) => {
+
+      if (index + 1 < size) return null;
+
+      const window = games.slice(
+        index - size + 1,
+        index + 1
+      );
+
+      return v82MetricValue(window, metric);
+    });
+  }
+
+  function v82SVG(tag, attributes = {}) {
+
+    const node = document.createElementNS(
+      "http://www.w3.org/2000/svg",
+      tag
+    );
+
+    Object.entries(attributes).forEach(
+      ([key, value]) => {
+        node.setAttribute(key, value);
+      }
+    );
+
+    return node;
+  }
+
+  function v82Text(svg, x, y, text, anchor = "middle") {
+
+    const node = v82SVG("text", {
+      x,
+      y,
+      fill: "#aab6c5",
+      "font-size": 11,
+      "text-anchor": anchor
+    });
+
+    node.textContent = text;
+
+    svg.appendChild(node);
+  }
+
+  function v82TrendChart(
+    parent, games, rolling, metric
+  ) {
+
+    const wrapper = el("div", "spp-v82-chart");
+
+    const width = 900;
+    const height = 320;
+
+    const left = 58;
+    const right = 20;
+    const top = 25;
+    const bottom = 45;
+
+    const plotWidth = width - left - right;
+    const plotHeight = height - top - bottom;
+
+    const values = games.map(game => game[metric]);
+
+    const valid = [
+      ...values,
+      ...rolling.filter(value => value !== null)
+    ].filter(Number.isFinite);
+
+    let minimum = metric === "percentage"
+      ? Math.max(0, Math.floor(
+          (Math.min(...valid) - 0.02) * 20
+        ) / 20)
+      : 0;
+
+    let maximum = metric === "percentage"
+      ? 1
+      : Math.max(1, Math.ceil(
+          Math.max(...valid) * 1.15
+        ));
+
+    if (maximum <= minimum) {
+      maximum = minimum + 1;
+    }
+
+    const y = value =>
+      top + plotHeight -
+      ((value - minimum) /
+        (maximum - minimum)) * plotHeight;
+
+    const step = plotWidth / games.length;
+
+    const x = index =>
+      left + step * index + step / 2;
+
+    const svg = v82SVG("svg", {
+      viewBox: `0 0 ${width} ${height}`,
+      role: "img",
+      "aria-label": v82Metrics[metric] +
+        " and rolling average"
+    });
+
+    for (let i = 0; i <= 4; i++) {
+
+      const value = minimum +
+        (maximum - minimum) * i / 4;
+
+      const lineY = y(value);
+
+      svg.appendChild(
+        v82SVG("line", {
+          x1: left,
+          x2: width - right,
+          y1: lineY,
+          y2: lineY,
+          stroke: "#293646",
+          "stroke-dasharray": "4 4"
+        })
+      );
+
+      v82Text(
+        svg,
+        left - 8,
+        lineY + 4,
+        metric === "percentage"
+          ? value.toFixed(3)
+          : value.toFixed(1),
+        "end"
+      );
+    }
+
+    games.forEach((game, index) => {
+
+      const value = game[metric];
+
+      if (!Number.isFinite(value)) return;
+
+      const bar = v82SVG("rect", {
+        x: x(index) - step * 0.3,
+        y: y(value),
+        width: step * 0.6,
+        height: Math.max(
+          0, y(minimum) - y(value)
+        ),
+        rx: 3,
+        fill: "#38bdf8",
+        opacity: 0.85
+      });
+
+      const tooltip = v82SVG("title");
+
+      tooltip.textContent =
+        game.opponent + ": " +
+        v82Format(value, metric);
+
+      bar.appendChild(tooltip);
+      svg.appendChild(bar);
+
+      v82Text(
+        svg,
+        x(index),
+        height - 20,
+        game.opponent
+      );
+    });
+
+    let path = "";
+    let started = false;
+
+    rolling.forEach((value, index) => {
+
+      if (!Number.isFinite(value)) {
+        started = false;
+        return;
+      }
+
+      path +=
+        (started ? " L " : " M ") +
+        x(index) + " " + y(value);
+
+      started = true;
+    });
+
+    if (path) {
+
+      svg.appendChild(
+        v82SVG("path", {
+          d: path,
+          fill: "none",
+          stroke: "#fbbf24",
+          "stroke-width": 3,
+          "stroke-linejoin": "round"
+        })
+      );
+    }
+
+    rolling.forEach((value, index) => {
+
+      if (!Number.isFinite(value)) return;
+
+      const dot = v82SVG("circle", {
+        cx: x(index),
+        cy: y(value),
+        r: 4,
+        fill: "#fbbf24"
+      });
+
+      const tooltip = v82SVG("title");
+
+      tooltip.textContent =
+        v82Rolling + "-game rolling: " +
+        v82Format(value, metric);
+
+      dot.appendChild(tooltip);
+      svg.appendChild(dot);
+    });
+
+    wrapper.appendChild(svg);
+
+    const legend = el("div", "spp-v82-legend");
+
+    const bars = el(
+      "span", "", "■ " + v82Metrics[metric]
+    );
+
+    bars.style.color = "#38bdf8";
+
+    const line = el(
+      "span", "",
+      "━ " + v82Rolling + "-Game Rolling Average"
+    );
+
+    line.style.color = "#fbbf24";
+
+    legend.append(bars, line);
+    wrapper.appendChild(legend);
+
+    parent.appendChild(wrapper);
+  }
+
+  function v82RenderTrends(container) {
+
+    const panel = section("Goalie Performance Trends");
+
+    const controls = el(
+      "div", "spp-v82-controls"
+    );
+
+    v82Select(
+      controls,
+      "Statistic",
+      Object.entries(v82Metrics),
+      v82Metric,
+      value => v82Metric = value
+    );
+
+    v82Select(
+      controls,
+      "Games Displayed",
+      [
+        [5, "Last 5 Games"],
+        [10, "Last 10 Games"],
+        [20, "Last 20 Games"]
+      ],
+      v82Range,
+      value => v82Range = Number(value)
+    );
+
+    v82Select(
+      controls,
+      "Rolling Average",
+      [
+        [5, "5 Games"],
+        [10, "10 Games"],
+        [20, "20 Games"]
+      ],
+      v82Rolling,
+      value => v82Rolling = Number(value)
+    );
+
+    panel.appendChild(controls);
+
+    const chronological = [...v82Games].reverse();
+
+    const allRolling = v82RollingValues(
+      chronological,
+      v82Metric,
+      v82Rolling
+    );
+
+    const games = chronological.slice(-v82Range);
+    const rolling = allRolling.slice(-v82Range);
+
+    const values = games.map(
+      game => game[v82Metric]
+    ).filter(Number.isFinite);
+
+    const average = v82MetricValue(
+      games, v82Metric
+    );
+
+    const arithmeticMean = values.reduce(
+      (sum, value) => sum + value, 0
+    ) / values.length;
+
+    const deviation = Math.sqrt(
+      values.reduce(
+        (sum, value) =>
+          sum + Math.pow(
+            value - arithmeticMean, 2
+          ),
+        0
+      ) / values.length
+    );
+
+    statGrid(panel, [
+      ["Games Displayed", games.length],
+      [
+        "Average",
+        v82Format(average, v82Metric)
+      ],
+      [
+        "Highest Recorded",
+        v82Format(Math.max(...values), v82Metric)
+      ],
+      [
+        "Lowest Recorded",
+        v82Format(Math.min(...values), v82Metric)
+      ],
+      [
+        "Latest Rolling Average",
+        v82Format(
+          rolling[rolling.length - 1],
+          v82Metric
+        )
+      ],
+      [
+        "Standard Deviation",
+        v82Format(deviation, v82Metric)
+      ]
+    ]);
+
+    v82TrendChart(
+      panel,
+      games,
+      rolling,
+      v82Metric
+    );
+
+    panel.appendChild(
+      el(
+        "p",
+        "spp-muted",
+        "Lower standard deviation indicates less " +
+        "game-to-game variation. For save percentage, " +
+        "rolling averages are weighted by shots faced. " +
+        "The chart may use a shortened vertical scale."
+      )
+    );
+
+    const rows = games.map((game, index) => [
+      new Date(game.date).toLocaleDateString(
+        "en-US",
+        {
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+          timeZone: "UTC"
+        }
+      ),
+      game.opponent,
+      game.venue,
+      game.result,
+      v82Format(game[v82Metric], v82Metric),
+      v82Format(rolling[index], v82Metric)
+    ]).reverse();
+
+    makeTable(
+      panel,
+      [
+        "Date",
+        "Opponent",
+        "Venue",
+        "Result",
+        v82Metrics[v82Metric],
+        "Rolling Average"
+      ],
+      rows
+    );
+
+    container.appendChild(panel);
+  }
+
+  function v82RenderConsistency(container) {
+
+    const panel = section("Goalie Consistency");
+
+    const games = v82Games.slice(0, v82Range);
+
+    const thresholds = [
+      [".900+ Save Percentage", 0.900],
+      [".910+ Save Percentage", 0.910],
+      [".920+ Save Percentage", 0.920],
+      [".930+ Save Percentage", 0.930],
+      [".950+ Save Percentage", 0.950]
+    ];
+
+    const rows = thresholds.map(
+      ([label, target]) => {
+
+        const hits = games.filter(
+          game => game.percentage >= target
+        ).length;
+
+        return [
+          label,
+          hits,
+          games.length,
+          (hits / games.length * 100)
+            .toFixed(1) + "%"
+        ];
+      }
+    );
+
+    makeTable(
+      panel,
+      ["Performance Threshold", "Hits", "GP", "Rate"],
+      rows
+    );
+
+    panel.appendChild(
+      el(
+        "p",
+        "spp-muted",
+        "Based on the selected game range. " +
+        "These are fictional historical frequencies, " +
+        "not predictions of future performance."
+      )
+    );
+
+    container.appendChild(panel);
+  }
+
+  const v82PreviousGoalie = v81RenderGoalie;
+
+  v81RenderGoalie = function(container) {
+
+    v82PreviousGoalie(container);
+
+    v82RenderSplits(container);
+    v82RenderTrends(container);
+    v82RenderConsistency(container);
+  };
+
   console.log(
-    "Sports Edge Player Profiles V8.1 loaded."
+    "Sports Edge Player Profiles V8.2 loaded."
   );
+
 
 
 
