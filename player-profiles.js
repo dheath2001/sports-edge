@@ -10852,9 +10852,593 @@
     v84RenderCareer(container);
   };
 
+  
+  /* =========================================
+     SPORTS EDGE V8.5
+     POSITION-SPECIFIC PROFILE INTEGRATION
+  ========================================= */
+
+  let v85DemoTab = "Overview";
+
+  const v85DemoTabs = [
+    "Overview",
+    "Season Stats",
+    "Career Stats",
+    "Game Logs",
+    "Splits",
+    "Trends",
+    "Analytics",
+    "Compare",
+    "Awards"
+  ];
+
+  function v85Position() {
+
+    if (currentPlayer?.league !== "NHL") {
+      return "other";
+    }
+
+    const positions = [
+      nhlPlayer?.position,
+      athlete?.position?.abbreviation,
+      athlete?.position?.displayName,
+      athlete?.position?.name,
+      currentPlayer?.position?.abbreviation,
+      currentPlayer?.position
+    ].filter(value => typeof value === "string")
+      .map(value => value.trim().toUpperCase());
+
+    if (positions.some(value =>
+      ["G", "GOALIE", "GOALTENDER", "GOALKEEPER"]
+        .includes(value)
+    )) {
+      return "goalie";
+    }
+
+    if (positions.some(value =>
+      [
+        "C", "LW", "RW", "D", "F", "W",
+        "CENTER", "CENTRE", "LEFT WING",
+        "RIGHT WING", "FORWARD", "DEFENSE",
+        "DEFENSEMAN", "DEFENCEMAN", "DEFENCE"
+      ].includes(value)
+    )) {
+      return "skater";
+    }
+
+    return "unknown";
+  }
+
+  const v85Style = el("style");
+
+  v85Style.textContent = `
+    .spp-v85-banner {
+      border: 1px solid #785b27;
+      background: #292318;
+      border-radius: 10px;
+      padding: 18px;
+      margin: 16px 0;
+      color: #fbbf24;
+      line-height: 1.7;
+    }
+
+    .spp-v85-tabs {
+      display: flex;
+      overflow-x: auto;
+      background: #111827;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      margin: 16px 0;
+    }
+
+    .spp-v85-position {
+      display: inline-block;
+      padding: 6px 12px;
+      border: 1px solid #475569;
+      background: #17212e;
+      border-radius: 6px;
+      color: #cbd5e1;
+      font-size: 12px;
+      font-weight: 700;
+      margin-top: 12px;
+    }
+
+    .spp-v85-demo-button {
+      background: #182235;
+      color: #38bdf8;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 12px 18px;
+      cursor: pointer;
+      font-weight: 700;
+      margin-top: 12px;
+    }
+  `;
+
+  document.head.appendChild(v85Style);
+
+  const v85PreviousOpen =
+    window.openSportsEdgePlayerProfile;
+
+  window.openSportsEdgePlayerProfile =
+    function(player) {
+
+      v85DemoTab = "Overview";
+
+      v85PreviousOpen(player);
+    };
+
+  function v85OpenDemo(tab = "Overview") {
+
+    v85DemoTab = tab;
+    activeTab = "Goalie Lab";
+
+    render();
+
+    const navigation = root.querySelector(
+      ".spp-v85-tabs"
+    );
+
+    navigation?.scrollIntoView({
+      block: "nearest"
+    });
+  }
+
+  const v85PreviousHero = renderHero;
+
+  renderHero = function(container) {
+
+    v85PreviousHero(container);
+
+    const position = v85Position();
+
+    if (
+      position !== "goalie" &&
+      position !== "skater"
+    ) return;
+
+    const hero = container.querySelector(
+      ".spp-hero"
+    );
+
+    const info = hero?.firstElementChild;
+
+    if (!info) return;
+
+    info.appendChild(
+      el(
+        "div",
+        "spp-v85-position",
+        position === "goalie"
+          ? "GOALTENDER PROFILE"
+          : "SKATER PROFILE"
+      )
+    );
+  };
+
+  function v85PendingPanel(container, title) {
+
+    const panel = section(title);
+
+    note(
+      panel,
+      "Advanced live goaltending analytics " +
+      "are pending supported data access. " +
+      "Fictional statistics are never used " +
+      "as this player's actual statistics."
+    );
+
+    const button = el(
+      "button",
+      "spp-v85-demo-button",
+      "Explore Goalie Analytics Demo"
+    );
+
+    button.onclick = () =>
+      v85OpenDemo(activeTab);
+
+    panel.appendChild(button);
+
+    container.appendChild(panel);
+  }
+
+  const v85PreviousOverview =
+    renderOverviewStats;
+
+  renderOverviewStats = function(container) {
+
+    if (v85Position() !== "goalie") {
+
+      v85PreviousOverview(container);
+      return;
+    }
+
+    if (nhlPlayer) {
+
+      const featured =
+        nhlPlayer.featuredStats;
+
+      hockeySummary(
+        container,
+        "Goalie Season Statistics",
+        featured?.regularSeason?.subSeason
+      );
+
+      hockeySummary(
+        container,
+        "Goalie Career Totals",
+        nhlPlayer.careerTotals?.regularSeason
+      );
+
+    } else {
+
+      renderESPNOverview(container);
+    }
+
+    v85PendingPanel(
+      container,
+      "Advanced Goaltending Overview"
+    );
+  };
+
+  function v85DemoOverview(container) {
+
+    const panel = section(
+      "Demo Goalie A — Overview"
+    );
+
+    v81StatCards(panel, v81Games);
+
+    container.appendChild(panel);
+
+    const recent = section(
+      "Recent Form — Last 5 Games"
+    );
+
+    v81StatCards(
+      recent,
+      v81Games.slice(0, 5)
+    );
+
+    v81Chart(
+      recent,
+      v81Games.slice(0, 5)
+    );
+
+    container.appendChild(recent);
+  }
+
+  function v85DemoSeason(container) {
+
+    const panel = section(
+      "2026–27 Sample Season"
+    );
+
+    v81StatCards(panel, v81Games);
+
+    note(
+      panel,
+      "Incomplete fictional season containing " +
+      v81Games.length + " appearances."
+    );
+
+    container.appendChild(panel);
+
+    v83RenderWorkload(container);
+  }
+
+  function v85DemoLogs(container) {
+
+    const panel = section(
+      "Fictional Goalie Game Logs"
+    );
+
+    const controls = el(
+      "div",
+      "spp-v82-controls"
+    );
+
+    v82Select(
+      controls,
+      "Game Range",
+      [
+        [5, "Last 5 Games"],
+        [10, "Last 10 Games"],
+        [20, "Last 20 Games"]
+      ],
+      v81Limit,
+      value => v81Limit = Number(value)
+    );
+
+    panel.appendChild(controls);
+
+    const games = v82Games.slice(
+      0, v81Limit
+    );
+
+    v81StatCards(panel, games);
+
+    makeTable(
+      panel,
+      [
+        "Date",
+        "Opponent",
+        "Venue",
+        "Result",
+        "SA",
+        "SV",
+        "GA",
+        "SV%",
+        "TOI"
+      ],
+      games.map(game => [
+        v3Date(game.date),
+        game.opponent,
+        game.venue,
+        game.result,
+        game.shots,
+        game.saves,
+        game.goals,
+        game.percentage.toFixed(3),
+        game.minutes + ":00"
+      ])
+    );
+
+    v81Chart(panel, games);
+
+    note(
+      panel,
+      "All dates, opponents and results " +
+      "are fictional development examples."
+    );
+
+    container.appendChild(panel);
+  }
+
+  function v85DemoAwards(container) {
+
+    const panel = section(
+      "Goalie Awards & Achievements"
+    );
+
+    [
+      [
+        "Vezina Trophy",
+        "Outstanding NHL goaltender"
+      ],
+      [
+        "William M. Jennings Trophy",
+        "Eligible goalies on the team " +
+        "allowing the fewest goals"
+      ],
+      [
+        "Conn Smythe Trophy",
+        "Most valuable playoff player"
+      ],
+      [
+        "Calder Memorial Trophy",
+        "Outstanding rookie"
+      ],
+      [
+        "Hart Memorial Trophy",
+        "Most valuable player to his team"
+      ]
+    ].forEach(([name, description]) => {
+
+      const item = el(
+        "div",
+        "spp-award"
+      );
+
+      item.appendChild(
+        el("strong", "", name)
+      );
+
+      note(item, description);
+
+      panel.appendChild(item);
+    });
+
+    note(
+      panel,
+      "Historical winners, finalists, voting " +
+      "results and candidate comparisons " +
+      "are planned for a future update. " +
+      "No fictional awards have been assigned."
+    );
+
+    container.appendChild(panel);
+  }
+
+  v81RenderGoalie = function(container) {
+
+    const banner = el(
+      "div",
+      "spp-v85-banner"
+    );
+
+    banner.appendChild(
+      el("strong", "", "GOALIE ANALYTICS — DEMO")
+    );
+
+    banner.appendChild(
+      el(
+        "div",
+        "",
+        "You are viewing fictional goalie " +
+        "statistics, independent of the " +
+        "real player profile above."
+      )
+    );
+
+    container.appendChild(banner);
+
+    const navigation = el(
+      "div",
+      "spp-v85-tabs"
+    );
+
+    v85DemoTabs.forEach(name => {
+
+      const button = el(
+        "button",
+        "spp-tab" +
+        (v85DemoTab === name ? " active" : ""),
+        name
+      );
+
+      button.onclick = () => {
+        v85OpenDemo(name);
+      };
+
+      navigation.appendChild(button);
+    });
+
+    container.appendChild(navigation);
+
+    switch (v85DemoTab) {
+
+      case "Overview":
+
+        v85DemoOverview(container);
+        break;
+
+      case "Season Stats":
+
+        v85DemoSeason(container);
+        break;
+
+      case "Career Stats":
+
+        v83RenderCareer(container);
+        v83RenderMilestones(container);
+        break;
+
+      case "Game Logs":
+
+        v85DemoLogs(container);
+        break;
+
+      case "Splits":
+
+        v82RenderSplits(container);
+        v83RenderWorkload(container);
+        v83RenderRest(container);
+        break;
+
+      case "Trends":
+
+        v82RenderTrends(container);
+        v82RenderConsistency(container);
+        v83RenderStreaks(container);
+        break;
+
+      case "Analytics":
+
+        v83RenderAdvanced(container);
+        v83RenderHitRates(container);
+        v83RenderWorkload(container);
+        v83RenderRest(container);
+        break;
+
+      case "Compare":
+
+        v84RenderSeason(container);
+        v84RenderRecent(container);
+        v84RenderHitRates(container);
+        v84RenderAdvanced(container);
+        v84RenderWorkload(container);
+        v84RenderStreaks(container);
+        v84RenderCareer(container);
+        break;
+
+      case "Awards":
+
+        v85DemoAwards(container);
+        break;
+    }
+
+    note(
+      container,
+      "Goalie Lab source: fictional Sports Edge " +
+      "development data. Not live NHL statistics."
+    );
+  };
+
+  const v85PreviousFutureTab =
+    renderFutureTab;
+
+  renderFutureTab = function(container) {
+
+    if (activeTab === "Goalie Lab") {
+
+      v81RenderGoalie(container);
+      return;
+    }
+
+    if (v85Position() === "goalie") {
+
+      if ([
+        "Splits",
+        "Trends",
+        "Analytics",
+        "Compare"
+      ].includes(activeTab)) {
+
+        v85PendingPanel(container, activeTab);
+        return;
+      }
+
+      if (activeTab === "Season Stats") {
+
+        if (nhlPlayer) {
+          hockeySeasonRows(container, false);
+        } else {
+          renderESPNCareer(container);
+        }
+
+        return;
+      }
+
+      if (activeTab === "Career Stats") {
+
+        if (nhlPlayer) {
+
+          hockeySummary(
+            container,
+            "Goalie Career Totals",
+            nhlPlayer.careerTotals?.regularSeason
+          );
+
+          hockeySeasonRows(container, true);
+
+        } else {
+
+          renderESPNCareer(container);
+        }
+
+        return;
+      }
+
+      if (activeTab === "Game Logs") {
+
+        if (nhlPlayer) {
+          renderNHLRecentGames(container);
+        } else {
+          renderESPNLogs(container);
+        }
+
+        return;
+      }
+    }
+
+    v85PreviousFutureTab(container);
+  };
+
   console.log(
-    "Sports Edge Player Profiles V8.4 loaded."
+    "Sports Edge Player Profiles V8.5 loaded."
   );
+
 
 
 
