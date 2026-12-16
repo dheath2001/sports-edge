@@ -26201,9 +26201,1468 @@
       v103PreviousOpen(player);
     };
 
+  
+  /* =========================================
+     SPORTS EDGE V10.4
+     NCAA DEFENSIVE ANALYTICS
+  ========================================= */
+
+  let v104Tab = "Overview";
+  let v104Position = "LB";
+  let v104Division = "FBS";
+  let v104Range = 10;
+  let v104Metric = "tackles";
+  let v104Target = 8;
+  let v104Direction = "over";
+  let v104Rolling = 5;
+  let v104Split = "conference";
+
+  const v104Positions = {
+    DL: "Defensive Line",
+    LB: "Linebacker",
+    CB: "Cornerback",
+    S: "Safety"
+  };
+
+  const v104Metrics = {
+    tackles: "Total Tackles",
+    solo: "Solo Tackles",
+    assisted: "Assisted Tackles",
+    sacks: "Sacks",
+    tfl: "Tackles for Loss",
+    qbHits: "Quarterback Hits",
+    interceptions: "Interceptions",
+    passesDefended: "Passes Defended",
+    forcedFumbles: "Forced Fumbles",
+    recoveries: "Fumble Recoveries",
+    touchdowns: "Defensive Touchdowns"
+  };
+
+  const v104Short = {
+    tackles: "TKL",
+    solo: "SOLO",
+    assisted: "AST",
+    sacks: "SACK",
+    tfl: "TFL",
+    qbHits: "QB HIT",
+    interceptions: "INT",
+    passesDefended: "PD",
+    forcedFumbles: "FF",
+    recoveries: "FR",
+    touchdowns: "TD"
+  };
+
+  const v104Keys = Object.keys(v104Metrics);
+
+  const v104Priority = {
+    DL: [
+      "sacks", "tfl", "qbHits",
+      "tackles", "forcedFumbles"
+    ],
+    LB: [
+      "tackles", "solo", "assisted",
+      "tfl", "sacks"
+    ],
+    CB: [
+      "passesDefended", "interceptions",
+      "tackles", "solo", "forcedFumbles"
+    ],
+    S: [
+      "tackles", "interceptions",
+      "passesDefended", "forcedFumbles",
+      "solo"
+    ]
+  };
+
+  const v104Tabs = [
+    "Overview",
+    "Season Stats",
+    "Career Stats",
+    "Game Logs",
+    "Splits",
+    "Trends",
+    "Analytics",
+    "Awards"
+  ];
+
+  // All generated statistics are fictional.
+
+  function v104BuildGames(position, division) {
+
+    const variation = [
+      2,0,3,1,4,-1,2,3,0,1,
+      4,2,1,3,-1,0,2,4,1,3
+    ];
+
+    return variation.map((change, index) => {
+
+      const base = {
+        DL: 3,
+        LB: 7,
+        CB: 2,
+        S: 5
+      }[position];
+
+      const tackles =
+        base + change +
+        (division === "FCS" ? index % 2 : 0);
+
+      const solo = Math.ceil(tackles * 0.65);
+
+      const assisted = tackles - solo;
+
+      const sacks = position === "DL"
+        ? [1,0,2,0.5,1.5][index % 5]
+        : position === "LB" && index % 3 === 0
+          ? 0.5 : 0;
+
+      const tfl = position === "DL"
+        ? [2,1,3,0.5,1.5][index % 5]
+        : index % 3 === 0 ? 1 : 0;
+
+      const interceptions =
+        ["CB", "S"].includes(position) &&
+        index % 4 === 0 ? 1 : 0;
+
+      const season = index < 12
+        ? 2026 : 2025;
+
+      const week = index < 12
+        ? index : index - 12;
+
+      return {
+
+        date: new Date(
+          Date.UTC(
+            season, 11,
+            5 - week * 7, 18
+          )
+        ).toISOString(),
+
+        season,
+
+        classYear: season === 2026
+          ? "Junior" : "Sophomore",
+
+        opponent:
+          "Demo Team " + (index % 10 + 1),
+
+        abbreviation:
+          "T" + (index % 10 + 1),
+
+        venue: index === 12
+          ? "Neutral"
+          : index % 2 === 0
+            ? "Home" : "Away",
+
+        conference: index % 4 === 0
+          ? "Non-Conference"
+          : "Conference",
+
+        stage: index === 12
+          ? "Postseason"
+          : "Regular Season",
+
+        result: index % 5 === 4
+          ? "L" : "W",
+
+        tackles,
+        solo,
+        assisted,
+        sacks,
+        tfl,
+
+        qbHits: position === "DL"
+          ? index % 4
+          : position === "LB"
+            ? index % 2 : 0,
+
+        interceptions,
+
+        passesDefended: position === "CB"
+          ? 1 + index % 3
+          : position === "S"
+            ? index % 3 : index % 2,
+
+        forcedFumbles:
+          index % 7 === 0 ? 1 : 0,
+
+        recoveries:
+          index % 9 === 0 ? 1 : 0,
+
+        touchdowns:
+          interceptions && index === 0
+            ? 1 : 0
+      };
+    });
+  }
+
+  const v104Datasets = {};
+
+  ["FBS", "FCS"].forEach(division => {
+
+    v104Datasets[division] = {};
+
+    Object.keys(v104Positions).forEach(position => {
+
+      v104Datasets[division][position] =
+        v104BuildGames(position, division);
+    });
+  });
+
+  function v104Games() {
+
+    return v104Datasets[
+      v104Division
+    ][v104Position];
+  }
+
+  function v104Selected() {
+
+    return v104Games().slice(
+      0, v104Range
+    );
+  }
+
+  function v104Current() {
+
+    return v104Games().filter(
+      g => g.season === 2026
+    );
+  }
+
+  function v104Format(value, decimals = 1) {
+
+    return Number.isFinite(value)
+      ? value.toFixed(decimals)
+      : "—";
+  }
+
+  function v104Total(games, metric) {
+
+    return games.reduce(
+      (sum, game) => sum + game[metric],
+      0
+    );
+  }
+
+  function v104Average(games, metric) {
+
+    return games.length
+      ? v104Total(games, metric) / games.length
+      : null;
+  }
+
+  function v104OrderedKeys() {
+
+    return [...new Set([
+      ...v104Priority[v104Position],
+      ...v104Keys
+    ])];
+  }
+
+  function v104Cards(parent, games) {
+
+    statGrid(parent, [
+
+      ["Games Played", games.length],
+
+      ...v104OrderedKeys().map(key => [
+
+        v104Metrics[key],
+
+        v104Total(games, key)
+      ]),
+
+      ["Tackles Per Game",
+        v104Format(
+          v104Average(games, "tackles")
+        )],
+
+      ["Sacks Per Game",
+        v104Format(
+          v104Average(games, "sacks"), 2
+        )]
+    ]);
+  }
+
+  function v104RangeControls(parent) {
+
+    const controls = el(
+      "div", "spp-v82-controls"
+    );
+
+    v82Select(
+      controls,
+      "Game Range",
+      [
+        [5, "Last 5 Games"],
+        [10, "Last 10 Games"],
+        [20, "Last 20 Games"]
+      ],
+      v104Range,
+      value => v104Range = Number(value)
+    );
+
+    parent.appendChild(controls);
+  }
+
+  function v104DefaultTarget(metric) {
+
+    const tackleTarget = {
+      DL: 4,
+      LB: 8,
+      CB: 3,
+      S: 6
+    }[v104Position];
+
+    return ({
+      tackles: tackleTarget,
+      solo: Math.ceil(tackleTarget * 0.65),
+      assisted: 2,
+      sacks: 1,
+      tfl: 1,
+      qbHits: 1,
+      interceptions: 1,
+      passesDefended: 2,
+      forcedFumbles: 1,
+      recoveries: 1,
+      touchdowns: 1
+    })[metric] ?? 1;
+  }
+
+  function v104MetricControls(parent) {
+
+    const controls = el(
+      "div", "spp-v82-controls"
+    );
+
+    v82Select(
+      controls,
+      "Statistic",
+      v104OrderedKeys().map(key => [
+        key, v104Metrics[key]
+      ]),
+      v104Metric,
+      value => {
+
+        v104Metric = value;
+
+        v104Target =
+          v104DefaultTarget(value);
+      }
+    );
+
+    parent.appendChild(controls);
+  }
+
+  function v104Chart(
+    parent, games, metric, windowSize
+  ) {
+
+    const ordered = [...games].reverse();
+
+    if (!ordered.length) return;
+
+    const values = ordered.map(
+      g => g[metric]
+    );
+
+    const rolling = ordered.map((g, i) => {
+
+      if (i + 1 < windowSize) return null;
+
+      return v104Average(
+        ordered.slice(
+          i + 1 - windowSize,
+          i + 1
+        ),
+        metric
+      );
+    });
+
+    const maximum = Math.max(
+      1,
+      ...values,
+      ...rolling.filter(Number.isFinite)
+    ) * 1.15;
+
+    const left = 60;
+    const bottom = 270;
+    const spacing = 810 / ordered.length;
+
+    const y = value =>
+      bottom - value / maximum * 230;
+
+    const svg = v82SVG("svg", {
+
+      viewBox: "0 0 900 330",
+
+      width: "100%",
+
+      role: "img",
+
+      "aria-label":
+        v104Metrics[metric] + " chart"
+    });
+
+    for (let i = 0; i <= 4; i++) {
+
+      const value = maximum * i / 4;
+
+      svg.appendChild(v82SVG("line", {
+        x1: left,
+        x2: 880,
+        y1: y(value),
+        y2: y(value),
+        stroke: "#334155"
+      }));
+
+      v82Text(
+        svg,
+        50,
+        y(value) + 4,
+        v104Format(value),
+        "end"
+      );
+    }
+
+    ordered.forEach((game, i) => {
+
+      const x = left + i * spacing;
+
+      const bar = v82SVG("rect", {
+
+        x: x + spacing * 0.15,
+
+        y: y(values[i]),
+
+        width: spacing * 0.7,
+
+        height: bottom - y(values[i]),
+
+        fill: "#38bdf8",
+
+        rx: 3
+      });
+
+      const tooltip = v82SVG("title");
+
+      tooltip.textContent =
+        game.opponent + " • " +
+        v3Date(game.date) + " • " +
+        values[i];
+
+      bar.appendChild(tooltip);
+
+      svg.appendChild(bar);
+
+      v82Text(
+        svg,
+        x + spacing / 2,
+        bottom + 20,
+        game.abbreviation
+      );
+    });
+
+    const points = rolling.map(
+      (value, i) => value === null
+        ? null
+        : (
+          left + i * spacing + spacing / 2
+        ) + "," + y(value)
+    ).filter(Boolean);
+
+    if (points.length > 1) {
+
+      svg.appendChild(v82SVG("polyline", {
+
+        points: points.join(" "),
+
+        fill: "none",
+
+        stroke: "#fbbf24",
+
+        "stroke-width": 3
+      }));
+    }
+
+    const wrap = el(
+      "div", "spp-v82-chart"
+    );
+
+    wrap.appendChild(svg);
+
+    parent.appendChild(wrap);
+
+    note(
+      parent,
+      "Blue: individual games • Yellow: " +
+      windowSize + "-game rolling average"
+    );
+  }
+
+  function v104Overview(container) {
+
+    const season = section(
+      "2026 Demo Season"
+    );
+
+    statGrid(season, [
+
+      ["Position",
+        v104Positions[v104Position]],
+
+      ["Subdivision", v104Division],
+
+      ["Sample Class", "Junior"],
+
+      ["Season", "2026"]
+    ]);
+
+    v104Cards(season, v104Current());
+
+    container.appendChild(season);
+
+    const recent = section("Recent Form");
+
+    v104RangeControls(recent);
+
+    v104Cards(recent, v104Selected());
+
+    v104Priority[v104Position]
+      .slice(0, 3)
+      .forEach(metric => {
+
+        recent.appendChild(
+          el("h3", "", v104Metrics[metric])
+        );
+
+        v104Chart(
+          recent,
+          v104Selected(),
+          metric,
+          5
+        );
+      });
+
+    container.appendChild(recent);
+  }
+
+  function v104Season(container) {
+
+    [2026, 2025].forEach(year => {
+
+      const panel = section(
+        year + " Sample Season"
+      );
+
+      v104Cards(
+        panel,
+        v104Games().filter(
+          g => g.season === year
+        )
+      );
+
+      note(
+        panel,
+        "Totals include only fictional " +
+        "games in the demonstration."
+      );
+
+      container.appendChild(panel);
+    });
+  }
+
+  function v104Career(container) {
+
+    const panel = section(
+      "College Career Progression"
+    );
+
+    v104Cards(panel, v104Games());
+
+    const keys = v104OrderedKeys();
+
+    const seasons = [2025, 2026].map(year => {
+
+      const games = v104Games().filter(
+        g => g.season === year
+      );
+
+      return {
+        year,
+        games,
+        classYear: games[0].classYear
+      };
+    });
+
+    makeTable(panel, [
+
+      "Season", "Class", "Division", "GP",
+
+      ...keys.map(key => v104Short[key])
+
+    ], seasons.map(item => [
+
+      item.year,
+
+      item.classYear,
+
+      v104Division,
+
+      item.games.length,
+
+      ...keys.map(key =>
+        v104Total(item.games, key)
+      )
+    ]));
+
+    v104MetricControls(panel);
+
+    panel.appendChild(
+      el(
+        "h3", "",
+        v104Metrics[v104Metric] + " Per Game"
+      )
+    );
+
+    const chart = el("div", "spp-chart");
+
+    const values = seasons.map(item =>
+      v104Average(item.games, v104Metric)
+    );
+
+    const maximum = Math.max(1, ...values);
+
+    seasons.forEach((item, index) => {
+
+      const column = el(
+        "div", "spp-chart-column"
+      );
+
+      const track = el(
+        "div", "spp-chart-track"
+      );
+
+      const bar = el(
+        "div", "spp-chart-bar"
+      );
+
+      bar.style.height =
+        values[index] / maximum * 100 + "%";
+
+      track.appendChild(bar);
+
+      column.append(
+
+        el(
+          "div",
+          "spp-chart-value",
+          v104Format(values[index], 2)
+        ),
+
+        track,
+
+        el(
+          "div",
+          "spp-chart-label",
+          item.year
+        )
+      );
+
+      chart.appendChild(column);
+    });
+
+    panel.appendChild(chart);
+
+    note(
+      panel,
+      "Per-game averages account for different " +
+      "sample season lengths. Class years and " +
+      "eligibility are fictional."
+    );
+
+    container.appendChild(panel);
+
+    const milestones = section(
+      "Sample Career Milestones"
+    );
+
+    const games = v104Games();
+
+    statGrid(milestones, [
+
+      ["10+ Tackle Games",
+        games.filter(g => g.tackles >= 10).length],
+
+      ["2+ Sack Games",
+        games.filter(g => g.sacks >= 2).length],
+
+      ["Interception Games",
+        games.filter(g => g.interceptions >= 1).length],
+
+      ["Forced Fumble Games",
+        games.filter(g => g.forcedFumbles >= 1).length],
+
+      ["Career High Tackles",
+        Math.max(...games.map(g => g.tackles))],
+
+      ["Career High Sacks",
+        Math.max(...games.map(g => g.sacks))]
+    ]);
+
+    container.appendChild(milestones);
+  }
+
+  function v104Logs(container) {
+
+    const panel = section(
+      "College Defensive Game Logs"
+    );
+
+    v104RangeControls(panel);
+
+    const keys = v104OrderedKeys();
+
+    makeTable(panel, [
+
+      "Date", "Season", "Opponent",
+      "Venue", "Conference", "Stage",
+      "Result",
+
+      ...keys.map(key => v104Short[key])
+
+    ], v104Selected().map(game => [
+
+      v3Date(game.date),
+
+      game.season,
+
+      game.opponent,
+
+      game.venue,
+
+      game.conference,
+
+      game.stage,
+
+      game.result,
+
+      ...keys.map(key => game[key])
+    ]));
+
+    container.appendChild(panel);
+  }
+
+  function v104Splits(container) {
+
+    const panel = section(
+      "Defensive Performance Splits"
+    );
+
+    const controls = el(
+      "div", "spp-v82-controls"
+    );
+
+    v82Select(
+      controls,
+      "Split By",
+      [
+        ["conference", "Conference / Non-Conference"],
+        ["venue", "Home / Away / Neutral"],
+        ["stage", "Regular Season / Postseason"],
+        ["result", "Wins / Losses"],
+        ["opponent", "Opponent"],
+        ["season", "Season"],
+        ["classYear", "Class Year"]
+      ],
+      v104Split,
+      value => v104Split = value
+    );
+
+    panel.appendChild(controls);
+
+    v104RangeControls(panel);
+
+    const groups = new Map();
+
+    v104Selected().forEach(game => {
+
+      const key = game[v104Split];
+
+      if (!groups.has(key)) {
+
+        groups.set(key, []);
+      }
+
+      groups.get(key).push(game);
+    });
+
+    const keys = v104OrderedKeys();
+
+    makeTable(panel, [
+
+      "Split", "GP", "TKL/G",
+
+      ...keys.map(key => v104Short[key])
+
+    ], [...groups].map(([name, games]) => [
+
+      name,
+
+      games.length,
+
+      v104Format(
+        v104Average(games, "tackles")
+      ),
+
+      ...keys.map(key =>
+        v104Total(games, key)
+      )
+    ]));
+
+    container.appendChild(panel);
+  }
+
+  function v104Trends(container) {
+
+    const panel = section(
+      "Defensive Performance Trends"
+    );
+
+    v104RangeControls(panel);
+
+    v104MetricControls(panel);
+
+    const controls = el(
+      "div", "spp-v82-controls"
+    );
+
+    v82Select(
+      controls,
+      "Rolling Average",
+      [
+        [3, "3 Games"],
+        [5, "5 Games"],
+        [10, "10 Games"]
+      ],
+      v104Rolling,
+      value => v104Rolling = Number(value)
+    );
+
+    panel.appendChild(controls);
+
+    panel.appendChild(
+      el("h3", "", v104Metrics[v104Metric])
+    );
+
+    v104Chart(
+      panel,
+      v104Selected(),
+      v104Metric,
+      v104Rolling
+    );
+
+    container.appendChild(panel);
+  }
+
+  function v104Condition(game) {
+
+    return v104Direction === "over"
+
+      ? game[v104Metric] >= v104Target
+
+      : game[v104Metric] <= v104Target;
+  }
+
+  function v104HitRates(container) {
+
+    const panel = section(
+      "Historical Hit Rates"
+    );
+
+    v104MetricControls(panel);
+
+    const controls = el(
+      "div", "spp-v82-controls"
+    );
+
+    v82Select(
+      controls,
+      "Threshold Direction",
+      [
+        ["over", "At or Above"],
+        ["under", "At or Below"]
+      ],
+      v104Direction,
+      value => v104Direction = value
+    );
+
+    const input = el("input");
+
+    input.type = "number";
+
+    input.step = "any";
+
+    input.value = v104Target;
+
+    input.setAttribute("aria-label", "Target");
+
+    input.style.cssText =
+      "background:#182235;color:white;" +
+      "border:1px solid #334155;" +
+      "padding:10px;border-radius:8px;";
+
+    const targetControl = el(
+      "div", "spp-v82-control"
+    );
+
+    targetControl.append(
+
+      el("span", "spp-muted", "Target"),
+
+      input
+    );
+
+    input.onchange = () => {
+
+      if (
+        input.value.trim() !== "" &&
+        Number.isFinite(Number(input.value))
+      ) {
+
+        v104Target = Number(input.value);
+      }
+
+      render();
+    };
+
+    controls.appendChild(targetControl);
+
+    panel.appendChild(controls);
+
+    makeTable(panel, [
+
+      "Sample", "Hits", "Games", "Hit Rate"
+
+    ], [
+
+      ["Last 5", v104Games().slice(0, 5)],
+
+      ["Last 10", v104Games().slice(0, 10)],
+
+      ["Last 20", v104Games().slice(0, 20)],
+
+      ["2026 Season", v104Current()]
+
+    ].map(([name, games]) => {
+
+      const hits = games.filter(
+        v104Condition
+      ).length;
+
+      return [
+
+        name,
+
+        hits,
+
+        games.length,
+
+        v104Format(
+          hits / games.length * 100
+        ) + "%"
+      ];
+    }));
+
+    note(
+      panel,
+      "Historical fictional hit rates are " +
+      "not predictions of future performance."
+    );
+
+    container.appendChild(panel);
+  }
+
+  function v104Impact(container) {
+
+    const panel = section(
+      "Defensive Impact"
+    );
+
+    v104RangeControls(panel);
+
+    const games = v104Selected();
+
+    statGrid(panel, [
+
+      ["Tackles for Loss",
+        v104Total(games, "tfl")],
+
+      ["Sacks",
+        v104Total(games, "sacks")],
+
+      ["Quarterback Hits",
+        v104Total(games, "qbHits")],
+
+      ["Interceptions",
+        v104Total(games, "interceptions")],
+
+      ["Passes Defended",
+        v104Total(games, "passesDefended")],
+
+      ["Forced Fumbles",
+        v104Total(games, "forcedFumbles")],
+
+      ["Fumble Recoveries",
+        v104Total(games, "recoveries")],
+
+      ["Defensive Touchdowns",
+        v104Total(games, "touchdowns")]
+    ]);
+
+    note(
+      panel,
+      "These categories can overlap. " +
+      "They are not added into an artificial " +
+      "overall defensive rating."
+    );
+
+    container.appendChild(panel);
+
+    const breakdown = section(
+      "Tackle Distribution"
+    );
+
+    const tackles = v104Total(games, "tackles");
+
+    const solo = v104Total(games, "solo");
+
+    const assisted = v104Total(games, "assisted");
+
+    const soloShare = tackles
+      ? solo / tackles * 100 : 0;
+
+    statGrid(breakdown, [
+
+      ["Solo Tackles", solo],
+
+      ["Assisted Tackles", assisted],
+
+      ["Solo Tackle Share",
+        v104Format(soloShare) + "%"]
+    ]);
+
+    const track = el("div");
+
+    track.style.cssText =
+      "display:flex;height:24px;" +
+      "border-radius:8px;overflow:hidden;" +
+      "margin-top:20px;";
+
+    const soloBar = el("div");
+
+    soloBar.style.width = soloShare + "%";
+
+    soloBar.style.background = "#38bdf8";
+
+    const assistedBar = el("div");
+
+    assistedBar.style.width =
+      (100 - soloShare) + "%";
+
+    assistedBar.style.background = "#fb923c";
+
+    track.append(soloBar, assistedBar);
+
+    breakdown.appendChild(track);
+
+    note(
+      breakdown,
+      "Blue: solo tackles • Orange: assisted tackles"
+    );
+
+    container.appendChild(breakdown);
+  }
+
+  function v104Consistency(container) {
+
+    const panel = section(
+      "Defensive Performance Consistency"
+    );
+
+    const games = v104Selected();
+
+    const values = games.map(
+      game => game[v104Metric]
+    );
+
+    const mean = v104Average(
+      games, v104Metric
+    );
+
+    const deviation = Math.sqrt(
+
+      values.reduce(
+        (sum, value) =>
+          sum + (value - mean) ** 2,
+        0
+      ) / values.length
+    );
+
+    const sorted = [...values].sort(
+      (a, b) => a - b
+    );
+
+    const middle = Math.floor(
+      sorted.length / 2
+    );
+
+    const median = sorted.length % 2
+
+      ? sorted[middle]
+
+      : (
+        sorted[middle - 1] +
+        sorted[middle]
+      ) / 2;
+
+    let current = 0;
+
+    for (const game of games) {
+
+      if (!v104Condition(game)) break;
+
+      current++;
+    }
+
+    let longest = 0;
+    let streak = 0;
+
+    games.forEach(game => {
+
+      streak = v104Condition(game)
+        ? streak + 1 : 0;
+
+      longest = Math.max(
+        longest, streak
+      );
+    });
+
+    statGrid(panel, [
+
+      ["Statistic", v104Metrics[v104Metric]],
+
+      ["Games", values.length],
+
+      ["Game Average", v104Format(mean, 2)],
+
+      ["Median", v104Format(median, 2)],
+
+      ["Minimum", Math.min(...values)],
+
+      ["Maximum", Math.max(...values)],
+
+      ["Standard Deviation",
+        v104Format(deviation, 2)],
+
+      ["Current Hit Streak", current],
+
+      ["Longest Hit Streak", longest]
+    ]);
+
+    v104Chart(
+      panel,
+      games,
+      v104Metric,
+      5
+    );
+
+    container.appendChild(panel);
+  }
+
+  function v104Analytics(container) {
+
+    v104HitRates(container);
+
+    v104Impact(container);
+
+    v104Consistency(container);
+  }
+
+  function v104Awards(container) {
+
+    const panel = section(
+      "College Awards & Achievements"
+    );
+
+    const positionAwards = {
+
+      DL: [
+        "Chuck Bednarik Award",
+        "Bronko Nagurski Trophy",
+        "Ted Hendricks Award",
+        "Outland Trophy",
+        "Lombardi Award"
+      ],
+
+      LB: [
+        "Butkus Award",
+        "Chuck Bednarik Award",
+        "Bronko Nagurski Trophy",
+        "Lombardi Award"
+      ],
+
+      CB: [
+        "Jim Thorpe Award",
+        "Chuck Bednarik Award",
+        "Bronko Nagurski Trophy"
+      ],
+
+      S: [
+        "Jim Thorpe Award",
+        "Chuck Bednarik Award",
+        "Bronko Nagurski Trophy"
+      ]
+    };
+
+    [
+
+      ...positionAwards[v104Position],
+
+      "Buck Buchanan Award — FCS",
+
+      "Conference Defensive Player of the Year",
+
+      "All-American Selections",
+
+      "Conference Championships",
+
+      "National Championships"
+
+    ].forEach(name => {
+
+      panel.appendChild(
+        el("div", "spp-feature", name)
+      );
+    });
+
+    note(
+      panel,
+      "Award tracking framework only. " +
+      "Eligibility varies by award and position. " +
+      "No awards are attributed to the current player."
+    );
+
+    container.appendChild(panel);
+  }
+
+  function v104RenderLab(container) {
+
+    const banner = el(
+      "div", "spp-v85-banner"
+    );
+
+    banner.appendChild(
+      el("h3", "",
+        "NCAA DEFENSIVE ANALYTICS — DEMO")
+    );
+
+    note(
+      banner,
+      "All statistics below are fictional. " +
+      "They do not represent the real player " +
+      "shown above."
+    );
+
+    container.appendChild(banner);
+
+    const controls = el(
+      "div", "spp-v82-controls"
+    );
+
+    v82Select(
+      controls,
+      "Position",
+      Object.entries(v104Positions),
+      v104Position,
+      value => {
+
+        v104Position = value;
+
+        v104Metric =
+          v104Priority[value][0];
+
+        v104Target =
+          v104DefaultTarget(v104Metric);
+      }
+    );
+
+    v82Select(
+      controls,
+      "NCAA Subdivision",
+      [
+        ["FBS", "Division I FBS"],
+        ["FCS", "Division I FCS"]
+      ],
+      v104Division,
+      value => v104Division = value
+    );
+
+    container.appendChild(controls);
+
+    const navigation = el(
+      "div", "spp-v85-tabs"
+    );
+
+    v104Tabs.forEach(name => {
+
+      const button = el(
+
+        "button",
+
+        "spp-tab" +
+          (v104Tab === name ? " active" : ""),
+
+        name
+      );
+
+      button.onclick = () => {
+
+        v104Tab = name;
+
+        render();
+      };
+
+      navigation.appendChild(button);
+    });
+
+    container.appendChild(navigation);
+
+    switch (v104Tab) {
+
+      case "Overview":
+        v104Overview(container);
+        break;
+
+      case "Season Stats":
+        v104Season(container);
+        break;
+
+      case "Career Stats":
+        v104Career(container);
+        break;
+
+      case "Game Logs":
+        v104Logs(container);
+        break;
+
+      case "Splits":
+        v104Splits(container);
+        break;
+
+      case "Trends":
+        v104Trends(container);
+        break;
+
+      case "Analytics":
+        v104Analytics(container);
+        break;
+
+      case "Awards":
+        v104Awards(container);
+        break;
+    }
+
+    note(
+      container,
+      "Source: Sports Edge fictional development " +
+      "dataset. No new external data requests."
+    );
+  }
+
+  const v104PreviousTabs = renderTabs;
+
+  renderTabs = function(container) {
+
+    v104PreviousTabs(container);
+
+    if (
+      currentPlayer?.league !== "NCAA Football"
+    ) return;
+
+    const navigation = container.querySelector(
+      ".spp-tabs"
+    );
+
+    if (!navigation) return;
+
+    const button = el(
+
+      "button",
+
+      "spp-tab" +
+        (activeTab === "College Defense Lab"
+          ? " active" : ""),
+
+      "College Defense Lab"
+    );
+
+    button.onclick = () => {
+
+      activeTab = "College Defense Lab";
+
+      render();
+    };
+
+    navigation.appendChild(button);
+  };
+
+  const v104PreviousFutureTab =
+    renderFutureTab;
+
+  renderFutureTab = function(container) {
+
+    if (
+
+      currentPlayer?.league === "NCAA Football" &&
+
+      activeTab === "College Defense Lab"
+
+    ) {
+
+      v104RenderLab(container);
+
+      return;
+    }
+
+    v104PreviousFutureTab(container);
+  };
+
+  const v104PreviousOpen =
+    window.openSportsEdgePlayerProfile;
+
+  window.openSportsEdgePlayerProfile =
+    function(player) {
+
+      v104Tab = "Overview";
+      v104Position = "LB";
+      v104Division = "FBS";
+      v104Range = 10;
+      v104Metric = "tackles";
+      v104Target = 8;
+      v104Direction = "over";
+      v104Rolling = 5;
+      v104Split = "conference";
+
+      v104PreviousOpen(player);
+    };
+
   console.log(
-    "Sports Edge Player Profiles V10.3 loaded."
+    "Sports Edge Player Profiles V10.4 loaded."
   );
+
 
 
 
