@@ -1109,7 +1109,15 @@
   ========================================== */
 
   function playerTeams() {
-    return summaryData?.boxscore?.players || [];
+
+    const teams = summaryData?.boxscore?.players || [];
+
+    return teams.filter(team =>
+      (team.statistics || []).some(group =>
+        Array.isArray(group.athletes) &&
+        group.athletes.length > 0
+      )
+    );
   }
 
   function groupHeaders(group) {
