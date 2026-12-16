@@ -32747,9 +32747,260 @@
       return v107PreviousOpen(player);
     };
 
+  
+  /* =========================================
+     SPORTS EDGE V10.7.1
+     PLAYER PROFILE LAYOUT CLEANUP
+  ========================================= */
+
+  const v1071Style = document.createElement("style");
+
+  v1071Style.id = "sports-edge-profile-layout";
+
+  v1071Style.textContent = `
+
+    /* Wider biography and statistics cards */
+
+    #se-player-profile .spp-grid {
+
+      display: grid;
+
+      grid-template-columns:
+        repeat(auto-fit, minmax(200px, 1fr));
+
+      gap: 12px;
+
+      align-items: stretch;
+    }
+
+    #se-player-profile .spp-stat {
+
+      min-width: 0;
+
+      padding: 16px;
+
+      min-height: 78px;
+
+      box-sizing: border-box;
+
+      border-radius: 10px;
+    }
+
+    #se-player-profile .spp-stat-label {
+
+      font-size: 12px;
+
+      line-height: 1.5;
+
+      margin-bottom: 8px;
+
+      white-space: normal;
+
+      word-break: normal;
+    }
+
+    #se-player-profile .spp-stat-value {
+
+      font-size: clamp(16px, 1.4vw, 21px);
+
+      line-height: 1.4;
+
+      word-break: normal !important;
+
+      overflow-wrap: normal !important;
+
+      white-space: normal;
+
+      hyphens: none;
+    }
+
+    #se-player-profile .spp-section {
+
+      padding: 20px;
+
+      box-sizing: border-box;
+
+      min-width: 0;
+    }
+
+    /* Missing information */
+
+    #se-player-profile .spp-v1071-missing {
+
+      color: #64748b !important;
+
+      font-weight: 500 !important;
+    }
+
+    /* Cleaner navigation */
+
+    #se-player-profile .spp-tabs {
+
+      display: flex;
+
+      flex-wrap: wrap;
+
+      gap: 4px;
+
+      overflow-x: visible;
+
+      scrollbar-width: none;
+
+      padding: 6px 0;
+
+      background: #0d1321;
+    }
+
+    #se-player-profile .spp-tabs::-webkit-scrollbar {
+
+      display: none;
+    }
+
+    #se-player-profile .spp-tabs .spp-tab {
+
+      flex: 0 0 auto;
+
+      min-width: 0;
+
+      padding: 12px 16px;
+
+      white-space: nowrap;
+
+      font-size: 14px;
+    }
+
+    /* Tablet layout */
+
+    @media (max-width: 900px) {
+
+      #se-player-profile .spp-grid {
+
+        grid-template-columns:
+          repeat(auto-fit, minmax(170px, 1fr));
+      }
+
+      #se-player-profile .spp-tabs .spp-tab {
+
+        padding: 10px 12px;
+
+        font-size: 13px;
+      }
+    }
+
+    /* Mobile layout */
+
+    @media (max-width: 600px) {
+
+      #se-player-profile .spp-grid {
+
+        grid-template-columns:
+          repeat(2, minmax(0, 1fr));
+
+        gap: 8px;
+      }
+
+      #se-player-profile .spp-stat {
+
+        padding: 12px;
+
+        min-height: 70px;
+      }
+
+      #se-player-profile .spp-stat-value {
+
+        font-size: 16px;
+
+        overflow-wrap: anywhere !important;
+      }
+
+      #se-player-profile .spp-section {
+
+        padding: 14px;
+      }
+
+      #se-player-profile .spp-tabs {
+
+        flex-wrap: nowrap;
+
+        overflow-x: auto;
+
+        scrollbar-width: thin;
+      }
+
+      #se-player-profile .spp-tabs .spp-tab {
+
+        padding: 10px 12px;
+
+        font-size: 12px;
+      }
+    }
+
+  `;
+
+  if (
+    !document.getElementById(
+      "sports-edge-profile-layout"
+    )
+  ) {
+
+    document.head.appendChild(v1071Style);
+  }
+
+  function v1071CleanValues() {
+
+    const profile = document.getElementById(
+      "se-player-profile"
+    );
+
+    if (!profile) return;
+
+    profile.querySelectorAll(
+      ".spp-stat-value"
+    ).forEach(value => {
+
+      const text = value.textContent
+        .trim()
+        .toLowerCase();
+
+      if (
+        [
+          "unavailable",
+          "not available",
+          "n/a",
+          "unknown",
+          "—"
+        ].includes(text)
+      ) {
+
+        value.textContent = "—";
+
+        value.classList.add(
+          "spp-v1071-missing"
+        );
+
+        value.title =
+          "Information unavailable from the current data source.";
+      }
+    });
+  }
+
+  const v1071PreviousRender = render;
+
+  render = function(...args) {
+
+    const result = v1071PreviousRender.apply(
+      this, args
+    );
+
+    v1071CleanValues();
+
+    return result;
+  };
+
   console.log(
-    "Sports Edge Player Profiles V10.7 loaded."
+    "Sports Edge Player Profiles V10.7.1 loaded."
   );
+
 
 
 
