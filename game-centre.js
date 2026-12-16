@@ -1583,6 +1583,16 @@
 
       summaryData = data;
 
+if (
+  activeGame?.league === "NCAA Men's Hockey"
+) {
+  console.log("NCAA Hockey Data Check:", {
+    boxscore: data.boxscore,
+    rosters: data.rosters,
+    players: data.boxscore?.players
+  });
+}
+
     } catch (error) {
       console.warn(
         "Sports Edge game centre:",
