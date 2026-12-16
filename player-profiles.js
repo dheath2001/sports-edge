@@ -32997,9 +32997,1745 @@
     return result;
   };
 
+  
+  /* =========================================
+     SPORTS EDGE V11.1
+     NCAA MEN'S HOCKEY FORWARD ANALYTICS
+  ========================================= */
+
+  let v111Tab = "Overview";
+  let v111Position = "C";
+  let v111Range = 10;
+  let v111Metric = "points";
+  let v111Target = 1;
+  let v111Direction = "over";
+  let v111Rolling = 5;
+  let v111Split = "conference";
+  let v111CareerMode = "season";
+
+  const v111DOB = "2005-03-14";
+
+  const v111Positions = {
+    C: "Centre",
+    LW: "Left Wing",
+    RW: "Right Wing"
+  };
+
+  const v111Tabs = [
+    "Overview",
+    "Season Stats",
+    "Career Stats",
+    "Game Logs",
+    "Splits",
+    "Trends",
+    "Analytics",
+    "Awards"
+  ];
+
+  const v111Metrics = {
+    goals: "Goals",
+    assists: "Assists",
+    points: "Points",
+    shots: "Shots on Goal",
+    shootingPct: "Shooting Percentage",
+    plusMinus: "Plus / Minus",
+    pim: "Penalty Minutes",
+    ppg: "Power-Play Goals",
+    ppa: "Power-Play Assists",
+    ppp: "Power-Play Points",
+    shg: "Short-Handed Goals",
+    gwg: "Game-Winning Goals"
+  };
+
+  const v111Short = {
+    goals: "G",
+    assists: "A",
+    points: "PTS",
+    shots: "SOG",
+    shootingPct: "SH%",
+    plusMinus: "+/-",
+    pim: "PIM",
+    ppg: "PPG",
+    ppa: "PPA",
+    ppp: "PPP",
+    shg: "SHG",
+    gwg: "GWG"
+  };
+
+  function v111IsCollegeHockey() {
+
+    return [
+      "NCAA Men's Hockey",
+      "NCAA Hockey",
+      "NCAA Men’s Hockey"
+    ].includes(currentPlayer?.league);
+  }
+
+  // All games below are fictional.
+  // No external data requests are made.
+
+  function v111BuildGames(position) {
+
+    const games = [];
+
+    const positionOffset = {
+      C: 0,
+      LW: 11,
+      RW: 23
+    }[position];
+
+    for (
+      let season = 2026;
+      season >= 2024;
+      season--
+    ) {
+
+      const count =
+        season === 2026 ? 20 : 34;
+
+      for (let i = 0; i < count; i++) {
+
+        const seed =
+          season * 7 +
+          i * 19 +
+          positionOffset;
+
+        const n = (max, offset = 0) =>
+          (seed + offset * 13) % max;
+
+        const shots = 1 + n(7);
+
+        const goals = Math.min(
+          shots,
+          n(10, 1) < 5
+            ? 0
+            : n(4, 2) === 0 ? 2 : 1
+        );
+
+        const assists =
+          n(10, 3) < 4
+            ? 0
+            : 1 + n(2, 4);
+
+        const ppg =
+          goals && n(3, 5) === 0
+            ? 1 : 0;
+
+        const ppa =
+          assists && n(3, 6) === 0
+            ? 1 : 0;
+
+        const shg =
+          goals > ppg &&
+          n(17, 7) === 0
+            ? 1 : 0;
+
+        const result =
+          n(5, 8) < 3
+            ? "W"
+            : n(5, 8) === 3
+              ? "L" : "T";
+
+        const gwg =
+          result === "W" &&
+          goals > 0 &&
+          n(4, 9) === 0
+            ? 1 : 0;
+
+        const start = season === 2026
+
+          ? Date.UTC(2026, 11, 12)
+
+          : Date.UTC(season + 1, 2, 22);
+
+        const date = new Date(
+          start -
+          Math.floor(i / 2) * 7 * 86400000 -
+          (i % 2) * 86400000
+        ).toISOString();
+
+        games.push({
+
+          date,
+          season,
+
+          seasonLabel:
+            season + "-" +
+            String(season + 1).slice(-2),
+
+          age: v106Age(v111DOB, date),
+
+          classYear: [
+            "Freshman",
+            "Sophomore",
+            "Junior"
+          ][season - 2024],
+
+          opponent:
+            "Demo College " + (i % 12 + 1),
+
+          venue: i % 9 === 0
+            ? "Neutral"
+            : i % 2 === 0
+              ? "Home" : "Away",
+
+          conference: i % 4 === 0
+            ? "Non-Conference"
+            : "Conference",
+
+          stage:
+            season !== 2026 && i < 4
+              ? "Postseason"
+              : "Regular Season",
+
+          result,
+
+          goals,
+          assists,
+
+          points: goals + assists,
+
+          shots,
+
+          shootingPct:
+            goals / shots * 100,
+
+          plusMinus: n(5, 10) - 2,
+
+          pim: n(4, 11) === 0 ? 2 : 0,
+
+          ppg,
+          ppa,
+
+          ppp: ppg + ppa,
+
+          shg,
+          gwg
+        });
+      }
+    }
+
+    return games.sort(
+      (a, b) => b.date.localeCompare(a.date)
+    );
+  }
+
+  const v111Datasets = {
+
+    C: v111BuildGames("C"),
+
+    LW: v111BuildGames("LW"),
+
+    RW: v111BuildGames("RW")
+  };
+
+  function v111Games() {
+
+    return v111Datasets[v111Position];
+  }
+
+  function v111Current() {
+
+    return v111Games().filter(
+      game => game.season === 2026
+    );
+  }
+
+  function v111Selected() {
+
+    return v111Games().slice(
+      0, v111Range
+    );
+  }
+
+  function v111Total(games, key) {
+
+    return games.reduce(
+      (sum, game) => sum + game[key], 0
+    );
+  }
+
+  function v111Format(value, decimals = 2) {
+
+    if (!Number.isFinite(value)) {
+      return "—";
+    }
+
+    return Number.isInteger(value)
+      ? String(value)
+      : value.toFixed(decimals);
+  }
+
+  function v111Calculate(games) {
+
+    const stats = {
+      gp: games.length
+    };
+
+    Object.keys(v111Metrics).forEach(key => {
+
+      if (key !== "shootingPct") {
+
+        stats[key] = v111Total(games, key);
+      }
+    });
+
+    stats.shootingPct = stats.shots
+
+      ? stats.goals / stats.shots * 100
+
+      : null;
+
+    stats.pointsPerGame = stats.gp
+
+      ? stats.points / stats.gp
+
+      : null;
+
+    stats.goalsPerGame = stats.gp
+
+      ? stats.goals / stats.gp
+
+      : null;
+
+    stats.assistsPerGame = stats.gp
+
+      ? stats.assists / stats.gp
+
+      : null;
+
+    stats.shotsPerGame = stats.gp
+
+      ? stats.shots / stats.gp
+
+      : null;
+
+    return stats;
+  }
+
+  function v111Cards(parent, games) {
+
+    const s = v111Calculate(games);
+
+    statGrid(parent, [
+
+      ["Games Played", s.gp],
+
+      ["Goals", s.goals],
+
+      ["Assists", s.assists],
+
+      ["Points", s.points],
+
+      ["Points / Game",
+        v111Format(s.pointsPerGame)],
+
+      ["Goals / Game",
+        v111Format(s.goalsPerGame)],
+
+      ["Assists / Game",
+        v111Format(s.assistsPerGame)],
+
+      ["Shots on Goal", s.shots],
+
+      ["Shots / Game",
+        v111Format(s.shotsPerGame)],
+
+      ["Shooting Percentage",
+        s.shootingPct === null
+          ? "—"
+          : s.shootingPct.toFixed(1) + "%"],
+
+      ["Plus / Minus",
+        s.plusMinus > 0
+          ? "+" + s.plusMinus
+          : s.plusMinus],
+
+      ["Penalty Minutes", s.pim],
+
+      ["Power-Play Goals", s.ppg],
+
+      ["Power-Play Assists", s.ppa],
+
+      ["Power-Play Points", s.ppp],
+
+      ["Short-Handed Goals", s.shg],
+
+      ["Game-Winning Goals", s.gwg]
+    ]);
+  }
+
+  function v111RangeControls(parent) {
+
+    const controls = el(
+      "div", "spp-v82-controls"
+    );
+
+    v82Select(
+      controls,
+      "Game Range",
+      [
+        [5, "Last 5 Games"],
+        [10, "Last 10 Games"],
+        [20, "Last 20 Games"],
+        [34, "Last 34 Games"]
+      ],
+      v111Range,
+      value => v111Range = Number(value)
+    );
+
+    parent.appendChild(controls);
+  }
+
+  function v111DefaultTarget(metric) {
+
+    return ({
+      goals: 1,
+      assists: 1,
+      points: 1,
+      shots: 3,
+      shootingPct: 15,
+      plusMinus: 1,
+      pim: 2,
+      ppg: 1,
+      ppa: 1,
+      ppp: 1,
+      shg: 1,
+      gwg: 1
+    })[metric] ?? 1;
+  }
+
+  function v111MetricControls(parent) {
+
+    const controls = el(
+      "div", "spp-v82-controls"
+    );
+
+    v82Select(
+      controls,
+      "Statistic",
+      Object.entries(v111Metrics),
+      v111Metric,
+      value => {
+
+        v111Metric = value;
+
+        v111Target =
+          v111DefaultTarget(value);
+      }
+    );
+
+    parent.appendChild(controls);
+  }
+
+  function v111MetricValue(games, metric) {
+
+    if (!games.length) return null;
+
+    if (metric === "shootingPct") {
+
+      const shots =
+        v111Total(games, "shots");
+
+      return shots
+
+        ? v111Total(games, "goals") /
+          shots * 100
+
+        : null;
+    }
+
+    return v111Total(games, metric) /
+      games.length;
+  }
+
+  function v111Chart(
+    parent, games, metric, rollingSize = 5
+  ) {
+
+    const ordered = [...games].reverse();
+
+    if (!ordered.length) {
+
+      note(parent, "No games available.");
+
+      return;
+    }
+
+    const values = ordered.map(
+      game => game[metric]
+    );
+
+    const rolling = ordered.map(
+      (_, index) => {
+
+        if (index + 1 < rollingSize) {
+          return null;
+        }
+
+        return v111MetricValue(
+
+          ordered.slice(
+            index - rollingSize + 1,
+            index + 1
+          ),
+
+          metric
+        );
+      }
+    );
+
+    const allValues = [
+      ...values,
+      ...rolling
+    ].filter(Number.isFinite);
+
+    const minimum = Math.min(
+      0, ...allValues
+    );
+
+    const maximum = Math.max(
+      1, ...allValues
+    ) * 1.15;
+
+    const width = Math.max(
+      900, ordered.length * 42 + 100
+    );
+
+    const left = 60;
+    const top = 25;
+    const bottom = 270;
+
+    const step =
+      (width - left - 25) /
+      ordered.length;
+
+    const x = index =>
+      left + step * (index + 0.5);
+
+    const y = value =>
+      bottom -
+      (value - minimum) /
+      (maximum - minimum) *
+      (bottom - top);
+
+    const svg = v82SVG("svg", {
+
+      viewBox: `0 0 ${width} 330`,
+
+      width: "100%",
+
+      role: "img",
+
+      "aria-label":
+        v111Metrics[metric] +
+        " game-by-game performance"
+    });
+
+    for (let i = 0; i <= 4; i++) {
+
+      const value =
+        minimum +
+        (maximum - minimum) * i / 4;
+
+      svg.appendChild(v82SVG("line", {
+
+        x1: left,
+        x2: width - 15,
+        y1: y(value),
+        y2: y(value),
+        stroke: "#334155"
+      }));
+
+      v82Text(
+        svg,
+        left - 8,
+        y(value) + 4,
+        value.toFixed(1),
+        "end"
+      );
+    }
+
+    values.forEach((value, index) => {
+
+      const bar = v82SVG("rect", {
+
+        x: x(index) - step * 0.3,
+
+        y: Math.min(y(value), y(0)),
+
+        width: step * 0.6,
+
+        height: Math.max(
+          1, Math.abs(y(value) - y(0))
+        ),
+
+        fill: value < 0
+          ? "#f87171" : "#38bdf8",
+
+        rx: 3
+      });
+
+      const tooltip = v82SVG("title");
+
+      tooltip.textContent =
+
+        ordered[index].opponent +
+        " | " +
+        v111Metrics[metric] +
+        ": " +
+        v111Format(value);
+
+      bar.appendChild(tooltip);
+
+      svg.appendChild(bar);
+
+      v82Text(
+        svg,
+        x(index),
+        bottom + 18,
+        String(index + 1)
+      );
+    });
+
+    rolling.forEach((value, index) => {
+
+      if (!Number.isFinite(value)) return;
+
+      const previous = rolling[index - 1];
+
+      if (Number.isFinite(previous)) {
+
+        svg.appendChild(v82SVG("line", {
+
+          x1: x(index - 1),
+
+          x2: x(index),
+
+          y1: y(previous),
+
+          y2: y(value),
+
+          stroke: "#fbbf24",
+
+          "stroke-width": 3
+        }));
+      }
+
+      svg.appendChild(v82SVG("circle", {
+
+        cx: x(index),
+
+        cy: y(value),
+
+        r: 4,
+
+        fill: "#fbbf24"
+      }));
+    });
+
+    const wrap = el(
+      "div", "spp-v82-chart"
+    );
+
+    svg.style.minWidth = width + "px";
+
+    wrap.appendChild(svg);
+
+    parent.appendChild(wrap);
+
+    note(
+      parent,
+      "Blue: game performance. " +
+      "Red: negative values. " +
+      "Yellow: rolling " +
+      rollingSize + "-game performance."
+    );
+
+    if (metric === "shootingPct") {
+
+      note(
+        parent,
+        "Rolling shooting percentage uses " +
+        "combined goals and shots."
+      );
+    }
+  }
+
+  function v111GameTable(parent, games) {
+
+    const keys = Object.keys(v111Metrics);
+
+    makeTable(parent, [
+
+      "Date",
+      "Opponent",
+      "Venue",
+      "Result",
+      "Age",
+
+      ...keys.map(key => v111Short[key])
+
+    ], games.map(game => [
+
+      new Date(game.date).toLocaleDateString(
+        "en-US",
+        {
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+          timeZone: "UTC"
+        }
+      ),
+
+      game.opponent,
+      game.venue,
+      game.result,
+      game.age ?? "—",
+
+      ...keys.map(key =>
+
+        key === "shootingPct"
+
+          ? game[key].toFixed(1) + "%"
+
+          : game[key]
+      )
+    ]));
+  }
+
+  function v111Overview(container) {
+
+    const biography = section(
+      "Demo Forward Biography"
+    );
+
+    statGrid(biography, [
+
+      ["Player", "Demo College Forward"],
+
+      ["Position",
+        v111Positions[v111Position]],
+
+      ["Age",
+        v106Age(v111DOB) ?? "—"],
+
+      ["Date of Birth",
+        v106BirthDate(v111DOB)],
+
+      ["Class", "Junior"],
+
+      ["Division", "Men's Division I"],
+
+      ["Conference", "Demo Conference"],
+
+      ["NHL Draft Status", "Not verified"]
+    ]);
+
+    container.appendChild(biography);
+
+    const season = section(
+      "2026-27 Season Overview"
+    );
+
+    v111Cards(season, v111Current());
+
+    container.appendChild(season);
+
+    const recent = section(
+      "Recent Form"
+    );
+
+    v111RangeControls(recent);
+
+    v111Cards(recent, v111Selected());
+
+    v111Chart(
+      recent,
+      v111Selected(),
+      "points",
+      5
+    );
+
+    container.appendChild(recent);
+  }
+
+  function v111Season(container) {
+
+    const panel = section(
+      "2026-27 Season Statistics"
+    );
+
+    v111Cards(panel, v111Current());
+
+    container.appendChild(panel);
+
+    const production = section(
+      "Scoring Production"
+    );
+
+    const s = v111Calculate(
+      v111Current()
+    );
+
+    statGrid(production, [
+
+      ["Power-Play Points", s.ppp],
+
+      ["Non-Power-Play Points",
+        s.points - s.ppp],
+
+      ["Power-Play Share",
+        s.points
+          ? (s.ppp / s.points * 100)
+              .toFixed(1) + "%"
+          : "—"],
+
+      ["Multi-Point Games",
+        v111Current().filter(
+          game => game.points >= 2
+        ).length],
+
+      ["Games With a Point",
+        v111Current().filter(
+          game => game.points > 0
+        ).length]
+    ]);
+
+    container.appendChild(production);
+  }
+
+  function v111Career(container) {
+
+    const totals = section(
+      "College Career Totals"
+    );
+
+    v111Cards(totals, v111Games());
+
+    container.appendChild(totals);
+
+    const panel = section(
+      "College Career Progression"
+    );
+
+    const controls = el(
+      "div", "spp-v82-controls"
+    );
+
+    v82Select(
+      controls,
+      "Group By",
+      [
+        ["season", "Season"],
+        ["age", "Age at Game"],
+        ["classYear", "Class Year"]
+      ],
+      v111CareerMode,
+      value => v111CareerMode = value
+    );
+
+    panel.appendChild(controls);
+
+    const groups = new Map();
+
+    [...v111Games()].reverse()
+      .forEach(game => {
+
+        const key =
+          game[v111CareerMode];
+
+        if (key === null) return;
+
+        if (!groups.has(key)) {
+
+          groups.set(key, []);
+        }
+
+        groups.get(key).push(game);
+      });
+
+    const rows = [...groups.entries()]
+      .map(([key, games]) => {
+
+        const s = v111Calculate(games);
+
+        return [
+
+          v111CareerMode === "season"
+            ? key + "-" +
+              String(key + 1).slice(-2)
+            : String(key),
+
+          s.gp,
+          s.goals,
+          s.assists,
+          s.points,
+
+          v111Format(s.pointsPerGame),
+
+          s.shots,
+
+          s.shootingPct === null
+            ? "—"
+            : s.shootingPct.toFixed(1) + "%",
+
+          s.plusMinus,
+          s.ppp
+        ];
+      });
+
+    makeTable(panel, [
+
+      "Group",
+      "GP",
+      "G",
+      "A",
+      "PTS",
+      "PTS/G",
+      "SOG",
+      "SH%",
+      "+/-",
+      "PPP"
+
+    ], rows);
+
+    rows.forEach(row => {
+
+      const label = el(
+        "div", "",
+        row[0] + " — " +
+        row[5] + " Points / Game"
+      );
+
+      label.style.margin = "14px 0 6px";
+
+      panel.appendChild(label);
+
+      const track = el("div");
+
+      track.style.cssText =
+        "height:14px;background:#334155;" +
+        "border-radius:5px;overflow:hidden;";
+
+      const bar = el("div");
+
+      const maximum = Math.max(
+        1, ...rows.map(r => Number(r[5]))
+      );
+
+      bar.style.cssText =
+        "height:100%;background:#38bdf8;";
+
+      bar.style.width =
+        Number(row[5]) / maximum * 100 + "%";
+
+      track.appendChild(bar);
+
+      panel.appendChild(track);
+    });
+
+    note(
+      panel,
+      "Age groups use the player's age " +
+      "on each game's date. Class years " +
+      "are fictional, not verified eligibility."
+    );
+
+    container.appendChild(panel);
+  }
+
+  function v111Logs(container) {
+
+    const panel = section(
+      "College Hockey Game Logs"
+    );
+
+    v111RangeControls(panel);
+
+    v111GameTable(
+      panel,
+      v111Selected()
+    );
+
+    container.appendChild(panel);
+  }
+
+  function v111Splits(container) {
+
+    const panel = section(
+      "Performance Splits"
+    );
+
+    const controls = el(
+      "div", "spp-v82-controls"
+    );
+
+    v82Select(
+      controls,
+      "Split By",
+      [
+        ["conference", "Conference / Non-Conference"],
+        ["venue", "Home / Away / Neutral"],
+        ["result", "Wins / Losses / Ties"],
+        ["opponent", "Opponent"],
+        ["stage", "Regular Season / Postseason"],
+        ["seasonLabel", "Season"],
+        ["classYear", "Class Year"],
+        ["age", "Age at Game"]
+      ],
+      v111Split,
+      value => v111Split = value
+    );
+
+    panel.appendChild(controls);
+
+    v111RangeControls(panel);
+
+    const groups = new Map();
+
+    v111Selected().forEach(game => {
+
+      const key = game[v111Split];
+
+      if (!groups.has(key)) {
+
+        groups.set(key, []);
+      }
+
+      groups.get(key).push(game);
+    });
+
+    makeTable(panel, [
+
+      "Split",
+      "GP",
+      "G",
+      "A",
+      "PTS",
+      "PTS/G",
+      "SOG/G",
+      "SH%",
+      "+/-",
+      "PPP"
+
+    ], [...groups.entries()].map(
+      ([key, games]) => {
+
+        const s = v111Calculate(games);
+
+        return [
+
+          String(key),
+
+          s.gp,
+          s.goals,
+          s.assists,
+          s.points,
+
+          v111Format(s.pointsPerGame),
+
+          v111Format(s.shotsPerGame),
+
+          s.shootingPct === null
+            ? "—"
+            : s.shootingPct.toFixed(1) + "%",
+
+          s.plusMinus,
+          s.ppp
+        ];
+      }
+    ));
+
+    note(
+      panel,
+      "Conference splits do not adjust " +
+      "for opponent strength."
+    );
+
+    container.appendChild(panel);
+  }
+
+  function v111Trends(container) {
+
+    const panel = section(
+      "Game-by-Game Performance Trends"
+    );
+
+    v111RangeControls(panel);
+
+    v111MetricControls(panel);
+
+    const controls = el(
+      "div", "spp-v82-controls"
+    );
+
+    v82Select(
+      controls,
+      "Rolling Average",
+      [
+        [3, "3 Games"],
+        [5, "5 Games"],
+        [10, "10 Games"]
+      ],
+      v111Rolling,
+      value => v111Rolling = Number(value)
+    );
+
+    panel.appendChild(controls);
+
+    panel.appendChild(
+      el("h3", "", v111Metrics[v111Metric])
+    );
+
+    v111Chart(
+
+      panel,
+
+      v111Selected(),
+
+      v111Metric,
+
+      v111Rolling
+    );
+
+    container.appendChild(panel);
+  }
+
+  function v111Condition(value) {
+
+    if (!Number.isFinite(value)) {
+      return false;
+    }
+
+    return v111Direction === "over"
+
+      ? value >= v111Target
+
+      : value <= v111Target;
+  }
+
+  function v111HitRates(container) {
+
+    const panel = section(
+      "Historical Hit Rates"
+    );
+
+    v111MetricControls(panel);
+
+    const controls = el(
+      "div", "spp-v82-controls"
+    );
+
+    v82Select(
+      controls,
+      "Direction",
+      [
+        ["over", "At or Above"],
+        ["under", "At or Below"]
+      ],
+      v111Direction,
+      value => v111Direction = value
+    );
+
+    const input = el("input");
+
+    input.type = "number";
+
+    input.step = "any";
+
+    input.value = v111Target;
+
+    input.style.cssText =
+      "background:#182235;color:white;" +
+      "border:1px solid #334155;" +
+      "padding:10px;border-radius:8px;";
+
+    input.setAttribute(
+      "aria-label", "Statistical threshold"
+    );
+
+    input.onchange = () => {
+
+      if (
+        input.value.trim() !== "" &&
+        Number.isFinite(Number(input.value))
+      ) {
+
+        v111Target = Number(input.value);
+      }
+
+      render();
+    };
+
+    const field = el(
+      "div", "spp-v82-control"
+    );
+
+    field.append(
+
+      el("span", "spp-muted", "Target"),
+
+      input
+    );
+
+    controls.appendChild(field);
+
+    panel.appendChild(controls);
+
+    const ranges = [
+
+      ["Last 5 Games",
+        v111Games().slice(0, 5)],
+
+      ["Last 10 Games",
+        v111Games().slice(0, 10)],
+
+      ["Last 20 Games",
+        v111Games().slice(0, 20)],
+
+      ["Current Season",
+        v111Current()],
+
+      ["College Career",
+        v111Games()]
+    ];
+
+    const rows = ranges.map(
+      ([label, games]) => {
+
+        const hits = games.filter(
+          game =>
+            v111Condition(game[v111Metric])
+        ).length;
+
+        const percentage = games.length
+
+          ? hits / games.length * 100
+
+          : null;
+
+        return [
+          label,
+          hits,
+          games.length,
+          percentage
+        ];
+      }
+    );
+
+    makeTable(panel, [
+
+      "Sample",
+      "Hits",
+      "Games",
+      "Hit Rate"
+
+    ], rows.map(row => [
+
+      row[0],
+      row[1],
+      row[2],
+
+      row[3] === null
+        ? "—"
+        : row[3].toFixed(1) + "%"
+    ]));
+
+    rows.forEach(row => {
+
+      const label = el(
+        "div", "",
+        row[0] + " — " +
+        (
+          row[3] === null
+            ? "—"
+            : row[3].toFixed(1) + "%"
+        )
+      );
+
+      label.style.margin = "14px 0 6px";
+
+      panel.appendChild(label);
+
+      const track = el("div");
+
+      track.style.cssText =
+        "height:14px;background:#334155;" +
+        "border-radius:6px;overflow:hidden;";
+
+      const bar = el("div");
+
+      bar.style.cssText =
+        "height:100%;background:#22c55e;";
+
+      bar.style.width =
+        (row[3] ?? 0) + "%";
+
+      track.appendChild(bar);
+
+      panel.appendChild(track);
+    });
+
+    note(
+      panel,
+      "Fictional historical frequencies. " +
+      "These are not predictions or " +
+      "actual betting probabilities."
+    );
+
+    container.appendChild(panel);
+  }
+
+  function v111Streak(games, condition) {
+
+    let current = 0;
+
+    for (const game of games) {
+
+      if (!condition(game)) break;
+
+      current++;
+    }
+
+    let longest = 0;
+    let streak = 0;
+
+    games.forEach(game => {
+
+      streak = condition(game)
+        ? streak + 1 : 0;
+
+      longest = Math.max(
+        longest, streak
+      );
+    });
+
+    return [current, longest];
+  }
+
+  function v111Streaks(container) {
+
+    const panel = section(
+      "Scoring Streaks — Current Season"
+    );
+
+    const games = v111Current();
+
+    const definitions = [
+
+      ["Point Streak",
+        game => game.points >= 1],
+
+      ["Goal Streak",
+        game => game.goals >= 1],
+
+      ["Assist Streak",
+        game => game.assists >= 1],
+
+      ["Multi-Point Streak",
+        game => game.points >= 2],
+
+      ["3+ Shot Streak",
+        game => game.shots >= 3],
+
+      ["Scoreless Streak",
+        game => game.points === 0]
+    ];
+
+    makeTable(panel, [
+
+      "Streak",
+      "Current",
+      "Longest"
+
+    ], definitions.map(
+      ([label, condition]) => [
+
+        label,
+
+        ...v111Streak(games, condition)
+      ]
+    ));
+
+    container.appendChild(panel);
+  }
+
+  function v111Consistency(container) {
+
+    const panel = section(
+      "Scoring Consistency"
+    );
+
+    v111RangeControls(panel);
+
+    const games = v111Selected();
+
+    const values = games.map(
+      game => game[v111Metric]
+    );
+
+    const mean = values.reduce(
+      (sum, value) => sum + value, 0
+    ) / values.length;
+
+    const deviation = Math.sqrt(
+      values.reduce(
+        (sum, value) =>
+          sum + (value - mean) ** 2,
+        0
+      ) / values.length
+    );
+
+    const sorted = [...values].sort(
+      (a, b) => a - b
+    );
+
+    const middle = Math.floor(
+      sorted.length / 2
+    );
+
+    const median = sorted.length % 2
+
+      ? sorted[middle]
+
+      : (
+        sorted[middle - 1] +
+        sorted[middle]
+      ) / 2;
+
+    panel.appendChild(
+      el("h3", "", v111Metrics[v111Metric])
+    );
+
+    statGrid(panel, [
+
+      ["Sample Size", values.length],
+
+      ["Game Average", v111Format(mean)],
+
+      ["Median", v111Format(median)],
+
+      ["Standard Deviation",
+        v111Format(deviation)],
+
+      ["Minimum", Math.min(...values)],
+
+      ["Maximum", Math.max(...values)]
+    ]);
+
+    note(
+      panel,
+      "Standard deviation measures variability. " +
+      "Lower variability does not automatically " +
+      "indicate better performance."
+    );
+
+    container.appendChild(panel);
+  }
+
+  function v111Milestones(container) {
+
+    const panel = section(
+      "College Career Milestones"
+    );
+
+    const s = v111Calculate(
+      v111Games()
+    );
+
+    const milestones = [
+
+      ["100 Career Games", s.gp, 100],
+
+      ["50 Career Goals", s.goals, 50],
+
+      ["100 Career Points", s.points, 100],
+
+      ["150 Career Points", s.points, 150],
+
+      ["200 Career Points", s.points, 200]
+    ];
+
+    milestones.forEach(
+      ([label, value, target]) => {
+
+        const heading = el(
+          "div", "",
+          label + " — " +
+          value + " / " + target
+        );
+
+        heading.style.margin = "14px 0 6px";
+
+        panel.appendChild(heading);
+
+        const track = el("div");
+
+        track.style.cssText =
+          "height:14px;background:#334155;" +
+          "border-radius:6px;overflow:hidden;";
+
+        const bar = el("div");
+
+        bar.style.cssText =
+          "height:100%;background:" +
+          (value >= target
+            ? "#22c55e" : "#38bdf8") +
+          ";";
+
+        bar.style.width =
+          Math.min(
+            100, value / target * 100
+          ) + "%";
+
+        track.appendChild(bar);
+
+        panel.appendChild(track);
+      }
+    );
+
+    container.appendChild(panel);
+  }
+
+  function v111Analytics(container) {
+
+    v111HitRates(container);
+
+    v111Streaks(container);
+
+    v111Consistency(container);
+
+    v111Milestones(container);
+  }
+
+  function v111Awards(container) {
+
+    const panel = section(
+      "College Hockey Awards Framework"
+    );
+
+    makeTable(panel, [
+
+      "Award / Recognition",
+      "Status"
+
+    ], [
+
+      ["Hobey Baker Award",
+        "Verified records pending"],
+
+      ["Conference Player of the Year",
+        "Verified records pending"],
+
+      ["Conference Rookie of the Year",
+        "Verified records pending"],
+
+      ["All-American Selection",
+        "Verified records pending"],
+
+      ["All-Conference Selection",
+        "Verified records pending"],
+
+      ["NCAA Tournament Recognition",
+        "Verified records pending"]
+    ]);
+
+    note(
+      panel,
+      "No awards or nominations are assigned " +
+      "to actual players in this demo."
+    );
+
+    container.appendChild(panel);
+  }
+
+  function v111RenderLab(container) {
+
+    const banner = el(
+      "div", "spp-v85-banner"
+    );
+
+    banner.appendChild(
+      el(
+        "h3", "",
+        "NCAA MEN'S HOCKEY — FORWARD DEMO"
+      )
+    );
+
+    note(
+      banner,
+      "All statistics, birthdays, opponents " +
+      "and career records below are fictional. " +
+      "They do not describe the real player " +
+      "shown in the profile header."
+    );
+
+    container.appendChild(banner);
+
+    const controls = el(
+      "div", "spp-v82-controls"
+    );
+
+    v82Select(
+      controls,
+      "Forward Position",
+      Object.entries(v111Positions),
+      v111Position,
+      value => v111Position = value
+    );
+
+    container.appendChild(controls);
+
+    const navigation = el(
+      "div", "spp-v85-tabs"
+    );
+
+    v111Tabs.forEach(name => {
+
+      const button = el(
+
+        "button",
+
+        "spp-tab" +
+          (v111Tab === name ? " active" : ""),
+
+        name
+      );
+
+      button.onclick = () => {
+
+        v111Tab = name;
+
+        render();
+      };
+
+      navigation.appendChild(button);
+    });
+
+    container.appendChild(navigation);
+
+    switch (v111Tab) {
+
+      case "Overview":
+        v111Overview(container);
+        break;
+
+      case "Season Stats":
+        v111Season(container);
+        break;
+
+      case "Career Stats":
+        v111Career(container);
+        break;
+
+      case "Game Logs":
+        v111Logs(container);
+        break;
+
+      case "Splits":
+        v111Splits(container);
+        break;
+
+      case "Trends":
+        v111Trends(container);
+        break;
+
+      case "Analytics":
+        v111Analytics(container);
+        break;
+
+      case "Awards":
+        v111Awards(container);
+        break;
+    }
+
+    note(
+      container,
+      "Source: Sports Edge fictional " +
+      "college hockey development dataset. " +
+      "No new external API requests."
+    );
+  }
+
+  const v111PreviousTabs = renderTabs;
+
+  renderTabs = function(container) {
+
+    v111PreviousTabs(container);
+
+    if (!v111IsCollegeHockey()) return;
+
+    const navigation = container.querySelector(
+      ".spp-tabs"
+    );
+
+    if (!navigation) return;
+
+    const button = el(
+
+      "button",
+
+      "spp-tab" +
+        (
+          activeTab === "College Forward Lab"
+            ? " active" : ""
+        ),
+
+      "College Forward Lab"
+    );
+
+    button.onclick = () => {
+
+      activeTab = "College Forward Lab";
+
+      render();
+    };
+
+    navigation.appendChild(button);
+  };
+
+  const v111PreviousFutureTab =
+    renderFutureTab;
+
+  renderFutureTab = function(container) {
+
+    if (
+      v111IsCollegeHockey() &&
+      activeTab === "College Forward Lab"
+    ) {
+
+      v111RenderLab(container);
+
+      return;
+    }
+
+    v111PreviousFutureTab(container);
+  };
+
+  const v111PreviousOpen =
+    window.openSportsEdgePlayerProfile;
+
+  window.openSportsEdgePlayerProfile =
+    function(player) {
+
+      v111Tab = "Overview";
+      v111Position = "C";
+      v111Range = 10;
+      v111Metric = "points";
+      v111Target = 1;
+      v111Direction = "over";
+      v111Rolling = 5;
+      v111Split = "conference";
+      v111CareerMode = "season";
+
+      return v111PreviousOpen(player);
+    };
+
   console.log(
-    "Sports Edge Player Profiles V10.7.1 loaded."
+    "Sports Edge Player Profiles V11.1 loaded."
   );
+
 
 
 
