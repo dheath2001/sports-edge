@@ -1134,7 +1134,37 @@
       "Player";
   }
 
-  function renderPlayerStats() {
+    function renderPlayerStats() {
+
+    if (activeGame?.league === "NCAA Men's Hockey") {
+
+      const panel = section("NCAA Hockey Player Analytics");
+
+      panel.style.textAlign = "center";
+      panel.style.padding = "50px 20px";
+
+      const heading = el("h2", "", "Coming Soon");
+
+      heading.style.color = "#43a5ff";
+      heading.style.fontSize = "30px";
+      heading.style.margin = "20px 0";
+
+      const description = el(
+        "p",
+        "muted",
+        "Detailed player statistics, career profiles, advanced analytics and player comparisons are currently in development."
+      );
+
+      description.style.maxWidth = "550px";
+      description.style.margin = "15px auto";
+      description.style.lineHeight = "1.8";
+
+      panel.append(heading, description);
+      root.appendChild(panel);
+
+      return;
+    }
+
     if (selectedPlayer) {
       renderPlayerBreakdown();
       return;
