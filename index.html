@@ -129,7 +129,7 @@ footer {
 
 <section id="home-page">
   <h1>Today's Games</h1>
-  <p class="muted">Live scores, upcoming matchups and sports analytics across all leagues.</p>
+  <p class="muted">Live NFL and NHL scores, upcoming matchups and advanced sports analytics.</p>
   <div class="panel">
     <div class="controls">
       <input id="home-search" placeholder="Search teams or matchups...">
@@ -159,7 +159,7 @@ footer {
   <div id="home-games"></div>
   <div class="panel">
     <h2>Find Your Team</h2>
-    <p class="muted">Search every league and add teams to your favourites.</p>
+    <p class="muted">Search all 64 NFL and NHL teams and add your favourites.</p>
     <input id="team-search" placeholder="Search for any team...">
     <div id="team-search-results" class="team-grid" style="margin-top:15px;"></div>
   </div>
@@ -520,7 +520,7 @@ async function refreshScores() {
   games = updated;
   checkFavoriteScoreChanges();
 
-  status.textContent = successful + " of 4 league feeds available • Updated " +
+  status.textContent = successful + " of " + ids.length + " league feeds available • Updated " +
     new Date().toLocaleTimeString();
 
   renderHomeGames();
@@ -638,14 +638,18 @@ function renderFavorites() {
 
   container.replaceChildren();
 
-  if (!favorites.length) {
+  if (!favorites.some(name =>
+  [...nfl, ...nhl].some(team => team[0] === name)
+)) {
     section.classList.add("hidden");
     return;
   }
 
   section.classList.remove("hidden");
 
-  favorites.forEach(name => {
+  favorites.filter(name =>
+  [...nfl, ...nhl].some(team => team[0] === name)
+).forEach(name => {
     const card = createElement("div","team-card");
     const remove = createElement("button","favorite","★");
     remove.addEventListener("click",() => toggleFavorite(name));
