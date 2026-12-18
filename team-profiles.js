@@ -7475,7 +7475,1821 @@
     "Sports Edge Team Profiles V12.5 loaded successfully."
   );
 
+
+  /* ==========================================
+     V12.6 — ADVANCED TEAM COMPARISONS
+     FICTIONAL DEMONSTRATION DATA ONLY
+  ========================================== */
+
+  let v126Opponent = "";
+  let v126Year = 2026;
+  let v126Range = 0;
+  let v126Venue = "All";
+  let v126Metric = "";
+  let v126Target = null;
+  let v126Direction = "over";
+
+  function v126Hockey() {
+    return selectedTeam?.league === "NHL";
+  }
+
+  function v126Teams() {
+    return (
+      v126Hockey() ? nhl : nfl
+    ).map(team => team[0]);
+  }
+
+  function v126Games(name,year=v126Year) {
+
+    if(v126Hockey()) {
+      return v122BuildGames(
+        name,
+        year,
+        year===2026 ? 32 : 82
+      );
+    }
+
+    return v123BuildGames(
+      name,
+      year,
+      year===2026 ? 14 : 17
+    );
+  }
+
+  function v126Calculate(list) {
+
+    if(!list.length) return null;
+
+    return v126Hockey()
+      ? v122Calculate(list)
+      : v123Calculate(list);
+  }
+
+  function v126Sample(name) {
+
+    const list=v126Games(name)
+      .filter(game =>
+        v126Venue==="All" ||
+        game.venue===v126Venue
+      );
+
+    return v126Range
+      ? list.slice(0,v126Range)
+      : list;
+  }
+
+  function v126Format(value,pct=false) {
+
+    return Number.isFinite(value)
+      ? value.toFixed(2)+(pct?"%":"")
+      : "—";
+  }
+
+  /* METRIC DEFINITIONS */
+
+  function v126Definitions() {
+
+    if(v126Hockey()) {
+
+      return [
+
+        ["pointPct","Points Percentage",
+          "Overall",true,true],
+
+        ["winPct","Win Percentage",
+          "Overall",true,true],
+
+        ["gpg","Goals / Game",
+          "Offense",true,false],
+
+        ["sfpg","Shots / Game",
+          "Offense",true,false],
+
+        ["shPct","Shooting Percentage",
+          "Offense",true,true],
+
+        ["gapg","Goals Against / Game",
+          "Defense",false,false],
+
+        ["sapg","Shots Against / Game",
+          "Defense",false,false],
+
+        ["svPct","Save Percentage",
+          "Defense",true,true],
+
+        ["ppPct","Power Play Percentage",
+          "Special Teams",true,true],
+
+        ["pkPct","Penalty Kill Percentage",
+          "Special Teams",true,true],
+
+        ["shotShare","Shot Share",
+          "Possession",true,true]
+
+      ];
+    }
+
+    return [
+
+      ["winPct","Win Percentage",
+        "Overall",true,true],
+
+      ["ppg","Points / Game",
+        "Offense",true,false],
+
+      ["ypg","Total Yards / Game",
+        "Offense",true,false],
+
+      ["passpg","Passing Yards / Game",
+        "Offense",true,false],
+
+      ["rushpg","Rushing Yards / Game",
+        "Offense",true,false],
+
+      ["ypp","Yards / Play",
+        "Offense",true,false],
+
+      ["thirdPct","Third Down Percentage",
+        "Efficiency",true,true],
+
+      ["redPct","Red Zone TD Percentage",
+        "Efficiency",true,true],
+
+      ["papg","Points Allowed / Game",
+        "Defense",false,false],
+
+      ["yapg","Yards Allowed / Game",
+        "Defense",false,false],
+
+      ["passAllowedpg","Passing Yards Allowed / Game",
+        "Defense",false,false],
+
+      ["rushAllowedpg","Rushing Yards Allowed / Game",
+        "Defense",false,false],
+
+      ["sackspg","Sacks / Game",
+        "Defense",true,false]
+
+    ];
+  }
+
+  /* CONTROLS */
+
+  function v126Controls(parent) {
+
+    const controls=el(
+      "div",
+      "stp-v122-controls"
+    );
+
+    parent.appendChild(controls);
+
+    return controls;
+  }
+
+  function v126Select(
+    parent,label,options,value,callback
+  ) {
+
+    v125Select(
+      parent,
+      label,
+      options,
+      value,
+      callback
+    );
+  }
+
+  /* LEAGUE RANKINGS */
+
+  function v126LeaguePool() {
+
+    return v126Teams().map(name=>({
+
+      name,
+
+      stats:v126Calculate(
+        v126Sample(name)
+      )
+
+    })).filter(team=>team.stats);
+  }
+
+  function v126Rank(
+    pool,name,key,higher=true
+  ) {
+
+    const eligible=pool.filter(team=>
+      Number.isFinite(team.stats[key])
+    );
+
+    const current=eligible.find(
+      team=>team.name===name
+    );
+
+    if(!current) return null;
+
+    const value=current.stats[key];
+
+    const rank=1+eligible.filter(team=>
+
+      higher
+        ? team.stats[key]>value
+        : team.stats[key]<value
+
+    ).length;
+
+    return {
+      rank,
+      count:eligible.length
+    };
+  }
+
+  function v126RankText(rank) {
+
+    return rank
+      ? "#"+rank.rank+" / "+rank.count
+      : "—";
+  }
+
+  function v126Percentile(
+    pool,name,key,higher
+  ) {
+
+    const eligible=pool.filter(team=>
+      Number.isFinite(team.stats[key])
+    );
+
+    const current=eligible.find(
+      team=>team.name===name
+    );
+
+    if(!current || eligible.length<2) {
+      return null;
+    }
+
+    const others=eligible.filter(
+      team=>team.name!==name
+    );
+
+    const value=current.stats[key];
+
+    let score=0;
+
+    others.forEach(team=>{
+
+      const other=team.stats[key];
+
+      if(other===value) {
+        score+=0.5;
+      } else if(
+        higher ? value>other : value<other
+      ) {
+        score+=1;
+      }
+    });
+
+    return score/others.length*100;
+  }
+
+  /* COMPARISON TEAM CARDS */
+
+  function v126Header(parent,names,stats) {
+
+    const grid=el(
+      "div",
+      "stp-v122-compare"
+    );
+
+    names.forEach((name,index)=>{
+
+      const card=el(
+        "div",
+        "stp-v122-team"
+      );
+
+      const color=String(
+        teamColors[name] ||
+        (index===0?"164E85":"854D24")
+      ).replace(/^#/,"");
+
+      card.style.background=
+        "linear-gradient(135deg,#"+
+        color+",#111827)";
+
+      const title=el(
+        "h2","",initials(name)
+      );
+
+      title.style.fontSize="32px";
+
+      const record=el(
+        "div","",
+        stats[index]?.record || "—"
+      );
+
+      record.style.fontSize="28px";
+      record.style.margin="15px 0";
+
+      card.append(
+
+        title,
+
+        el("h3","",name),
+
+        record,
+
+        el("div","stp-muted",
+          (stats[index]?.gp || 0)+
+          " sample games"),
+
+        el("div","",
+          v126Format(
+            stats[index]?.winPct,true
+          )+" Win Percentage")
+
+      );
+
+      card.style.borderBottom=
+        "4px solid "+
+        (index===0?"#43a5ff":"#fb923c");
+
+      grid.appendChild(card);
+    });
+
+    parent.appendChild(grid);
+  }
+
+  /* RADAR CHART */
+
+  function v126RadarAxes() {
+
+    return v126Hockey()
+
+      ? [
+          ["gpg","Scoring",true],
+          ["sfpg","Shots",true],
+          ["ppPct","Power Play",true],
+          ["pkPct","Penalty Kill",true],
+          ["gapg","Defense",false],
+          ["svPct","Save %",true]
+        ]
+
+      : [
+          ["ppg","Scoring",true],
+          ["passpg","Passing",true],
+          ["rushpg","Rushing",true],
+          ["thirdPct","Third Down",true],
+          ["papg","Defense",false],
+          ["sackspg","Pass Rush",true]
+        ];
+  }
+
+  function v126Radar(container,names,pool) {
+
+    const panel=section(
+      "Relative Team Strengths"
+    );
+
+    const axes=v126RadarAxes();
+
+    const values=names.map(name=>
+
+      axes.map(([key,label,higher])=>
+
+        v126Percentile(
+          pool,name,key,higher
+        )
+      )
+    );
+
+    if(values.some(row=>
+      row.some(value=>value===null)
+    )) {
+
+      panel.appendChild(el(
+        "p","stp-muted",
+        "Insufficient sample data for radar chart."
+      ));
+
+      container.appendChild(panel);
+
+      return;
+    }
+
+    const svg=v125SVG("svg",{
+
+      viewBox:"0 0 700 460",
+
+      width:"100%",
+
+      role:"img",
+
+      "aria-label":
+        "Fictional league percentile radar chart"
+    });
+
+    const cx=350;
+    const cy=225;
+    const radius=150;
+
+    function point(index,value) {
+
+      const angle=
+        -Math.PI/2+
+        index*Math.PI*2/axes.length;
+
+      const distance=
+        radius*value/100;
+
+      return [
+        cx+Math.cos(angle)*distance,
+        cy+Math.sin(angle)*distance
+      ];
+    }
+
+    [20,40,60,80,100].forEach(level=>{
+
+      svg.appendChild(v125SVG(
+        "polygon",{
+
+          points:axes.map(
+            (_,i)=>point(i,level).join(",")
+          ).join(" "),
+
+          fill:"none",
+
+          stroke:"#344155",
+
+          "stroke-width":1
+        }
+      ));
+
+      const label=v125SVG("text",{
+
+        x:cx+5,
+
+        y:cy-radius*level/100,
+
+        fill:"#64748b",
+
+        "font-size":10
+      });
+
+      label.textContent=level;
+
+      svg.appendChild(label);
+    });
+
+    axes.forEach(([key,label],i)=>{
+
+      const end=point(i,100);
+
+      svg.appendChild(v125SVG(
+        "line",{
+
+          x1:cx,
+          y1:cy,
+          x2:end[0],
+          y2:end[1],
+
+          stroke:"#344155"
+        }
+      ));
+
+      const position=point(i,125);
+
+      const text=v125SVG("text",{
+
+        x:position[0],
+
+        y:position[1]+4,
+
+        fill:"#cbd5e1",
+
+        "font-size":13,
+
+        "text-anchor":"middle"
+      });
+
+      text.textContent=label;
+
+      svg.appendChild(text);
+    });
+
+    const colors=[
+      "#43a5ff",
+      "#fb923c"
+    ];
+
+    values.forEach((row,index)=>{
+
+      svg.appendChild(v125SVG(
+        "polygon",{
+
+          points:row.map(
+            (value,i)=>
+              point(i,value).join(",")
+          ).join(" "),
+
+          fill:colors[index],
+
+          "fill-opacity":0.14,
+
+          stroke:colors[index],
+
+          "stroke-width":3
+        }
+      ));
+
+      row.forEach((value,i)=>{
+
+        const position=point(i,value);
+
+        const circle=v125SVG(
+          "circle",{
+
+            cx:position[0],
+            cy:position[1],
+
+            r:5,
+
+            fill:colors[index]
+          }
+        );
+
+        const tooltip=v125SVG("title");
+
+        tooltip.textContent=
+
+          names[index]+" • "+
+          axes[i][1]+" • "+
+          value.toFixed(1)+
+          " percentile";
+
+        circle.appendChild(tooltip);
+
+        svg.appendChild(circle);
+      });
+    });
+
+    const wrapper=el("div");
+
+    wrapper.style.maxWidth="750px";
+    wrapper.style.margin="auto";
+
+    wrapper.appendChild(svg);
+
+    panel.appendChild(wrapper);
+
+    const legend=el(
+      "div",
+      "stp-v122-legend"
+    );
+
+    names.forEach((name,i)=>{
+
+      const label=el("span","",name);
+
+      label.style.color=colors[i];
+      label.style.fontWeight="bold";
+
+      legend.appendChild(label);
+    });
+
+    panel.appendChild(legend);
+
+    panel.appendChild(el(
+      "p","stp-muted",
+      "Each axis represents a 0–100 percentile within the available fictional league sample. Higher is better. Defensive metrics are reversed where lower raw values are preferable. These are not official team ratings."
+    ));
+
+    v122Table(panel,[
+
+      "Category",
+      names[0],
+      names[1]
+
+    ],axes.map((axis,i)=>[
+
+      axis[1],
+
+      values[0][i].toFixed(1),
+
+      values[1][i].toFixed(1)
+
+    ]));
+
+    container.appendChild(panel);
+  }
+
+  /* STATISTICAL COMPARISON TABLES */
+
+  function v126StatTables(
+    container,names,stats,pool
+  ) {
+
+    const definitions=v126Definitions();
+
+    const categories=[
+      ...new Set(
+        definitions.map(item=>item[2])
+      )
+    ];
+
+    categories.forEach(category=>{
+
+      const panel=section(
+        category+" Comparison"
+      );
+
+      const rows=definitions
+
+        .filter(item=>item[2]===category)
+
+        .map(([key,label,group,higher,pct])=>{
+
+          const a=stats[0]?.[key];
+
+          const b=stats[1]?.[key];
+
+          let advantage="—";
+
+          if(
+            Number.isFinite(a) &&
+            Number.isFinite(b)
+          ) {
+
+            advantage=a===b
+
+              ? "Even"
+
+              : (higher?a>b:a<b)
+
+                ? names[0]
+
+                : names[1];
+          }
+
+          return [
+
+            label,
+
+            v126Format(a,pct),
+
+            v126RankText(
+              v126Rank(
+                pool,names[0],key,higher
+              )
+            ),
+
+            v126Format(b,pct),
+
+            v126RankText(
+              v126Rank(
+                pool,names[1],key,higher
+              )
+            ),
+
+            advantage
+          ];
+        });
+
+      v122Table(panel,[
+
+        "Statistic",
+
+        names[0],
+        "Demo Rank",
+
+        names[1],
+        "Demo Rank",
+
+        "Statistical Advantage"
+
+      ],rows);
+
+      container.appendChild(panel);
+    });
+
+    const note=section(
+      "Ranking Methodology"
+    );
+
+    note.appendChild(el(
+      "p","stp-muted",
+
+      "Rankings compare the same season, venue and game-range filters across "+
+      pool.length+
+      " teams with available sample data. Statistical advantage refers only to the selected metric, not a prediction of the winning team."
+    ));
+
+    container.appendChild(note);
+  }
+
+  /* TEAM STRENGTHS AND WEAKNESSES */
+
+  function v126Strengths(
+    container,names,pool
+  ) {
+
+    const panel=section(
+      "Team Strengths & Weaknesses"
+    );
+
+    const grid=el(
+      "div",
+      "stp-v122-compare"
+    );
+
+    names.forEach((name,index)=>{
+
+      const card=el("div");
+
+      Object.assign(card.style,{
+
+        padding:"18px",
+
+        background:"#111827",
+
+        border:"1px solid #26344b",
+
+        borderRadius:"12px"
+
+      });
+
+      const heading=el("h3","",name);
+
+      heading.style.color=
+        index===0
+          ? "#43a5ff"
+          : "#fb923c";
+
+      card.appendChild(heading);
+
+      const ranked=v126Definitions()
+
+        .map(([key,label,group,higher])=>({
+
+          label,
+
+          percentile:v126Percentile(
+            pool,name,key,higher
+          ),
+
+          rank:v126Rank(
+            pool,name,key,higher
+          )
+        }))
+
+        .filter(item=>
+          item.percentile!==null
+        )
+
+        .sort((a,b)=>
+          b.percentile-a.percentile
+        );
+
+      [
+
+        ["Highest Relative Metrics",
+          ranked.slice(0,3),
+          "#4ade80"],
+
+        ["Lowest Relative Metrics",
+          [...ranked].reverse().slice(0,3),
+          "#f87171"]
+
+      ].forEach(([label,items,color])=>{
+
+        const title=el("h4","",label);
+
+        title.style.color=color;
+
+        card.appendChild(title);
+
+        items.forEach(item=>{
+
+          const row=el(
+            "p","",
+            item.label+" • "+
+            v126RankText(item.rank)
+          );
+
+          card.appendChild(row);
+        });
+      });
+
+      grid.appendChild(card);
+    });
+
+    panel.appendChild(grid);
+
+    panel.appendChild(el(
+      "p","stp-muted",
+      "These strengths and weaknesses are relative to the selected fictional league sample."
+    ));
+
+    container.appendChild(panel);
+  }
+
+  /* RECENT FORM AND VENUE SPLITS */
+
+  function v126SummaryRow(list) {
+
+    const stats=v126Calculate(list);
+
+    if(!stats) {
+      return ["0","—","—","—","—"];
+    }
+
+    return [
+
+      stats.gp,
+
+      stats.record,
+
+      v126Format(stats.winPct,true),
+
+      v126Format(
+        v126Hockey()
+          ? stats.gpg
+          : stats.ppg
+      ),
+
+      v126Format(
+        v126Hockey()
+          ? stats.gapg
+          : stats.papg
+      )
+    ];
+  }
+
+  function v126Recent(container,names) {
+
+    const panel=section(
+      "Recent Form Comparison"
+    );
+
+    const rows=[];
+
+    const ranges=v126Hockey()
+      ? [5,10,20,0]
+      : [3,5,10,0];
+
+    names.forEach(name=>{
+
+      const list=v126Games(name)
+        .filter(game=>
+          v126Venue==="All" ||
+          game.venue===v126Venue
+        );
+
+      ranges.forEach(range=>{
+
+        rows.push([
+
+          name,
+
+          range
+            ? "Last "+range
+            : "Full Sample",
+
+          ...v126SummaryRow(
+            range
+              ? list.slice(0,range)
+              : list
+          )
+        ]);
+      });
+    });
+
+    v122Table(panel,[
+
+      "Team",
+      "Range",
+      "GP",
+      "Record",
+      "Win %",
+      "Scored/G",
+      "Allowed/G"
+
+    ],rows);
+
+    container.appendChild(panel);
+
+    const venue=section(
+      "Home & Away Comparison"
+    );
+
+    const venueRows=[];
+
+    names.forEach(name=>{
+
+      ["Home","Away"].forEach(location=>{
+
+        venueRows.push([
+
+          name,
+
+          location,
+
+          ...v126SummaryRow(
+            v126Games(name)
+              .filter(game=>
+                game.venue===location
+              )
+          )
+        ]);
+      });
+    });
+
+    v122Table(venue,[
+
+      "Team",
+      "Venue",
+      "GP",
+      "Record",
+      "Win %",
+      "Scored/G",
+      "Allowed/G"
+
+    ],venueRows);
+
+    venue.appendChild(el(
+      "p","stp-muted",
+      "Home and away splits use the full selected sample season."
+    ));
+
+    container.appendChild(venue);
+  }
+
+  /* HISTORICAL SEASON COMPARISONS */
+
+  function v126History(container,names) {
+
+    const panel=section(
+      "Historical Season Comparison"
+    );
+
+    const rows=[];
+
+    const series=[[],[]];
+
+    for(let year=2021;year<=2026;year++) {
+
+      const stats=names.map(name=>
+
+        v126Calculate(
+          v126Games(name,year)
+        )
+      );
+
+      stats.forEach((s,i)=>{
+
+        series[i].push({
+
+          year,
+
+          value:v126Hockey()
+            ? s?.pointPct
+            : s?.winPct
+
+        });
+      });
+
+      rows.push([
+
+        v126Hockey()
+          ? year+"-"+String(year+1).slice(-2)
+          : year,
+
+        stats[0]?.record || "—",
+
+        stats[1]?.record || "—",
+
+        v126Format(
+          stats[0]?.winPct,true
+        ),
+
+        v126Format(
+          stats[1]?.winPct,true
+        ),
+
+        v126Format(
+          v126Hockey()
+            ? stats[0]?.gpg
+            : stats[0]?.ppg
+        ),
+
+        v126Format(
+          v126Hockey()
+            ? stats[1]?.gpg
+            : stats[1]?.ppg
+        )
+      ]);
+    }
+
+    const svg=v125SVG("svg",{
+
+      viewBox:"0 0 800 320",
+
+      width:"100%",
+
+      role:"img",
+
+      "aria-label":
+        "Fictional historical team performance"
+    });
+
+    const x=i=>65+i*135;
+
+    const y=value=>265-value*2.25;
+
+    [0,20,40,60,80,100].forEach(tick=>{
+
+      svg.appendChild(v125SVG(
+        "line",{
+
+          x1:65,
+          x2:740,
+
+          y1:y(tick),
+          y2:y(tick),
+
+          stroke:"#344155",
+
+          "stroke-dasharray":"4 4"
+        }
+      ));
+
+      const text=v125SVG("text",{
+
+        x:53,
+
+        y:y(tick)+4,
+
+        fill:"#9aa9bd",
+
+        "font-size":11,
+
+        "text-anchor":"end"
+      });
+
+      text.textContent=tick+"%";
+
+      svg.appendChild(text);
+    });
+
+    series[0].forEach((item,i)=>{
+
+      const text=v125SVG("text",{
+
+        x:x(i),
+
+        y:290,
+
+        fill:"#9aa9bd",
+
+        "font-size":12,
+
+        "text-anchor":"middle"
+      });
+
+      text.textContent=item.year;
+
+      svg.appendChild(text);
+    });
+
+    series.forEach((items,index)=>{
+
+      const color=index===0
+        ? "#43a5ff"
+        : "#fb923c";
+
+      const valid=items
+        .map((item,i)=>({...item,i}))
+        .filter(item=>
+          Number.isFinite(item.value)
+        );
+
+      svg.appendChild(v125SVG(
+        "polyline",{
+
+          points:valid.map(item=>
+
+            x(item.i)+","+y(item.value)
+
+          ).join(" "),
+
+          fill:"none",
+
+          stroke:color,
+
+          "stroke-width":3
+        }
+      ));
+
+      valid.forEach(item=>{
+
+        const circle=v125SVG(
+          "circle",{
+
+            cx:x(item.i),
+
+            cy:y(item.value),
+
+            r:5,
+
+            fill:color
+          }
+        );
+
+        const tooltip=v125SVG("title");
+
+        tooltip.textContent=
+
+          names[index]+" • "+
+          item.year+" • "+
+          item.value.toFixed(1)+"%";
+
+        circle.appendChild(tooltip);
+
+        svg.appendChild(circle);
+      });
+    });
+
+    panel.appendChild(el(
+      "h3","",
+
+      v126Hockey()
+        ? "Historical Points Percentage"
+        : "Historical Win Percentage"
+    ));
+
+    panel.appendChild(svg);
+
+    const legend=el(
+      "div",
+      "stp-v122-legend"
+    );
+
+    names.forEach((name,i)=>{
+
+      const item=el("span","",name);
+
+      item.style.color=
+        i===0?"#43a5ff":"#fb923c";
+
+      legend.appendChild(item);
+    });
+
+    panel.appendChild(legend);
+
+    v122Table(panel,[
+
+      "Season",
+
+      names[0]+" Record",
+
+      names[1]+" Record",
+
+      names[0]+" Win %",
+
+      names[1]+" Win %",
+
+      names[0]+" Scored/G",
+
+      names[1]+" Scored/G"
+
+    ],rows.reverse());
+
+    panel.appendChild(el(
+      "p","stp-muted",
+      "Historical comparisons use full fictional season samples. The 2026 sample is shorter than previous seasons."
+    ));
+
+    container.appendChild(panel);
+  }
+
+  /* CONSISTENCY ANALYTICS */
+
+  function v126Deviation(list,key) {
+
+    if(!list.length) return null;
+
+    const values=list.map(
+      game=>game[key]
+    );
+
+    if(values.some(value=>
+      !Number.isFinite(value)
+    )) return null;
+
+    const average=values.reduce(
+      (sum,value)=>sum+value,0
+    )/values.length;
+
+    return Math.sqrt(
+
+      values.reduce((sum,value)=>
+
+        sum+(value-average)**2,
+
+        0
+
+      )/values.length
+    );
+  }
+
+  function v126Consistency(
+    container,names,samples
+  ) {
+
+    const panel=section(
+      "Statistical Consistency"
+    );
+
+    const metrics=v126Hockey()
+
+      ? [
+          ["gf","Goals Scored"],
+          ["ga","Goals Allowed"],
+          ["sf","Shots on Goal"],
+          ["sa","Shots Against"]
+        ]
+
+      : [
+          ["pf","Points Scored"],
+          ["pa","Points Allowed"],
+          ["yards","Offensive Yards"],
+          ["pass","Passing Yards"],
+          ["rush","Rushing Yards"]
+        ];
+
+    const rows=metrics.map(([key,label])=>{
+
+      const values=samples.map(list=>
+
+        v126Deviation(list,key)
+      );
+
+      let consistent="—";
+
+      if(values.every(Number.isFinite)) {
+
+        consistent=values[0]===values[1]
+
+          ? "Even"
+
+          : values[0]<values[1]
+
+            ? names[0]
+
+            : names[1];
+      }
+
+      return [
+
+        label,
+
+        v126Format(values[0]),
+
+        v126Format(values[1]),
+
+        consistent
+      ];
+    });
+
+    v122Table(panel,[
+
+      "Statistic",
+
+      names[0]+" SD",
+
+      names[1]+" SD",
+
+      "Lower Variation"
+
+    ],rows);
+
+    panel.appendChild(el(
+      "p","stp-muted",
+      "SD means standard deviation. Lower values indicate less game-to-game variation, not necessarily better performance."
+    ));
+
+    container.appendChild(panel);
+  }
+
+  /* CUSTOM STATISTICAL HIT RATES */
+
+  function v126HitMetrics() {
+
+    return v126Hockey()
+
+      ? [
+          ["gf","Goals Scored",2.5],
+          ["ga","Goals Allowed",2.5],
+          ["sf","Shots on Goal",29.5],
+          ["sa","Shots Against",29.5],
+          ["diff","Goal Differential",0]
+        ]
+
+      : [
+          ["pf","Points Scored",24.5],
+          ["pa","Points Allowed",24.5],
+          ["yards","Offensive Yards",349.5],
+          ["pass","Passing Yards",249.5],
+          ["rush","Rushing Yards",124.5],
+          ["sacks","Defensive Sacks",2.5],
+          ["diff","Point Differential",0]
+        ];
+  }
+
+  function v126HitRates(
+    container,names
+  ) {
+
+    const panel=section(
+      "Comparative Statistical Hit Rates"
+    );
+
+    const metrics=v126HitMetrics();
+
+    if(!metrics.some(item=>
+      item[0]===v126Metric
+    )) {
+
+      v126Metric=metrics[0][0];
+
+      v126Target=metrics[0][2];
+    }
+
+    const controls=v126Controls(panel);
+
+    v126Select(
+
+      controls,
+
+      "Statistic",
+
+      metrics.map(
+        ([key,label])=>[key,label]
+      ),
+
+      v126Metric,
+
+      value=>{
+
+        v126Metric=value;
+
+        v126Target=metrics.find(
+          item=>item[0]===value
+        )[2];
+      }
+    );
+
+    v126Select(
+
+      controls,
+
+      "Condition",
+
+      [
+        ["over","Over"],
+        ["under","Under"],
+        ["atleast","At Least"],
+        ["atmost","At Most"]
+      ],
+
+      v126Direction,
+
+      value=>v126Direction=value
+    );
+
+    const label=el(
+      "label",
+      "stp-v122-control",
+      "Statistical Target"
+    );
+
+    const input=el("input");
+
+    input.type="number";
+    input.step="0.5";
+    input.value=v126Target;
+
+    input.onchange=()=>{
+
+      if(
+        input.value!=="" &&
+        Number.isFinite(
+          Number(input.value)
+        )
+      ) {
+
+        v126Target=Number(input.value);
+
+        render();
+      }
+    };
+
+    label.appendChild(input);
+
+    controls.appendChild(label);
+
+    const ranges=v126Hockey()
+      ? [5,10,20,0]
+      : [3,5,10,0];
+
+    ranges.forEach(range=>{
+
+      panel.appendChild(el(
+        "h3","",
+
+        range
+          ? "Last "+range+" Games"
+          : "Full Sample"
+      ));
+
+      names.forEach((name,index)=>{
+
+        let list=v126Games(name)
+          .filter(game=>
+            v126Venue==="All" ||
+            game.venue===v126Venue
+          );
+
+        if(range) {
+          list=list.slice(0,range);
+        }
+
+        list=list.filter(game=>
+
+          Number.isFinite(
+            game[v126Metric]
+          )
+        );
+
+        const hits=list.filter(game=>{
+
+          const value=game[v126Metric];
+
+          switch(v126Direction) {
+
+            case "under":
+              return value<v126Target;
+
+            case "atleast":
+              return value>=v126Target;
+
+            case "atmost":
+              return value<=v126Target;
+
+            default:
+              return value>v126Target;
+          }
+        }).length;
+
+        const pct=list.length
+          ? hits/list.length*100
+          : null;
+
+        panel.appendChild(el(
+
+          "div","stp-muted",
+
+          name+" • "+
+
+          hits+"/"+list.length+
+
+          " • "+v126Format(pct,true)
+        ));
+
+        const bar=el(
+          "div",
+          "stp-v122-bar"
+        );
+
+        const fill=el(
+          "div",
+          "stp-v122-bar-fill"
+        );
+
+        fill.style.width=
+          (pct ?? 0)+"%";
+
+        fill.style.background=
+          index===0
+            ? "#43a5ff"
+            : "#fb923c";
+
+        bar.appendChild(fill);
+
+        panel.appendChild(bar);
+      });
+    });
+
+    panel.appendChild(el(
+      "p","stp-muted",
+      "Fictional historical frequencies only. These are not actual probabilities, odds or predictions."
+    ));
+
+    container.appendChild(panel);
+  }
+
+  /* SPECIAL TEAMS COMPARISON */
+
+  function v126SpecialTeams(
+    container,names,samples
+  ) {
+
+    if(v126Hockey()) return;
+
+    const panel=section(
+      "NFL Special Teams"
+    );
+
+    const rows=names.map((name,i)=>{
+
+      const list=samples[i];
+
+      const valid=list.length &&
+        list.every(game=>
+
+          Number.isFinite(
+            game.fieldGoals
+          )
+        );
+
+      const made=valid
+
+        ? list.reduce(
+            (sum,game)=>
+              sum+game.fieldGoals,
+            0
+          )
+
+        : null;
+
+      return [
+
+        name,
+
+        made ?? "—",
+
+        valid
+          ? v126Format(made/list.length)
+          : "—",
+
+        valid
+          ? made*3
+          : "—"
+      ];
+    });
+
+    v122Table(panel,[
+
+      "Team",
+
+      "Field Goals Made",
+
+      "FG / Game",
+
+      "Field Goal Points"
+
+    ],rows);
+
+    panel.appendChild(el(
+      "p","stp-muted",
+      "Kicking accuracy, punt efficiency and return statistics are not included because the existing demonstration dataset does not contain the required information."
+    ));
+
+    container.appendChild(panel);
+  }
+
+  /* MAIN ADVANCED COMPARISON */
+
+  function v126Render(container) {
+
+    const warning=el(
+
+      "div",
+
+      "stp-demo",
+
+      "DEMO MODE — All performance statistics, rankings, strengths and historical records below are fictional development data."
+    );
+
+    warning.style.color="#fbbf24";
+
+    container.appendChild(warning);
+
+    const panel=section(
+      "Advanced Team Comparison"
+    );
+
+    const opponents=v126Teams()
+
+      .filter(name=>
+        name!==selectedTeam.name
+      )
+
+      .sort((a,b)=>a.localeCompare(b));
+
+    if(!opponents.length) {
+
+      panel.appendChild(el(
+        "p","stp-muted",
+        "No comparison teams available."
+      ));
+
+      container.appendChild(panel);
+
+      return;
+    }
+
+    if(!opponents.includes(v126Opponent)) {
+
+      v126Opponent=opponents[0];
+    }
+
+    const controls=v126Controls(panel);
+
+    v126Select(
+
+      controls,
+
+      "Compare Against",
+
+      opponents.map(name=>[name,name]),
+
+      v126Opponent,
+
+      value=>v126Opponent=value
+    );
+
+    v126Select(
+
+      controls,
+
+      "Sample Season",
+
+      [2026,2025,2024,2023,2022,2021]
+
+        .map(year=>[
+
+          year,
+
+          v126Hockey()
+
+            ? year+"-"+
+              String(year+1).slice(-2)
+
+            : String(year)
+        ]),
+
+      v126Year,
+
+      value=>v126Year=Number(value)
+    );
+
+    v126Select(
+
+      controls,
+
+      "Game Range",
+
+      v126Hockey()
+
+        ? [
+            [0,"Full Sample"],
+            [5,"Last 5 Games"],
+            [10,"Last 10 Games"],
+            [20,"Last 20 Games"]
+          ]
+
+        : [
+            [0,"Full Sample"],
+            [3,"Last 3 Games"],
+            [5,"Last 5 Games"],
+            [10,"Last 10 Games"]
+          ],
+
+      v126Range,
+
+      value=>v126Range=Number(value)
+    );
+
+    v126Select(
+
+      controls,
+
+      "Venue",
+
+      [
+        ["All","All Venues"],
+        ["Home","Home"],
+        ["Away","Away"]
+      ],
+
+      v126Venue,
+
+      value=>v126Venue=value
+    );
+
+    const names=[
+
+      selectedTeam.name,
+
+      v126Opponent
+    ];
+
+    const samples=names.map(
+      name=>v126Sample(name)
+    );
+
+    const stats=samples.map(
+      list=>v126Calculate(list)
+    );
+
+    v126Header(panel,names,stats);
+
+    container.appendChild(panel);
+
+    const pool=v126LeaguePool();
+
+    v126Radar(container,names,pool);
+
+    v126Strengths(container,names,pool);
+
+    v126StatTables(
+      container,names,stats,pool
+    );
+
+    v126SpecialTeams(
+      container,names,samples
+    );
+
+    v126Recent(container,names);
+
+    v126History(container,names);
+
+    v126Consistency(
+      container,names,samples
+    );
+
+    v126HitRates(container,names);
+  }
+
+  /* CONNECT TO EXISTING COMPARE TAB */
+
+  const v126PreviousComingSoon=
+    renderComingSoon;
+
+  renderComingSoon=function(container) {
+
+    if(
+
+      ["NFL","NHL"].includes(
+        selectedTeam?.league
+      ) &&
+
+      activeTab==="Compare"
+
+    ) {
+
+      return v126Render(container);
+    }
+
+    return v126PreviousComingSoon(
+      container
+    );
+  };
+
+  const v126PreviousOpen=
+    window.openSportsEdgeTeamProfile;
+
+  window.openSportsEdgeTeamProfile=
+    function(team) {
+
+      v126Opponent="";
+      v126Year=2026;
+      v126Range=0;
+      v126Venue="All";
+      v126Metric="";
+      v126Target=null;
+      v126Direction="over";
+
+      return v126PreviousOpen(team);
+    };
+
+  console.log(
+    "Sports Edge Team Profiles V12.6 loaded successfully."
+  );
+
 })();
+
 
 
 
