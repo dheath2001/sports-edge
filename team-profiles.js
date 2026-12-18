@@ -2613,11 +2613,8 @@
       return v122PreviousOpen(team);
     };
 
-  console.log(
+    console.log(
     "Sports Edge Team Profiles V12.2 loaded successfully."
   );
-
-})();
-
 
 })();
