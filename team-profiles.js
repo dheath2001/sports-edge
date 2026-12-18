@@ -9288,7 +9288,1627 @@
     "Sports Edge Team Profiles V12.6 loaded successfully."
   );
 
+
+  /* ==========================================
+     V12.7 — HISTORICAL RECORDS & ACHIEVEMENTS
+  ========================================== */
+
+  let v127View = "Franchise";
+  let v127Metric = "winPct";
+  let v127StartYear = 2021;
+
+  /*
+    Historical database structure.
+
+    Actual historical records must be sourced
+    and reviewed before publication.
+
+    Null means unavailable, not zero.
+  */
+
+  const v127Archive = {
+    NHL: {},
+    NFL: {}
+  };
+
+  function v127Hockey() {
+    return selectedTeam.league === "NHL";
+  }
+
+  function v127ArchiveEntry() {
+
+    return v127Archive[
+      selectedTeam.league
+    ]?.[selectedTeam.name] || {};
+  }
+
+  function v127Note(parent,message) {
+
+    parent.appendChild(
+      el("p","stp-muted",message)
+    );
+  }
+
+  function v127Panel(container,title) {
+
+    const panel=section(title);
+
+    container.appendChild(panel);
+
+    return panel;
+  }
+
+  function v127Empty(parent,message) {
+
+    const box=el("div");
+
+    Object.assign(box.style,{
+
+      padding:"24px",
+
+      background:"#111827",
+
+      border:"1px dashed #344155",
+
+      borderRadius:"10px",
+
+      textAlign:"center",
+
+      margin:"12px 0"
+
+    });
+
+    const title=el(
+      "h3","","Historical Data Pending"
+    );
+
+    title.style.color="#9aa9bd";
+
+    box.append(
+
+      title,
+
+      el("p","stp-muted",message)
+
+    );
+
+    parent.appendChild(box);
+  }
+
+  /* CHAMPIONSHIP DISPLAY */
+
+  function v127Championships(container) {
+
+    const entry=v127ArchiveEntry();
+
+    const trophy=v127Hockey()
+
+      ? "Stanley Cup"
+
+      : "Super Bowl";
+
+    const panel=v127Panel(
+
+      container,
+
+      trophy+" Championship History"
+
+    );
+
+    const controls=v126Controls(panel);
+
+    v125Select(
+
+      controls,
+
+      "Historical Scope",
+
+      [
+
+        ["Franchise","Entire Franchise"],
+
+        ["Current","Current Team Identity"]
+
+      ],
+
+      v127View,
+
+      value=>v127View=value
+
+    );
+
+    const all=Array.isArray(
+      entry.championships
+    )
+
+      ? entry.championships
+
+      : null;
+
+    const records=all===null
+
+      ? null
+
+      : all.filter(item=>
+
+          v127View==="Franchise" ||
+
+          item.team===selectedTeam.name
+
+        );
+
+    const wins=records?.filter(
+
+      item=>item.result==="Won"
+
+    );
+
+    const losses=records?.filter(
+
+      item=>item.result==="Lost"
+
+    );
+
+    const complete=
+
+      entry.championshipCoverageComplete
+        ===true;
+
+    const grid=el("div","stp-grid");
+
+    grid.append(
+
+      stat(
+
+        "Championships",
+
+        complete && records!==null
+
+          ? wins.length
+
+          : "—"
+
+      ),
+
+      stat(
+
+        "Final Appearances",
+
+        complete && records!==null
+
+          ? records.length
+
+          : "—"
+
+      ),
+
+      stat(
+
+        "Final Losses",
+
+        complete && records!==null
+
+          ? losses.length
+
+          : "—"
+
+      ),
+
+      stat(
+
+        "Final Win Percentage",
+
+        complete && records?.length
+
+          ? (
+              wins.length/
+              records.length*100
+            ).toFixed(1)+"%"
+
+          : "—"
+
+      )
+
+    );
+
+    panel.appendChild(grid);
+
+    if(records===null) {
+
+      v127Empty(
+
+        panel,
+
+        "Championship records and opponents will appear after historical data has been reviewed and approved for use."
+
+      );
+
+      return;
+    }
+
+    if(!records.length) {
+
+      v127Note(
+
+        panel,
+
+        complete
+
+          ? "No championship appearances within this historical scope."
+
+          : "No reviewed records are currently available."
+
+      );
+
+      return;
+    }
+
+    const ordered=[...records].sort(
+
+      (a,b)=>b.year-a.year
+
+    );
+
+    const trophies=el("div");
+
+    Object.assign(trophies.style,{
+
+      display:"flex",
+
+      gap:"12px",
+
+      flexWrap:"wrap",
+
+      margin:"20px 0"
+
+    });
+
+    ordered.filter(
+
+      item=>item.result==="Won"
+
+    ).forEach(item=>{
+
+      const card=el("div");
+
+      Object.assign(card.style,{
+
+        background:"#1e293b",
+
+        border:"1px solid #92732c",
+
+        borderRadius:"12px",
+
+        padding:"18px",
+
+        textAlign:"center",
+
+        minWidth:"100px"
+
+      });
+
+      const icon=el("div","","🏆");
+
+      icon.style.fontSize="34px";
+
+      const year=el(
+
+        "h3","",String(item.year)
+
+      );
+
+      year.style.color="#fbbf24";
+
+      card.append(
+
+        icon,
+
+        year,
+
+        el("div","stp-muted",item.team)
+
+      );
+
+      trophies.appendChild(card);
+
+    });
+
+    panel.appendChild(trophies);
+
+    v122Table(panel,[
+
+      "Year",
+
+      "Team Identity",
+
+      "Opponent",
+
+      "Result",
+
+      "Final Score / Series",
+
+      "MVP"
+
+    ],ordered.map(item=>[
+
+      item.year,
+
+      item.team,
+
+      item.opponent || "—",
+
+      item.result,
+
+      item.score || "—",
+
+      item.mvp || "—"
+
+    ]));
+
+    v127Sources(panel,ordered);
+  }
+
+  /* SOURCE ATTRIBUTION */
+
+  function v127Sources(parent,records) {
+
+    const sources=[...new Set(
+
+      records.map(item=>item.source)
+
+        .filter(url=>
+
+          typeof url==="string" &&
+
+          /^https:\/\//i.test(url)
+
+        )
+
+    )];
+
+    if(!sources.length) return;
+
+    parent.appendChild(
+
+      el("h4","","Historical Sources")
+
+    );
+
+    sources.forEach(url=>{
+
+      const link=el(
+
+        "a","","View source"
+
+      );
+
+      link.href=url;
+
+      link.target="_blank";
+
+      link.rel="noopener noreferrer";
+
+      link.style.color="#43a5ff";
+
+      link.style.display="block";
+
+      link.style.margin="8px 0";
+
+      parent.appendChild(link);
+
+    });
+  }
+
+  /* FRANCHISE HISTORY */
+
+  function v127Timeline(container) {
+
+    const entry=v127ArchiveEntry();
+
+    const panel=v127Panel(
+
+      container,
+
+      "Franchise History & Timeline"
+
+    );
+
+    v122Cards(panel,[
+
+      ["Founded",entry.founded ?? "—"],
+
+      ["First Season",
+        entry.firstSeason ?? "—"],
+
+      ["Current Identity",
+        selectedTeam.name],
+
+      ["Previous Identities",
+
+        Array.isArray(entry.identities)
+
+          ? entry.identities.join(" • ")
+
+          : "—"]
+
+    ]);
+
+    const events=entry.timeline || [];
+
+    if(!events.length) {
+
+      v127Empty(
+
+        panel,
+
+        "Founding dates, relocations, name changes and major franchise milestones are awaiting historical data."
+
+      );
+
+      return;
+    }
+
+    [...events].sort(
+
+      (a,b)=>a.year-b.year
+
+    ).forEach(event=>{
+
+      const row=el("div");
+
+      Object.assign(row.style,{
+
+        borderLeft:"3px solid #43a5ff",
+
+        padding:"12px 20px",
+
+        margin:"0 0 12px 10px",
+
+        background:"#111827",
+
+        borderRadius:"0 10px 10px 0"
+
+      });
+
+      const year=el(
+
+        "h3","",String(event.year)
+
+      );
+
+      year.style.color="#43a5ff";
+
+      row.append(
+
+        year,
+
+        el("h4","",event.title),
+
+        el("p","stp-muted",
+          event.description || "")
+
+      );
+
+      panel.appendChild(row);
+
+    });
+
+    v127Sources(panel,events);
+  }
+
+  /* HISTORICAL SEASON DATA */
+
+  function v127SeasonRows() {
+
+    const rows=[];
+
+    for(let year=2026;
+
+        year>=v127StartYear;
+
+        year--) {
+
+      const games=v126Games(
+
+        selectedTeam.name,
+
+        year
+
+      );
+
+      const stats=v126Calculate(games);
+
+      if(!stats) continue;
+
+      rows.push({
+
+        year,
+
+        games,
+
+        stats,
+
+        label:v127Hockey()
+
+          ? year+"-"+
+            String(year+1).slice(-2)
+
+          : String(year)
+
+      });
+    }
+
+    return rows;
+  }
+
+  function v127Metrics() {
+
+    return v127Hockey()
+
+      ? [
+
+          ["winPct","Win Percentage"],
+
+          ["pointPct","Points Percentage"],
+
+          ["gpg","Goals / Game"],
+
+          ["gapg","Goals Against / Game"],
+
+          ["ppPct","Power Play %"],
+
+          ["pkPct","Penalty Kill %"],
+
+          ["sfpg","Shots / Game"]
+
+        ]
+
+      : [
+
+          ["winPct","Win Percentage"],
+
+          ["ppg","Points / Game"],
+
+          ["papg","Points Allowed / Game"],
+
+          ["ypg","Yards / Game"],
+
+          ["yapg","Yards Allowed / Game"],
+
+          ["thirdPct","Third Down %"],
+
+          ["redPct","Red Zone %"]
+
+        ];
+  }
+
+  function v127DemoNotice(parent) {
+
+    const warning=el(
+
+      "div",
+
+      "stp-demo",
+
+      "DEMO MODE — The following season statistics are fictional. They are not actual franchise records or historical achievements."
+
+    );
+
+    warning.style.color="#fbbf24";
+
+    parent.appendChild(warning);
+  }
+
+  /* INTERACTIVE HISTORICAL CHART */
+
+  function v127Chart(parent,rows) {
+
+    const ordered=[...rows].reverse()
+
+      .filter(item=>
+
+        Number.isFinite(
+
+          item.stats[v127Metric]
+
+        )
+
+      );
+
+    if(!ordered.length) return;
+
+    const values=ordered.map(
+
+      item=>item.stats[v127Metric]
+
+    );
+
+    const max=Math.max(
+
+      1,...values
+
+    )*1.15;
+
+    const width=850;
+
+    const height=330;
+
+    const left=65;
+
+    const right=820;
+
+    const bottom=270;
+
+    const top=25;
+
+    const x=i=>
+
+      left+(right-left)*i/
+
+      Math.max(1,ordered.length-1);
+
+    const y=value=>
+
+      bottom-value/max*(bottom-top);
+
+    const svg=v125SVG("svg",{
+
+      viewBox:"0 0 "+width+" "+height,
+
+      width:"100%",
+
+      role:"img",
+
+      "aria-label":
+
+        "Fictional historical season trend"
+
+    });
+
+    for(let i=0;i<=5;i++) {
+
+      const value=max*i/5;
+
+      svg.appendChild(v125SVG(
+
+        "line",{
+
+          x1:left,
+
+          x2:right,
+
+          y1:y(value),
+
+          y2:y(value),
+
+          stroke:"#344155",
+
+          "stroke-dasharray":"4 4"
+
+        }
+
+      ));
+
+      const label=v125SVG("text",{
+
+        x:left-10,
+
+        y:y(value)+4,
+
+        fill:"#9aa9bd",
+
+        "font-size":11,
+
+        "text-anchor":"end"
+
+      });
+
+      label.textContent=value.toFixed(1);
+
+      svg.appendChild(label);
+    }
+
+    svg.appendChild(v125SVG(
+
+      "polyline",{
+
+        points:values.map(
+
+          (value,i)=>
+
+            x(i)+","+y(value)
+
+        ).join(" "),
+
+        fill:"none",
+
+        stroke:"#43a5ff",
+
+        "stroke-width":3
+
+      }
+
+    ));
+
+    ordered.forEach((item,i)=>{
+
+      const value=values[i];
+
+      const circle=v125SVG(
+
+        "circle",{
+
+          cx:x(i),
+
+          cy:y(value),
+
+          r:6,
+
+          fill:"#43a5ff"
+
+        }
+
+      );
+
+      const tooltip=v125SVG("title");
+
+      tooltip.textContent=
+
+        item.label+" • "+
+
+        value.toFixed(2);
+
+      circle.appendChild(tooltip);
+
+      svg.appendChild(circle);
+
+      const number=v125SVG("text",{
+
+        x:x(i),
+
+        y:y(value)-15,
+
+        fill:"#cbd5e1",
+
+        "font-size":12,
+
+        "text-anchor":"middle"
+
+      });
+
+      number.textContent=
+
+        value.toFixed(1);
+
+      svg.appendChild(number);
+
+      const label=v125SVG("text",{
+
+        x:x(i),
+
+        y:300,
+
+        fill:"#9aa9bd",
+
+        "font-size":12,
+
+        "text-anchor":"middle"
+
+      });
+
+      label.textContent=item.label;
+
+      svg.appendChild(label);
+
+    });
+
+    const wrap=el("div");
+
+    wrap.style.overflowX="auto";
+
+    svg.style.minWidth="550px";
+
+    wrap.appendChild(svg);
+
+    parent.appendChild(wrap);
+  }
+
+  /* SEASON PERFORMANCE */
+
+  function v127SeasonHistory(container) {
+
+    const panel=v127Panel(
+
+      container,
+
+      "Historical Season Performance — Demo"
+
+    );
+
+    v127DemoNotice(panel);
+
+    const controls=v126Controls(panel);
+
+    const metrics=v127Metrics();
+
+    if(!metrics.some(
+
+      item=>item[0]===v127Metric
+
+    )) {
+
+      v127Metric=metrics[0][0];
+    }
+
+    v125Select(
+
+      controls,
+
+      "Statistic",
+
+      metrics,
+
+      v127Metric,
+
+      value=>v127Metric=value
+
+    );
+
+    v125Select(
+
+      controls,
+
+      "Starting Season",
+
+      [2021,2022,2023,2024,2025]
+
+        .map(year=>[year,String(year)]),
+
+      v127StartYear,
+
+      value=>v127StartYear=Number(value)
+
+    );
+
+    const rows=v127SeasonRows();
+
+    v127Chart(panel,rows);
+
+    v122Table(panel,[
+
+      "Season",
+
+      "GP",
+
+      "Record",
+
+      "Win %",
+
+      "Scored/G",
+
+      "Allowed/G",
+
+      "Differential"
+
+    ],rows.map(item=>[
+
+      item.label,
+
+      item.stats.gp,
+
+      item.stats.record,
+
+      v126Format(
+
+        item.stats.winPct,true
+
+      ),
+
+      v126Format(
+
+        v127Hockey()
+
+          ? item.stats.gpg
+
+          : item.stats.ppg
+
+      ),
+
+      v126Format(
+
+        v127Hockey()
+
+          ? item.stats.gapg
+
+          : item.stats.papg
+
+      ),
+
+      v126Format(item.stats.diff)
+
+    ]));
+
+    v127Note(
+
+      panel,
+
+      "The current sample season contains fewer games than completed sample seasons."
+
+    );
+  }
+
+  /* BEST AND WORST DEMO SEASONS */
+
+  function v127SeasonRecords(container) {
+
+    const panel=v127Panel(
+
+      container,
+
+      "Season Performance Extremes — Demo"
+
+    );
+
+    v127DemoNotice(panel);
+
+    const rows=v127SeasonRows();
+
+    const hockey=v127Hockey();
+
+    const categories=[
+
+      ["Highest Win Percentage",
+        "winPct",true,true],
+
+      ["Lowest Win Percentage",
+        "winPct",false,true],
+
+      ["Best Scoring Average",
+
+        hockey?"gpg":"ppg",
+
+        true,false],
+
+      ["Lowest Scoring Average",
+
+        hockey?"gpg":"ppg",
+
+        false,false],
+
+      ["Best Defensive Average",
+
+        hockey?"gapg":"papg",
+
+        false,false],
+
+      ["Highest Scoring Allowed",
+
+        hockey?"gapg":"papg",
+
+        true,false]
+
+    ];
+
+    v122Table(panel,[
+
+      "Category",
+
+      "Sample Season",
+
+      "Value",
+
+      "Record"
+
+    ],categories.map(
+
+      ([label,key,higher,pct])=>{
+
+        const valid=rows.filter(
+
+          item=>Number.isFinite(
+
+            item.stats[key]
+
+          )
+
+        );
+
+        valid.sort((a,b)=>
+
+          higher
+
+            ? b.stats[key]-a.stats[key]
+
+            : a.stats[key]-b.stats[key]
+
+        );
+
+        const best=valid[0];
+
+        return [
+
+          label,
+
+          best?.label || "—",
+
+          v126Format(
+
+            best?.stats[key],pct
+
+          ),
+
+          best?.stats.record || "—"
+
+        ];
+
+      }
+
+    ));
+
+    v127Note(
+
+      panel,
+
+      "These extremes are calculated only from the selected fictional sample seasons. They are not all-time franchise records."
+
+    );
+  }
+
+  /* ACTUAL FRANCHISE RECORDS */
+
+  function v127FranchiseRecords(container) {
+
+    const panel=v127Panel(
+
+      container,
+
+      "All-Time Franchise Records"
+
+    );
+
+    const entry=v127ArchiveEntry();
+
+    const records=entry.records || [];
+
+    if(!records.length) {
+
+      const categories=v127Hockey()
+
+        ? [
+
+            "Most Career Goals",
+
+            "Most Career Assists",
+
+            "Most Career Points",
+
+            "Most Games Played",
+
+            "Most Goaltender Wins",
+
+            "Most Shutouts",
+
+            "Most Single-Season Goals",
+
+            "Most Single-Season Points"
+
+          ]
+
+        : [
+
+            "Most Career Passing Yards",
+
+            "Most Passing Touchdowns",
+
+            "Most Rushing Yards",
+
+            "Most Receiving Yards",
+
+            "Most Receptions",
+
+            "Most Defensive Sacks",
+
+            "Most Interceptions",
+
+            "Most Single-Season Passing Yards"
+
+          ];
+
+      v122Table(panel,[
+
+        "Record",
+
+        "Record Holder",
+
+        "Value",
+
+        "Season / Era"
+
+      ],categories.map(label=>[
+
+        label,
+
+        "—",
+
+        "—",
+
+        "—"
+
+      ]));
+
+      v127Note(
+
+        panel,
+
+        "All-time record holders and values are pending historical data review."
+
+      );
+
+      return;
+    }
+
+    v122Table(panel,[
+
+      "Record",
+
+      "Record Holder",
+
+      "Value",
+
+      "Season / Era"
+
+    ],records.map(item=>[
+
+      item.category,
+
+      item.player || "—",
+
+      item.value ?? "—",
+
+      item.period || "—"
+
+    ]));
+
+    v127Sources(panel,records);
+  }
+
+  /* RETIRED JERSEY NUMBERS */
+
+  function v127RetiredNumbers(container) {
+
+    const panel=v127Panel(
+
+      container,
+
+      "Retired Jersey Numbers"
+
+    );
+
+    const entry=v127ArchiveEntry();
+
+    const numbers=entry.retiredNumbers;
+
+    if(!Array.isArray(numbers)) {
+
+      v127Empty(
+
+        panel,
+
+        "Officially retired and honoured jersey numbers will be displayed here once the records are reviewed."
+
+      );
+
+      return;
+    }
+
+    if(!numbers.length) {
+
+      v127Note(
+
+        panel,
+
+        "No reviewed retired-number entries are available."
+
+      );
+
+      return;
+    }
+
+    const grid=el("div");
+
+    Object.assign(grid.style,{
+
+      display:"grid",
+
+      gridTemplateColumns:
+
+        "repeat(auto-fit,minmax(145px,1fr))",
+
+      gap:"14px",
+
+      margin:"18px 0"
+
+    });
+
+    numbers.forEach(item=>{
+
+      const card=el("div");
+
+      Object.assign(card.style,{
+
+        background:"#111827",
+
+        border:"1px solid #344155",
+
+        borderRadius:"12px",
+
+        padding:"20px",
+
+        textAlign:"center"
+
+      });
+
+      const number=el(
+
+        "div","",String(item.number)
+
+      );
+
+      Object.assign(number.style,{
+
+        fontSize:"48px",
+
+        fontWeight:"900",
+
+        color:"#f8fafc",
+
+        marginBottom:"10px"
+
+      });
+
+      card.append(
+
+        number,
+
+        el("h3","",item.player),
+
+        el("div","stp-muted",
+
+          item.status || "Retired"),
+
+        el("div","stp-muted",
+
+          item.year
+
+            ? "Honoured "+item.year
+
+            : "")
+
+      );
+
+      grid.appendChild(card);
+
+    });
+
+    panel.appendChild(grid);
+
+    v127Sources(panel,numbers);
+  }
+
+  /* PLAYOFF HISTORY */
+
+  function v127Playoffs(container) {
+
+    const panel=v127Panel(
+
+      container,
+
+      "Historical Playoff Performance"
+
+    );
+
+    const entry=v127ArchiveEntry();
+
+    const records=entry.playoffs || [];
+
+    if(!records.length) {
+
+      v127Empty(
+
+        panel,
+
+        "Playoff appearances, opponents, series results and elimination rounds are awaiting historical data."
+
+      );
+
+      return;
+    }
+
+    v122Table(panel,[
+
+      "Season",
+
+      "Round",
+
+      "Opponent",
+
+      "Result",
+
+      "Score / Series"
+
+    ],records.map(item=>[
+
+      item.season,
+
+      item.round,
+
+      item.opponent,
+
+      item.result,
+
+      item.score || "—"
+
+    ]));
+
+    v127Sources(panel,records);
+  }
+
+  /* TEAM AWARDS */
+
+  function v127Awards(container) {
+
+    const panel=v127Panel(
+
+      container,
+
+      "Team Awards & Honours"
+
+    );
+
+    const entry=v127ArchiveEntry();
+
+    const awards=entry.awards || [];
+
+    if(!awards.length) {
+
+      v122Table(panel,[
+
+        "Achievement",
+
+        "Total",
+
+        "Most Recent"
+
+      ],(
+
+        v127Hockey()
+
+          ? [
+
+              "Stanley Cups",
+
+              "Conference Championships",
+
+              "Division Championships",
+
+              "Presidents' Trophies"
+
+            ]
+
+          : [
+
+              "Super Bowls",
+
+              "Conference Championships",
+
+              "Division Championships",
+
+              "Pre-Super Bowl League Titles"
+
+            ]
+
+      ).map(label=>[label,"—","—"]));
+
+      v127Note(
+
+        panel,
+
+        "Missing totals do not indicate that the team has never won an award."
+
+      );
+
+      return;
+    }
+
+    v122Table(panel,[
+
+      "Achievement",
+
+      "Season",
+
+      "Team Identity"
+
+    ],awards.map(item=>[
+
+      item.name,
+
+      item.season,
+
+      item.team || selectedTeam.name
+
+    ]));
+
+    v127Sources(panel,awards);
+  }
+
+  /* DATA COVERAGE */
+
+  function v127Coverage(container) {
+
+    const panel=v127Panel(
+
+      container,
+
+      "Historical Database Coverage"
+
+    );
+
+    const entry=v127ArchiveEntry();
+
+    const categories=[
+
+      ["Championships","championships"],
+
+      ["Franchise Timeline","timeline"],
+
+      ["Franchise Records","records"],
+
+      ["Retired Numbers","retiredNumbers"],
+
+      ["Playoff History","playoffs"],
+
+      ["Team Awards","awards"]
+
+    ];
+
+    v122Table(panel,[
+
+      "Category",
+
+      "Available Entries",
+
+      "Status"
+
+    ],categories.map(([label,key])=>{
+
+      const list=entry[key];
+
+      return [
+
+        label,
+
+        Array.isArray(list)
+
+          ? list.length
+
+          : "—",
+
+        Array.isArray(list) && list.length
+
+          ? "Entries available"
+
+          : "Awaiting historical data"
+
+      ];
+
+    }));
+
+    v127Note(
+
+      panel,
+
+      "Actual historical information is kept separate from fictional analytics. No missing records are estimated."
+
+    );
+  }
+
+  /* HISTORY TAB */
+
+  function v127RenderHistory(container) {
+
+    v127Timeline(container);
+
+    v127Championships(container);
+
+    v127Playoffs(container);
+
+    v127FranchiseRecords(container);
+
+    v127SeasonHistory(container);
+
+    v127SeasonRecords(container);
+
+    v127Coverage(container);
+  }
+
+  /* AWARDS TAB */
+
+  function v127RenderAwards(container) {
+
+    v127Championships(container);
+
+    v127Awards(container);
+
+    v127RetiredNumbers(container);
+
+    v127Coverage(container);
+  }
+
+  /* CONNECT EXISTING TABS */
+
+  const v127PreviousComingSoon=
+
+    renderComingSoon;
+
+  renderComingSoon=function(container) {
+
+    if(["NFL","NHL"].includes(
+
+      selectedTeam?.league
+
+    )) {
+
+      if(activeTab==="History") {
+
+        return v127RenderHistory(
+
+          container
+
+        );
+      }
+
+      if(activeTab==="Awards") {
+
+        return v127RenderAwards(
+
+          container
+
+        );
+      }
+    }
+
+    return v127PreviousComingSoon(
+
+      container
+
+    );
+  };
+
+  const v127PreviousOpen=
+
+    window.openSportsEdgeTeamProfile;
+
+  window.openSportsEdgeTeamProfile=
+
+    function(team) {
+
+      v127View="Franchise";
+
+      v127Metric="winPct";
+
+      v127StartYear=2021;
+
+      return v127PreviousOpen(team);
+    };
+
+  console.log(
+
+    "Sports Edge Team Profiles V12.7 loaded successfully."
+
+  );
+
 })();
+
 
 
 
