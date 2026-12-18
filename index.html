@@ -137,8 +137,6 @@ footer {
         <option value="all">All Leagues</option>
         <option value="NFL">NFL</option>
         <option value="NHL">NHL</option>
-        <option value="NCAA Football">NCAA Football</option>
-        <option value="NCAA Men's Hockey">NCAA Hockey</option>
       </select>
       <select id="status-filter">
         <option value="all">All Game Statuses</option>
@@ -240,27 +238,21 @@ const hockey = [
 
 let data = {
   NFL:nfl,
-  NHL:nhl,
-  NCAAH:hockey,
-  NCAAF:[]
+  NHL:nhl
 };
 
 const leagueOrder = [
-  "NFL","NHL","NCAA Football","NCAA Men's Hockey"
+  "NFL","NHL"
 ];
 
 const feedMap = {
   NFL:"NFL",
-  NHL:"NHL",
-  NCAAF:"NCAA Football",
-  NCAAH:"NCAA Men's Hockey"
+  NHL:"NHL"
 };
 
 const feedUrls = {
   NFL:"https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard",
-  NHL:"https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/scoreboard",
-  NCAAF:"https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard",
-  NCAAH:"https://site.api.espn.com/apis/site/v2/sports/hockey/mens-college-hockey/scoreboard"
+  NHL:"https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/scoreboard"
 };
 
 let games = [];
@@ -337,7 +329,6 @@ document.querySelectorAll("[data-page]").forEach(button => {
       refreshTeamFilters();
       renderTeams();
 
-      if (page === "NCAAF") loadCollegeFootball();
     }
   });
 });
@@ -1041,7 +1032,6 @@ document.getElementById("back-to-games").addEventListener("click",() => {
 
 renderFavorites();
 renderTeamSearch();
-loadCollegeFootball();
 
 </script>
 <script src="game-centre.js?v=4"></script>
