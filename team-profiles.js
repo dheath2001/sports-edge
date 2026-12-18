@@ -6105,6 +6105,1377 @@
     "Sports Edge Team Profiles V12.4 loaded successfully."
   );
 
+
+  /* ==========================================
+     V12.5 — HEAD-TO-HEAD ANALYTICS
+     FICTIONAL DEVELOPMENT DATA ONLY
+  ========================================== */
+
+  let v125Opponent = "";
+  let v125Range = 10;
+  let v125Venue = "All";
+  let v125Stage = "All";
+  let v125Metric = "scored";
+  let v125Target = null;
+  let v125Direction = "over";
+  let v125Rolling = 5;
+
+  function v125Supported() {
+    return ["NFL","NHL"].includes(
+      selectedTeam?.league
+    );
+  }
+
+  function v125Hockey() {
+    return selectedTeam?.league === "NHL";
+  }
+
+  function v125Opponents() {
+    return (data[selectedTeam.league] || [])
+      .map(team => team[0])
+      .filter(name => name !== selectedTeam.name)
+      .sort((a,b) => a.localeCompare(b));
+  }
+
+  /* CONSISTENT MATCHUP DATA */
+
+  function v125Random(key) {
+    let seed = 2166136261;
+
+    for (let i=0;i<key.length;i++) {
+      seed = Math.imul(
+        seed ^ key.charCodeAt(i),
+        16777619
+      );
+    }
+
+    return function() {
+      seed = (
+        Math.imul(seed,1664525)+1013904223
+      ) >>> 0;
+
+      return seed/4294967296;
+    };
+  }
+
+  function v125Games() {
+
+    const names = [
+      selectedTeam.name,
+      v125Opponent
+    ].sort();
+
+    const random = v125Random(
+      selectedTeam.league +
+      names.join("|")
+    );
+
+    const integer = (min,max) =>
+      Math.floor(
+        random()*(max-min+1)
+      )+min;
+
+    const hockey = v125Hockey();
+
+    const first =
+      selectedTeam.name === names[0];
+
+    const list = [];
+
+    for(let i=0;i<20;i++) {
+
+      const year =
+        2026-Math.floor(i/(hockey?4:2));
+
+      const stage =
+        i%7===3
+          ? "Playoffs"
+          : "Regular Season";
+
+      const home =
+        i%2===0 ? names[0] : names[1];
+
+      let scoreA = hockey
+        ? integer(0,6)
+        : integer(0,5)*7+integer(0,3)*3;
+
+      let scoreB = hockey
+        ? integer(0,6)
+        : integer(0,5)*7+integer(0,3)*3;
+
+      let overtime = false;
+
+      if(scoreA===scoreB) {
+        overtime=true;
+
+        if(random()>0.5) {
+          scoreA+=hockey?1:3;
+        } else {
+          scoreB+=hockey?1:3;
+        }
+      }
+
+      const shotsA=integer(20,42);
+      const shotsB=integer(20,42);
+
+      const yardsA=integer(190,480);
+      const yardsB=integer(190,480);
+
+      const turnoversA=integer(0,4);
+      const turnoversB=integer(0,4);
+
+      const scored=first?scoreA:scoreB;
+      const allowed=first?scoreB:scoreA;
+
+      list.push({
+
+        meeting:20-i,
+        season:year,
+        stage,
+
+        venue:
+          home===selectedTeam.name
+            ? "Home"
+            : "Away",
+
+        scored,
+        allowed,
+
+        total:scored+allowed,
+        margin:scored-allowed,
+
+        result:
+          scored>allowed ? "W" : "L",
+
+        overtime,
+
+        shots: first?shotsA:shotsB,
+
+        shotsAllowed:
+          first?shotsB:shotsA,
+
+        yards:first?yardsA:yardsB,
+
+        yardsAllowed:
+          first?yardsB:yardsA,
+
+        turnovers:
+          first?turnoversA:turnoversB,
+
+        takeaways:
+          first?turnoversB:turnoversA
+      });
+    }
+
+    return list;
+  }
+
+  function v125Filtered(list) {
+
+    return list.filter(game=>
+      (
+        v125Venue==="All" ||
+        game.venue===v125Venue
+      ) &&
+      (
+        v125Stage==="All" ||
+        game.stage===v125Stage
+      )
+    );
+  }
+
+  function v125Average(list,key) {
+
+    if(!list.length) return null;
+
+    return list.reduce(
+      (sum,game)=>sum+game[key],
+      0
+    )/list.length;
+  }
+
+  function v125Format(value,digits=1) {
+    return Number.isFinite(value)
+      ? value.toFixed(digits)
+      : "—";
+  }
+
+  function v125Summary(list) {
+
+    const wins=list.filter(
+      game=>game.result==="W"
+    ).length;
+
+    const losses=list.length-wins;
+
+    return {
+
+      gp:list.length,
+      wins,
+      losses,
+
+      record:wins+"-"+losses,
+
+      winPct:list.length
+        ? (wins/list.length*100)
+            .toFixed(1)+"%"
+        : "—",
+
+      scored:v125Average(list,"scored"),
+
+      allowed:v125Average(list,"allowed"),
+
+      total:v125Average(list,"total"),
+
+      margin:v125Average(list,"margin")
+    };
+  }
+
+  /* CONTROLS */
+
+  function v125Controls(parent) {
+
+    const controls=el(
+      "div",
+      "stp-v122-controls"
+    );
+
+    parent.appendChild(controls);
+
+    return controls;
+  }
+
+  function v125Select(
+    parent,label,options,value,callback
+  ) {
+
+    const wrapper=el(
+      "label",
+      "stp-v122-control",
+      label
+    );
+
+    const select=el("select");
+
+    options.forEach(([key,name])=>{
+
+      const option=el("option","",name);
+
+      option.value=String(key);
+
+      option.selected=
+        String(key)===String(value);
+
+      select.appendChild(option);
+    });
+
+    select.onchange=()=>{
+
+      callback(select.value);
+
+      render();
+    };
+
+    wrapper.appendChild(select);
+
+    parent.appendChild(wrapper);
+  }
+
+  function v125Cards(parent,rows) {
+
+    const grid=el("div","stp-grid");
+
+    rows.forEach(([label,value])=>{
+
+      grid.appendChild(
+        stat(label,value)
+      );
+    });
+
+    parent.appendChild(grid);
+  }
+
+  function v125Metrics() {
+
+    const scoring=v125Hockey()
+      ? "Goals"
+      : "Points";
+
+    return {
+
+      scored:scoring+" Scored",
+
+      allowed:scoring+" Allowed",
+
+      total:"Combined "+scoring,
+
+      margin:"Scoring Differential",
+
+      ...(v125Hockey()
+        ? {
+            shots:"Shots on Goal",
+            shotsAllowed:"Shots Against"
+          }
+        : {
+            yards:"Offensive Yards",
+            yardsAllowed:"Yards Allowed",
+            turnovers:"Turnovers",
+            takeaways:"Takeaways"
+          })
+    };
+  }
+
+  function v125DefaultTarget(metric) {
+
+    const targets=v125Hockey()
+      ? {
+          scored:2.5,
+          allowed:2.5,
+          total:5.5,
+          margin:0,
+          shots:29.5,
+          shotsAllowed:29.5
+        }
+      : {
+          scored:24.5,
+          allowed:24.5,
+          total:44.5,
+          margin:0,
+          yards:349.5,
+          yardsAllowed:349.5,
+          turnovers:1.5,
+          takeaways:1.5
+        };
+
+    return targets[metric] ?? 0;
+  }
+
+  /* MATCHUP HEADER */
+
+  function v125Header(parent) {
+
+    const names=[
+      selectedTeam.name,
+      v125Opponent
+    ];
+
+    const grid=el(
+      "div",
+      "stp-v122-compare"
+    );
+
+    names.forEach((name,index)=>{
+
+      const card=el(
+        "div",
+        "stp-v122-team"
+      );
+
+      const color=String(
+        teamColors[name] ||
+        (index===0?"164E85":"854D24")
+      ).replace(/^#/,"");
+
+      card.style.background=
+        "linear-gradient(135deg,#"+
+        color+",#111827)";
+
+      card.style.padding="25px";
+      card.style.borderRadius="12px";
+      card.style.textAlign="center";
+
+      const avatar=el(
+        "div",
+        "",
+        initials(name)
+      );
+
+      avatar.style.fontSize="32px";
+      avatar.style.fontWeight="800";
+      avatar.style.marginBottom="10px";
+
+      card.append(
+        avatar,
+        el("h3","",name),
+        el("div","stp-muted",
+          selectedTeam.league)
+      );
+
+      grid.appendChild(card);
+    });
+
+    parent.appendChild(grid);
+  }
+
+  /* WIN RECORD AND RECENT FORM */
+
+  function v125Record(parent,list) {
+
+    const s=v125Summary(list);
+
+    const grid=el("div","stp-grid");
+
+    grid.append(
+      stat(selectedTeam.name+" Wins",s.wins),
+      stat(v125Opponent+" Wins",s.losses),
+      stat("Meetings",s.gp),
+      stat("Win Percentage",s.winPct)
+    );
+
+    parent.appendChild(grid);
+
+    if(!list.length) return;
+
+    const track=el("div");
+
+    Object.assign(track.style,{
+      display:"flex",
+      height:"18px",
+      borderRadius:"8px",
+      overflow:"hidden",
+      margin:"20px 0"
+    });
+
+    [
+      [s.wins,"#43a5ff"],
+      [s.losses,"#fb923c"]
+    ].forEach(([count,color])=>{
+
+      const fill=el("div");
+
+      fill.style.width=
+        count/list.length*100+"%";
+
+      fill.style.background=color;
+
+      track.appendChild(fill);
+    });
+
+    parent.appendChild(track);
+
+    const form=el("div");
+
+    Object.assign(form.style,{
+      display:"flex",
+      gap:"7px",
+      flexWrap:"wrap",
+      margin:"15px 0"
+    });
+
+    list.slice(0,10).forEach(game=>{
+
+      const badge=el(
+        "div","",game.result
+      );
+
+      Object.assign(badge.style,{
+        padding:"10px 14px",
+        borderRadius:"7px",
+        fontWeight:"bold",
+        color:"#ffffff",
+        background:
+          game.result==="W"
+            ? "#166534"
+            : "#991b1b"
+      });
+
+      badge.title=
+        "Demo meeting "+game.meeting+
+        ": "+game.scored+"-"+game.allowed;
+
+      form.appendChild(badge);
+    });
+
+    parent.appendChild(el(
+      "div","stp-muted",
+      "Recent form — newest first"
+    ));
+
+    parent.appendChild(form);
+  }
+
+  /* HISTORICAL SPLITS */
+
+  function v125Splits(container,list) {
+
+    const panel=section(
+      "Head-to-Head Performance Splits"
+    );
+
+    const groups=[
+
+      ["All Demo Meetings",list],
+
+      ["Home",list.filter(
+        game=>game.venue==="Home"
+      )],
+
+      ["Away",list.filter(
+        game=>game.venue==="Away"
+      )],
+
+      ["Regular Season",list.filter(
+        game=>game.stage==="Regular Season"
+      )],
+
+      ["Playoffs",list.filter(
+        game=>game.stage==="Playoffs"
+      )]
+    ];
+
+    v122Table(panel,[
+      "Split",
+      "GP",
+      "Record",
+      "Win %",
+      "Scored/G",
+      "Allowed/G",
+      "Total/G",
+      "Margin/G"
+    ],groups.map(([label,sample])=>{
+
+      const s=v125Summary(sample);
+
+      return [
+        label,
+        s.gp,
+        s.record,
+        s.winPct,
+        v125Format(s.scored),
+        v125Format(s.allowed),
+        v125Format(s.total),
+        v125Format(s.margin)
+      ];
+    }));
+
+    panel.appendChild(el(
+      "p","stp-muted",
+      "Splits use all 20 fictional meetings, independently of the selected recent-game filters."
+    ));
+
+    container.appendChild(panel);
+  }
+
+  /* INTERACTIVE TREND CHART */
+
+  function v125SVG(tag,attributes={}) {
+
+    const node=document.createElementNS(
+      "http://www.w3.org/2000/svg",
+      tag
+    );
+
+    Object.entries(attributes)
+      .forEach(([key,value])=>
+        node.setAttribute(key,value)
+      );
+
+    return node;
+  }
+
+  function v125Chart(parent,list) {
+
+    if(!list.length) return;
+
+    const ordered=[...list].reverse();
+
+    const values=ordered.map(
+      game=>game[v125Metric]
+    );
+
+    const rolling=ordered.map(
+      (game,index)=>{
+
+        const sample=ordered.slice(
+          Math.max(
+            0,index-v125Rolling+1
+          ),
+          index+1
+        );
+
+        return v125Average(
+          sample,v125Metric
+        );
+      }
+    );
+
+    const width=900;
+    const height=310;
+
+    const left=55;
+    const right=875;
+    const top=20;
+    const bottom=265;
+
+    const min=Math.min(
+      0,...values,...rolling
+    );
+
+    const max=Math.max(
+      1,...values,...rolling
+    )*1.12;
+
+    const step=
+      (right-left)/values.length;
+
+    const x=index=>
+      left+(index+0.5)*step;
+
+    const y=value=>
+      bottom-
+      (value-min)/(max-min)*
+      (bottom-top);
+
+    const wrapper=el("div");
+
+    wrapper.style.overflowX="auto";
+
+    const svg=v125SVG("svg",{
+      viewBox:
+        "0 0 "+width+" "+height,
+      width:"100%",
+      role:"img",
+      "aria-label":
+        "Fictional matchup performance chart"
+    });
+
+    svg.style.minWidth="560px";
+
+    for(let i=0;i<=5;i++) {
+
+      const value=
+        min+(max-min)*i/5;
+
+      svg.appendChild(v125SVG("line",{
+        x1:left,
+        x2:right,
+        y1:y(value),
+        y2:y(value),
+        stroke:"#29374b",
+        "stroke-dasharray":"4 4"
+      }));
+
+      const label=v125SVG("text",{
+        x:left-8,
+        y:y(value)+4,
+        fill:"#9cb9d5",
+        "font-size":11,
+        "text-anchor":"end"
+      });
+
+      label.textContent=
+        value.toFixed(1);
+
+      svg.appendChild(label);
+    }
+
+    ordered.forEach((game,index)=>{
+
+      const value=values[index];
+
+      const bar=v125SVG("rect",{
+
+        x:x(index)-step*0.32,
+
+        y:Math.min(y(0),y(value)),
+
+        width:step*0.64,
+
+        height:Math.abs(
+          y(value)-y(0)
+        ),
+
+        rx:3,
+
+        fill:game.result==="W"
+          ? "#43a5ff"
+          : "#f87171"
+      });
+
+      const tooltip=v125SVG("title");
+
+      tooltip.textContent=
+        "Demo meeting "+game.meeting+
+        " • "+game.result+
+        " • "+value;
+
+      bar.appendChild(tooltip);
+
+      svg.appendChild(bar);
+
+      const label=v125SVG("text",{
+        x:x(index),
+        y:285,
+        fill:"#9cb9d5",
+        "font-size":11,
+        "text-anchor":"middle"
+      });
+
+      label.textContent=game.meeting;
+
+      svg.appendChild(label);
+    });
+
+    svg.appendChild(v125SVG(
+      "polyline",{
+        points:rolling.map(
+          (value,index)=>
+            x(index)+","+y(value)
+        ).join(" "),
+        fill:"none",
+        stroke:"#fbbf24",
+        "stroke-width":3,
+        "stroke-linejoin":"round"
+      }
+    ));
+
+    rolling.forEach((value,index)=>{
+
+      svg.appendChild(v125SVG(
+        "circle",{
+          cx:x(index),
+          cy:y(value),
+          r:4,
+          fill:"#fbbf24"
+        }
+      ));
+    });
+
+    wrapper.appendChild(svg);
+
+    parent.appendChild(wrapper);
+
+    const legend=el("div");
+
+    Object.assign(legend.style,{
+      display:"flex",
+      gap:"20px",
+      flexWrap:"wrap",
+      justifyContent:"center"
+    });
+
+    [
+      ["Blue — Win","#43a5ff"],
+      ["Red — Loss","#f87171"],
+      [
+        "Rolling Average ("+
+        v125Rolling+")",
+        "#fbbf24"
+      ]
+    ].forEach(([label,color])=>{
+
+      const item=el("span","",label);
+
+      item.style.color=color;
+
+      legend.appendChild(item);
+    });
+
+    parent.appendChild(legend);
+  }
+
+  function v125Trends(container,list) {
+
+    const panel=section(
+      "Historical Matchup Trends"
+    );
+
+    const controls=v125Controls(panel);
+
+    v125Select(
+      controls,
+      "Statistic",
+      Object.entries(v125Metrics()),
+      v125Metric,
+      value=>{
+
+        v125Metric=value;
+
+        v125Target=
+          v125DefaultTarget(value);
+      }
+    );
+
+    v125Select(
+      controls,
+      "Rolling Average",
+      [
+        [3,"3 Meetings"],
+        [5,"5 Meetings"],
+        [10,"10 Meetings"]
+      ],
+      v125Rolling,
+      value=>v125Rolling=Number(value)
+    );
+
+    if(list.length) {
+
+      const values=list.map(
+        game=>game[v125Metric]
+      );
+
+      v125Cards(panel,[
+
+        [
+          "Average",
+          v125Format(
+            v125Average(list,v125Metric)
+          )
+        ],
+
+        ["Highest",Math.max(...values)],
+
+        ["Lowest",Math.min(...values)],
+
+        ["Most Recent",values[0]]
+      ]);
+
+      v125Chart(panel,list);
+
+    } else {
+
+      panel.appendChild(el(
+        "p","stp-muted",
+        "No demo meetings match these filters."
+      ));
+    }
+
+    container.appendChild(panel);
+  }
+
+  /* STATISTICAL HIT RATES */
+
+  function v125HitRates(container,list) {
+
+    const panel=section(
+      "Matchup Statistical Hit Rates"
+    );
+
+    const controls=v125Controls(panel);
+
+    v125Select(
+      controls,
+      "Statistic",
+      Object.entries(v125Metrics()),
+      v125Metric,
+      value=>{
+
+        v125Metric=value;
+
+        v125Target=
+          v125DefaultTarget(value);
+      }
+    );
+
+    v125Select(
+      controls,
+      "Condition",
+      [
+        ["over","Over"],
+        ["under","Under"],
+        ["atleast","At Least"],
+        ["atmost","At Most"]
+      ],
+      v125Direction,
+      value=>v125Direction=value
+    );
+
+    const label=el(
+      "label",
+      "stp-v122-control",
+      "Statistical Target"
+    );
+
+    const input=el("input");
+
+    input.type="number";
+    input.step="0.5";
+
+    input.value=v125Target ??
+      v125DefaultTarget(v125Metric);
+
+    input.onchange=()=>{
+
+      if(
+        input.value!=="" &&
+        Number.isFinite(
+          Number(input.value)
+        )
+      ) {
+
+        v125Target=Number(input.value);
+
+        render();
+      }
+    };
+
+    label.appendChild(input);
+
+    controls.appendChild(label);
+
+    const target=v125Target ??
+      v125DefaultTarget(v125Metric);
+
+    [5,10,20].forEach(range=>{
+
+      const sample=list.slice(0,range);
+
+      const hits=sample.filter(game=>{
+
+        const value=game[v125Metric];
+
+        switch(v125Direction) {
+
+          case "under":
+            return value<target;
+
+          case "atleast":
+            return value>=target;
+
+          case "atmost":
+            return value<=target;
+
+          default:
+            return value>target;
+        }
+      }).length;
+
+      const pct=sample.length
+        ? hits/sample.length*100
+        : 0;
+
+      const row=el("div");
+
+      row.style.margin="18px 0";
+
+      row.appendChild(el(
+        "div","",
+        "Last "+range+" available meetings"+
+        " • "+hits+"/"+sample.length+
+        " • "+
+        (
+          sample.length
+            ? pct.toFixed(1)+"%"
+            : "—"
+        )
+      ));
+
+      const track=el("div");
+
+      Object.assign(track.style,{
+        height:"12px",
+        background:"#26344b",
+        borderRadius:"6px",
+        overflow:"hidden",
+        marginTop:"8px"
+      });
+
+      const fill=el("div");
+
+      Object.assign(fill.style,{
+        width:pct+"%",
+        height:"100%",
+        background:"#43a5ff"
+      });
+
+      track.appendChild(fill);
+
+      row.appendChild(track);
+
+      panel.appendChild(row);
+    });
+
+    panel.appendChild(el(
+      "p","stp-muted",
+      "Hit rates use fictional meetings matching the venue and season-type filters. They are not actual betting probabilities or predictions."
+    ));
+
+    container.appendChild(panel);
+  }
+
+  /* MATCHUP STREAKS */
+
+  function v125Streak(list,condition) {
+
+    let current=0;
+    let longest=0;
+    let running=0;
+
+    for(const game of list) {
+
+      if(!condition(game)) break;
+
+      current++;
+    }
+
+    for(const game of list) {
+
+      running=condition(game)
+        ? running+1
+        : 0;
+
+      longest=Math.max(
+        longest,running
+      );
+    }
+
+    return [current,longest];
+  }
+
+  function v125Streaks(container,list) {
+
+    const panel=section(
+      "Head-to-Head Streaks"
+    );
+
+    const hockey=v125Hockey();
+
+    const conditions=[
+
+      ["Winning Streak",
+        game=>game.result==="W"],
+
+      ["Losing Streak",
+        game=>game.result==="L"],
+
+      [
+        hockey?"3+ Goals":"25+ Points",
+        game=>game.scored>=
+          (hockey?3:25)
+      ],
+
+      [
+        hockey
+          ?"6+ Combined Goals"
+          :"45+ Combined Points",
+        game=>game.total>=
+          (hockey?6:45)
+      ],
+
+      [
+        hockey
+          ?"2 or Fewer Goals Allowed"
+          :"20 or Fewer Points Allowed",
+        game=>game.allowed<=
+          (hockey?2:20)
+      ]
+    ];
+
+    v122Table(panel,[
+      "Streak",
+      "Current",
+      "Longest"
+    ],conditions.map(([label,condition])=>[
+      label,
+      ...v125Streak(list,condition)
+    ]));
+
+    panel.appendChild(el(
+      "p","stp-muted",
+      "Streaks are consecutive meetings within the selected filtered sample."
+    ));
+
+    container.appendChild(panel);
+  }
+
+  /* HISTORICAL MEETING LOG */
+
+  function v125Logs(container,list) {
+
+    const panel=section(
+      "Historical Matchup Log"
+    );
+
+    const hockey=v125Hockey();
+
+    v122Table(panel,[
+
+      "Demo Meeting",
+      "Demo Season",
+      "Venue",
+      "Type",
+      "Result",
+      "Score",
+      "Total",
+      "Margin",
+
+      hockey?"SOG":"Yards",
+
+      hockey?"SA":"Yards Allowed"
+
+    ],list.map(game=>[
+
+      game.meeting,
+      game.season,
+      game.venue,
+      game.stage,
+
+      game.result+
+        (game.overtime?" (OT)":""),
+
+      game.scored+" – "+game.allowed,
+
+      game.total,
+
+      game.margin>0
+        ?"+"+game.margin
+        :game.margin,
+
+      hockey?game.shots:game.yards,
+
+      hockey
+        ?game.shotsAllowed
+        :game.yardsAllowed
+    ]));
+
+    container.appendChild(panel);
+  }
+
+  /* MAIN HEAD-TO-HEAD TAB */
+
+  function v125Render(container) {
+
+    const warning=el(
+      "div",
+      "stp-demo",
+      "DEMO MODE — All meetings, scores, seasons, records and statistics in this tab are fictional. No actual historical matchups are represented."
+    );
+
+    warning.style.color="#fbbf24";
+
+    container.appendChild(warning);
+
+    const panel=section(
+      "Head-to-Head Matchup Analysis"
+    );
+
+    const opponents=v125Opponents();
+
+    if(!opponents.length) {
+
+      panel.appendChild(el(
+        "p","stp-muted",
+        "No opponents are available."
+      ));
+
+      container.appendChild(panel);
+
+      return;
+    }
+
+    if(!opponents.includes(v125Opponent)) {
+
+      v125Opponent=opponents[0];
+    }
+
+    const controls=v125Controls(panel);
+
+    v125Select(
+      controls,
+      "Select Opponent",
+      opponents.map(name=>[name,name]),
+      v125Opponent,
+      value=>v125Opponent=value
+    );
+
+    v125Select(
+      controls,
+      "Meeting Range",
+      [
+        [5,"Last 5 Meetings"],
+        [10,"Last 10 Meetings"],
+        [20,"Last 20 Meetings"]
+      ],
+      v125Range,
+      value=>v125Range=Number(value)
+    );
+
+    v125Select(
+      controls,
+      "Venue",
+      [
+        ["All","All Venues"],
+        ["Home","Home"],
+        ["Away","Away"]
+      ],
+      v125Venue,
+      value=>v125Venue=value
+    );
+
+    v125Select(
+      controls,
+      "Season Type",
+      [
+        ["All","All Meetings"],
+        ["Regular Season","Regular Season"],
+        ["Playoffs","Playoffs"]
+      ],
+      v125Stage,
+      value=>v125Stage=value
+    );
+
+    v125Header(panel);
+
+    const all=v125Games();
+
+    const filtered=v125Filtered(all);
+
+    const list=filtered.slice(
+      0,v125Range
+    );
+
+    v125Record(panel,list);
+
+    container.appendChild(panel);
+
+    const summary=section(
+      "Average Matchup Performance"
+    );
+
+    const s=v125Summary(list);
+
+    const scoring=v125Hockey()
+      ?"Goals"
+      :"Points";
+
+    v125Cards(summary,[
+
+      [scoring+" Scored / Game",
+        v125Format(s.scored)],
+
+      [scoring+" Allowed / Game",
+        v125Format(s.allowed)],
+
+      ["Combined "+scoring+" / Game",
+        v125Format(s.total)],
+
+      ["Average Scoring Differential",
+        v125Format(s.margin)],
+
+      ["Overtime Meetings",
+        list.filter(
+          game=>game.overtime
+        ).length],
+
+      ["Close Games",
+        list.filter(game=>
+          Math.abs(game.margin)<=
+            (v125Hockey()?1:8)
+        ).length]
+    ]);
+
+    container.appendChild(summary);
+
+    v125Splits(container,all);
+
+    v125Trends(container,list);
+
+    v125HitRates(container,filtered);
+
+    v125Streaks(container,list);
+
+    v125Logs(container,list);
+  }
+
+  /* ADD HEAD-TO-HEAD NAVIGATION */
+
+  const v125PreviousTabs=renderTabs;
+
+  renderTabs=function(container) {
+
+    v125PreviousTabs(container);
+
+    if(!v125Supported()) return;
+
+    const navigation=
+      container.querySelector(".stp-tabs");
+
+    if(!navigation) return;
+
+    const button=el(
+      "button",
+      "stp-tab"+
+      (
+        activeTab==="Head-to-Head"
+          ?" active"
+          :""
+      ),
+      "Head-to-Head"
+    );
+
+    button.setAttribute(
+      "aria-pressed",
+      String(activeTab==="Head-to-Head")
+    );
+
+    button.onclick=()=>{
+
+      activeTab="Head-to-Head";
+
+      render();
+    };
+
+    const compare=[
+      ...navigation.querySelectorAll(
+        ".stp-tab"
+      )
+    ].find(node=>
+      node.textContent.trim()==="Compare"
+    );
+
+    if(compare) {
+
+      compare.before(button);
+
+    } else {
+
+      navigation.appendChild(button);
+    }
+  };
+
+  const v125PreviousComingSoon=
+    renderComingSoon;
+
+  renderComingSoon=function(container) {
+
+    if(
+      v125Supported() &&
+      activeTab==="Head-to-Head"
+    ) {
+
+      v125Render(container);
+
+      return;
+    }
+
+    return v125PreviousComingSoon(
+      container
+    );
+  };
+
+  const v125PreviousOpen=
+    window.openSportsEdgeTeamProfile;
+
+  window.openSportsEdgeTeamProfile=
+    function(team) {
+
+      v125Opponent="";
+      v125Range=10;
+      v125Venue="All";
+      v125Stage="All";
+      v125Metric="scored";
+      v125Target=null;
+      v125Direction="over";
+      v125Rolling=5;
+
+      return v125PreviousOpen(team);
+    };
+
+  console.log(
+    "Sports Edge Team Profiles V12.5 loaded successfully."
+  );
+
 })();
+
 
 
