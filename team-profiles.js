@@ -10907,7 +10907,1029 @@
 
   );
 
+
+  /* ==========================================
+     V12.8 — TEAM PROFILE INTEGRATION & LAYOUT
+  ========================================== */
+
+  const v128Style = document.createElement("style");
+
+  v128Style.textContent = `
+
+    #se-team-profile {
+      --stp-accent: #43a5ff;
+      scrollbar-color: #344155 #090d16;
+      scroll-behavior: auto;
+    }
+
+    #se-team-profile * {
+      box-sizing: border-box;
+    }
+
+    #se-team-profile .stp-container {
+      max-width: 1500px;
+      padding: 0 28px 50px;
+    }
+
+    #se-team-profile .stp-topbar {
+      z-index: 30;
+      padding: 14px 0;
+      background: #090d16;
+    }
+
+    #se-team-profile .stp-hero {
+      position: relative;
+      overflow: hidden;
+      min-height: 190px;
+      padding: 32px;
+      margin: 20px 0;
+      border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.2);
+    }
+
+    #se-team-profile .stp-avatar {
+      width: 105px;
+      height: 105px;
+      border-radius: 20px;
+      background: rgba(0,0,0,.35);
+      box-shadow: 0 8px 24px rgba(0,0,0,.2);
+    }
+
+    #se-team-profile .stp-identity h1 {
+      font-weight: 850;
+      letter-spacing: -1px;
+      color: #ffffff;
+    }
+
+    #se-team-profile .stp-tabs {
+      position: sticky;
+      top: var(--stp-topbar-height,65px);
+      z-index: 25;
+      display: flex;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      background: #090d16;
+      padding: 8px 0;
+      gap: 5px;
+      margin: 12px 0 20px;
+      scrollbar-width: thin;
+      border-bottom: 1px solid #344155;
+    }
+
+    #se-team-profile .stp-tab {
+      flex: 0 0 auto;
+      padding: 13px 17px;
+      border-radius: 7px 7px 0 0;
+      font-size: 13px;
+      transition: background .15s,color .15s;
+    }
+
+    #se-team-profile .stp-tab:hover {
+      background: #182235;
+      color: #ffffff;
+    }
+
+    #se-team-profile .stp-tab.active {
+      background: #14243a;
+      color: #69b7ff;
+      border-bottom-color: #43a5ff;
+    }
+
+    #se-team-profile .stp-section {
+      min-width: 0;
+      border-radius: 14px;
+      padding: 24px;
+      margin: 18px 0;
+      background: #111827;
+      border-color: #26344b;
+    }
+
+    #se-team-profile .stp-section h2 {
+      font-size: 20px;
+      letter-spacing: -.3px;
+      line-height: 1.4;
+    }
+
+    #se-team-profile .stp-grid {
+      grid-template-columns:
+        repeat(auto-fit,minmax(155px,1fr));
+      gap: 12px;
+    }
+
+    #se-team-profile .stp-stat {
+      background: #182235;
+      padding: 18px;
+      border-radius: 10px;
+    }
+
+    #se-team-profile .stp-stat-label {
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    #se-team-profile .stp-stat-value {
+      font-size: 23px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #se-team-profile .stp-v122-table-wrap {
+      max-width: 100%;
+      overflow-x: auto;
+      scrollbar-width: thin;
+    }
+
+    #se-team-profile .stp-v122-table {
+      font-variant-numeric: tabular-nums;
+    }
+
+    #se-team-profile .stp-v122-table th {
+      color: #b7c7da;
+      font-weight: 700;
+      font-size: 12px;
+    }
+
+    #se-team-profile .stp-v122-table td {
+      font-size: 13px;
+    }
+
+    #se-team-profile .stp-v122-table
+    tbody tr:nth-child(even) td {
+      background: rgba(255,255,255,.018);
+    }
+
+    #se-team-profile .stp-v122-table
+    tbody tr:hover td {
+      background: #203049;
+    }
+
+    #se-team-profile .stp-v122-chart {
+      max-width: 100%;
+      border-radius: 12px;
+    }
+
+    #se-team-profile .stp-v122-controls {
+      gap: 14px;
+      margin: 18px 0;
+    }
+
+    #se-team-profile select,
+    #se-team-profile input {
+      background: #0d1422;
+      border: 1px solid #344155;
+      color: #e2e8f0;
+      border-radius: 8px;
+      padding: 11px;
+      font-size: 13px;
+    }
+
+    #se-team-profile button:focus-visible,
+    #se-team-profile select:focus-visible,
+    #se-team-profile input:focus-visible {
+      outline: 2px solid #69b7ff;
+      outline-offset: 3px;
+    }
+
+    .stp-v128-quick {
+      display: grid;
+      grid-template-columns:
+        repeat(4,minmax(0,1fr));
+      gap: 12px;
+      margin: 18px 0;
+    }
+
+    .stp-v128-quick-button {
+      text-align: left;
+      padding: 18px;
+      background: #111827;
+      color: #f4f7fb;
+      border: 1px solid #26344b;
+      border-radius: 12px;
+      cursor: pointer;
+      min-width: 0;
+    }
+
+    .stp-v128-quick-button:hover {
+      background: #182b43;
+      border-color: #43a5ff;
+    }
+
+    .stp-v128-quick-title {
+      font-size: 15px;
+      font-weight: 800;
+      margin: 8px 0;
+    }
+
+    .stp-v128-quick-description {
+      color: #9aa9bd;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .stp-v128-icon {
+      font-size: 24px;
+    }
+
+    .stp-v128-disclosure {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 12px 16px;
+      border: 1px solid #66532c;
+      border-radius: 9px;
+      background: #211d16;
+      color: #e8c67a;
+      font-size: 12px;
+      line-height: 1.6;
+      margin: 12px 0;
+    }
+
+    .stp-v128-switch {
+      position: relative;
+      min-width: 180px;
+      max-width: 100%;
+    }
+
+    .stp-v128-switch-panel {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 8px);
+      width: 320px;
+      max-width: calc(100vw - 36px);
+      background: #111827;
+      border: 1px solid #344155;
+      border-radius: 12px;
+      padding: 12px;
+      box-shadow: 0 15px 40px rgba(0,0,0,.6);
+      z-index: 50;
+    }
+
+    .stp-v128-switch-panel[hidden] {
+      display: none;
+    }
+
+    .stp-v128-switch-list {
+      max-height: min(360px,45vh);
+      overflow-y: auto;
+      margin-top: 10px;
+    }
+
+    .stp-v128-switch-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 11px;
+      border: 0;
+      border-radius: 7px;
+      background: transparent;
+      color: #e2e8f0;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .stp-v128-switch-item:hover {
+      background: #203049;
+    }
+
+    .stp-v128-team-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 1px solid #9aa9bd;
+      flex-shrink: 0;
+    }
+
+    .stp-v128-backtop {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 40;
+      padding: 12px 18px;
+      border-radius: 25px;
+      background: #1d4f83;
+      color: #ffffff;
+      border: 1px solid #4385c5;
+      box-shadow: 0 5px 20px rgba(0,0,0,.4);
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    .stp-v128-backtop[hidden] {
+      display: none;
+    }
+
+    .stp-v128-page-title {
+      margin: 22px 0 10px;
+      font-size: 25px;
+      font-weight: 800;
+      letter-spacing: -.5px;
+    }
+
+    @media(max-width:900px) {
+
+      .stp-v128-quick {
+        grid-template-columns:
+          repeat(2,minmax(0,1fr));
+      }
+
+      #se-team-profile .stp-container {
+        padding: 0 18px 40px;
+      }
+    }
+
+    @media(max-width:600px) {
+
+      #se-team-profile .stp-container {
+        padding: 0 12px 35px;
+      }
+
+      #se-team-profile .stp-hero {
+        padding: 22px 16px;
+        min-height: 0;
+        gap: 15px;
+      }
+
+      #se-team-profile .stp-avatar {
+        width: 70px;
+        height: 70px;
+        font-size: 22px;
+      }
+
+      #se-team-profile .stp-identity {
+        min-width: 130px;
+      }
+
+      #se-team-profile .stp-identity h1 {
+        font-size: 25px;
+      }
+
+      #se-team-profile .stp-section {
+        padding: 15px;
+      }
+
+      #se-team-profile .stp-grid {
+        grid-template-columns:
+          repeat(2,minmax(0,1fr));
+        gap: 8px;
+      }
+
+      #se-team-profile .stp-stat {
+        padding: 12px;
+      }
+
+      #se-team-profile .stp-stat-value {
+        font-size: 18px;
+      }
+
+      #se-team-profile .stp-section h2 {
+        font-size: 17px;
+      }
+
+      #se-team-profile .stp-topbar {
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      #se-team-profile .stp-brand {
+        display: none;
+      }
+
+      #se-team-profile .stp-tab {
+        padding: 12px;
+        font-size: 12px;
+      }
+
+      .stp-v128-switch {
+        min-width: 0;
+      }
+
+      .stp-v128-quick-button {
+        padding: 13px;
+      }
+
+      .stp-v128-quick-title {
+        font-size: 13px;
+      }
+
+      .stp-v128-backtop {
+        bottom: 15px;
+        right: 15px;
+        font-size: 12px;
+      }
+    }
+
+  `;
+
+  document.head.appendChild(v128Style);
+
+  /* QUICK TAB NAVIGATION */
+
+  function v128GoToTab(name) {
+
+    activeTab = name;
+
+    render();
+
+    root.scrollTop = 0;
+  }
+
+  function v128QuickAccess(container) {
+
+    const grid = el(
+      "div","stp-v128-quick"
+    );
+
+    const items = [
+
+      [
+        "📊",
+        "Season Stats",
+        "Season Statistics",
+        "Offensive and defensive performance"
+      ],
+
+      [
+        "📈",
+        "Analytics",
+        "Advanced Analytics",
+        "Performance metrics and hit rates"
+      ],
+
+      [
+        "⚔️",
+        "Head-to-Head",
+        "Head-to-Head",
+        "Explore individual team matchups"
+      ],
+
+      [
+        "🔍",
+        "Compare",
+        "Team Comparison",
+        "Compare teams side by side"
+      ]
+
+    ];
+
+    items.forEach(
+      ([icon,tab,title,description]) => {
+
+        const button = el(
+          "button","stp-v128-quick-button"
+        );
+
+        button.type = "button";
+
+        button.append(
+
+          el("div","stp-v128-icon",icon),
+
+          el(
+            "div",
+            "stp-v128-quick-title",
+            title
+          ),
+
+          el(
+            "div",
+            "stp-v128-quick-description",
+            description
+          )
+
+        );
+
+        button.onclick = () =>
+          v128GoToTab(tab);
+
+        grid.appendChild(button);
+
+      }
+    );
+
+    container.appendChild(grid);
+  }
+
+  /* SEARCHABLE TEAM SWITCHER */
+
+  function v128TeamSwitcher(bar) {
+
+    const wrap = el(
+      "div","stp-v128-switch"
+    );
+
+    const button = el(
+      "button",
+      "action-button",
+      "Switch Team ▾"
+    );
+
+    button.type = "button";
+
+    button.setAttribute(
+      "aria-expanded","false"
+    );
+
+    const panel = el(
+      "div","stp-v128-switch-panel"
+    );
+
+    panel.hidden = true;
+
+    const heading = el(
+      "h3","",
+      selectedTeam.league+" Teams"
+    );
+
+    heading.style.margin = "5px 0 12px";
+
+    const search = el("input");
+
+    search.type = "search";
+
+    search.placeholder = "Search teams...";
+
+    search.style.width = "100%";
+
+    search.setAttribute(
+      "aria-label","Search teams"
+    );
+
+    const list = el(
+      "div","stp-v128-switch-list"
+    );
+
+    const teams = [
+      ...(data[selectedTeam.league] || [])
+    ].sort(
+      (a,b)=>a[0].localeCompare(b[0])
+    );
+
+    function updateList() {
+
+      list.replaceChildren();
+
+      const query = normalize(search.value);
+
+      const matches = teams.filter(
+        team => normalize(team[0])
+          .includes(query)
+      );
+
+      if(!matches.length) {
+
+        list.appendChild(
+          el("p","stp-muted","No matching teams.")
+        );
+
+        return;
+      }
+
+      matches.forEach(team => {
+
+        const item = el(
+          "button","stp-v128-switch-item"
+        );
+
+        item.type = "button";
+
+        const dot = el(
+          "span","stp-v128-team-dot"
+        );
+
+        dot.style.background =
+          "#" + (teamColors[team[0]] || "344155");
+
+        const name = el(
+          "span","",team[0]
+        );
+
+        item.append(dot,name);
+
+        if(team[0] === selectedTeam.name) {
+
+          item.style.color = "#69b7ff";
+
+          item.appendChild(
+            el("span","","✓")
+          );
+        }
+
+        item.onclick = () => {
+
+          const league = selectedTeam.league;
+
+          window.openSportsEdgeTeamProfile({
+
+            name:team[0],
+
+            group:team[1],
+
+            league
+
+          });
+        };
+
+        list.appendChild(item);
+
+      });
+    }
+
+    function closeSwitcher() {
+
+      panel.hidden = true;
+
+      button.setAttribute(
+        "aria-expanded","false"
+      );
+    }
+
+    button.onclick = () => {
+
+      panel.hidden = !panel.hidden;
+
+      button.setAttribute(
+        "aria-expanded",
+        String(!panel.hidden)
+      );
+
+      if(!panel.hidden) {
+
+        search.value = "";
+
+        updateList();
+
+        search.focus();
+      }
+    };
+
+    search.oninput = updateList;
+
+    wrap.addEventListener("keydown",event=>{
+
+      if(event.key==="Escape" && !panel.hidden) {
+
+        event.preventDefault();
+
+        event.stopPropagation();
+
+        closeSwitcher();
+
+        button.focus();
+      }
+    });
+
+    wrap.addEventListener("focusout",event=>{
+
+      if(!wrap.contains(event.relatedTarget)) {
+
+        closeSwitcher();
+      }
+    });
+
+    panel.append(heading,search,list);
+
+    wrap.append(button,panel);
+
+    bar.appendChild(wrap);
+  }
+
+  /* DATA TRANSPARENCY */
+
+  function v128Disclosure(container) {
+
+    const notice = el(
+      "div","stp-v128-disclosure"
+    );
+
+    const label = el(
+      "strong","","Development Preview"
+    );
+
+    const description = el(
+
+      "span","",
+
+      "Advanced team analytics use fictional demonstration statistics. Scoreboard games use the existing feed. Actual historical records and full roster coverage are pending."
+
+    );
+
+    notice.append(label,description);
+
+    container.appendChild(notice);
+  }
+
+  /* IMPROVED HEADER */
+
+  const v128PreviousTopbar = renderTopbar;
+
+  renderTopbar = function(container) {
+
+    v128PreviousTopbar(container);
+
+    if(!["NFL","NHL"].includes(
+      selectedTeam?.league
+    )) return;
+
+    const bar = container.querySelector(
+      ".stp-topbar"
+    );
+
+    if(bar) {
+
+      v128TeamSwitcher(bar);
+    }
+  };
+
+  const v128PreviousHero = renderHero;
+
+  renderHero = function(container) {
+
+    v128PreviousHero(container);
+
+    if(!["NFL","NHL"].includes(
+      selectedTeam?.league
+    )) return;
+
+    const hero = container.querySelector(
+      ".stp-hero"
+    );
+
+    if(!hero) return;
+
+    const color =
+      teamColors[selectedTeam.name] ||
+      "26344B";
+
+    hero.style.background =
+
+      "linear-gradient(115deg,#" +
+
+      color +
+
+      " 0%,#111827 68%,#090d16 100%)";
+
+    hero.style.borderTop =
+
+      "3px solid #" + color;
+
+    const identity = hero.querySelector(
+      ".stp-identity"
+    );
+
+    if(identity) {
+
+      const subtitle = el(
+
+        "div",
+
+        "stp-muted",
+
+        "Team Statistics • Matchups • Analytics"
+
+      );
+
+      subtitle.style.marginTop = "10px";
+
+      subtitle.style.color = "#cbd5e1";
+
+      identity.appendChild(subtitle);
+    }
+  };
+
+  /* IMPROVED TAB NAVIGATION */
+
+  const v128PreviousTabs = renderTabs;
+
+  renderTabs = function(container) {
+
+    v128PreviousTabs(container);
+
+    if(!["NFL","NHL"].includes(
+      selectedTeam?.league
+    )) return;
+
+    const navigation = container.querySelector(
+      ".stp-tabs"
+    );
+
+    if(!navigation) return;
+
+    navigation.setAttribute(
+      "role","navigation"
+    );
+
+    navigation.setAttribute(
+      "aria-label","Team profile sections"
+    );
+
+    navigation.querySelectorAll(
+      ".stp-tab"
+    ).forEach(button=>{
+
+      button.onclick = () => {
+
+        v128GoToTab(
+          button.textContent.trim()
+        );
+      };
+    });
+
+    v128Disclosure(container);
+
+    if(activeTab==="Overview") {
+
+      v128QuickAccess(container);
+
+    } else {
+
+      container.appendChild(
+
+        el(
+
+          "h2",
+
+          "stp-v128-page-title",
+
+          activeTab
+
+        )
+
+      );
+    }
+  };
+
+  /* BACK TO TOP */
+
+  function v128BackTop() {
+
+    const button = el(
+
+      "button",
+
+      "stp-v128-backtop",
+
+      "↑ Back to Top"
+
+    );
+
+    button.type = "button";
+
+    button.hidden = root.scrollTop < 500;
+
+    button.onclick = () => {
+
+      root.scrollTo({
+
+        top:0,
+
+        behavior:window.matchMedia(
+          "(prefers-reduced-motion: reduce)"
+        ).matches ? "auto" : "smooth"
+
+      });
+    };
+
+    root.appendChild(button);
+  }
+
+  root.addEventListener("scroll",()=>{
+
+    const button = root.querySelector(
+      ".stp-v128-backtop"
+    );
+
+    if(button) {
+
+      button.hidden = root.scrollTop < 500;
+    }
+
+  },{passive:true});
+
+  /* FINAL RENDER INTEGRATION */
+
+  const v128PreviousRender = render;
+
+  render = function() {
+
+    if(!selectedTeam) return;
+
+    const oldNavigation = root.querySelector(
+      ".stp-tabs"
+    );
+
+    const horizontalScroll =
+      oldNavigation?.scrollLeft || 0;
+
+    v128PreviousRender();
+
+    if(!["NFL","NHL"].includes(
+      selectedTeam?.league
+    )) return;
+
+    const bar = root.querySelector(
+      ".stp-topbar"
+    );
+
+    if(bar) {
+
+      root.style.setProperty(
+
+        "--stp-topbar-height",
+
+        bar.offsetHeight + "px"
+
+      );
+    }
+
+    const navigation = root.querySelector(
+      ".stp-tabs"
+    );
+
+    if(navigation) {
+
+      navigation.scrollLeft =
+        horizontalScroll;
+
+      const active = navigation.querySelector(
+        ".stp-tab.active"
+      );
+
+      if(active) {
+
+        const left = active.offsetLeft;
+
+        const right = left + active.offsetWidth;
+
+        if(left < navigation.scrollLeft) {
+
+          navigation.scrollLeft = left;
+
+        } else if(
+
+          right >
+          navigation.scrollLeft +
+          navigation.clientWidth
+
+        ) {
+
+          navigation.scrollLeft =
+            right-navigation.clientWidth;
+        }
+      }
+    }
+
+    const footer = root.querySelector(
+      ".stp-footer"
+    );
+
+    if(footer) {
+
+      footer.textContent =
+
+        "SPORTS EDGE • Team Profiles V12.8 • Development Preview";
+    }
+
+    root.querySelectorAll(
+      ".stp-v122-table th"
+    ).forEach(heading=>{
+
+      heading.setAttribute("scope","col");
+
+    });
+
+    v128BackTop();
+  };
+
+  window.addEventListener("resize",()=>{
+
+    if(root.hidden) return;
+
+    const bar = root.querySelector(
+      ".stp-topbar"
+    );
+
+    if(bar) {
+
+      root.style.setProperty(
+
+        "--stp-topbar-height",
+
+        bar.offsetHeight+"px"
+
+      );
+    }
+
+  });
+
+  console.log(
+
+    "Sports Edge Team Profiles V12.8 loaded successfully."
+
+  );
+
 })();
+
 
 
 
