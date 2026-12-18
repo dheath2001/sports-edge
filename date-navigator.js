@@ -420,7 +420,7 @@
 
       } else {
         status.textContent =
-          successful + " of 4 league feeds available" +
+          successful + " of " + ids.length + " league feeds available" +
           " • " + games.length + " games" +
           " • Updated " +
           new Date().toLocaleTimeString();
