@@ -898,8 +898,1726 @@
       }
     });
 
+  
+  /* ==========================================
+     V12.2 — NHL ADVANCED TEAM ANALYTICS
+     FICTIONAL DEMONSTRATION DATA ONLY
+  ========================================== */
+
+  let v122Range = 10;
+  let v122Metric = "gf";
+  let v122Rolling = 5;
+  let v122Split = "venue";
+  let v122Target = 3;
+  let v122Direction = "over";
+  let v122Opponent = "Boston Bruins";
+
+  const v122Metrics = {
+    gf: "Goals For",
+    ga: "Goals Against",
+    sf: "Shots For",
+    sa: "Shots Against",
+    diff: "Goal Differential",
+    ppPct: "Power Play %",
+    pkPct: "Penalty Kill %",
+    shPct: "Shooting %",
+    svPct: "Save %",
+    pdo: "PDO"
+  };
+
+  const v122Style = document.createElement("style");
+
+  v122Style.textContent = `
+    .stp-demo {
+      background: #302714;
+      color: #ffd166;
+      border: 1px solid #79612b;
+      border-radius: 10px;
+      padding: 14px 18px;
+      margin: 18px 0;
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    .stp-v122-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: flex-end;
+      margin: 16px 0;
+    }
+
+    .stp-v122-control {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      color: #9aa9bd;
+      font-size: 12px;
+      flex: 1;
+      min-width: 140px;
+    }
+
+    .stp-v122-control select,
+    .stp-v122-control input {
+      width: 100%;
+      min-width: 0;
+    }
+
+    .stp-v122-table-wrap {
+      overflow-x: auto;
+      border: 1px solid #26344b;
+      border-radius: 10px;
+      margin: 15px 0;
+    }
+
+    .stp-v122-table {
+      width: 100%;
+      border-collapse: collapse;
+      white-space: nowrap;
+      font-size: 13px;
+    }
+
+    .stp-v122-table th,
+    .stp-v122-table td {
+      padding: 13px 16px;
+      text-align: left;
+      border-bottom: 1px solid #26344b;
+    }
+
+    .stp-v122-table th {
+      background: #182235;
+      color: #9aa9bd;
+    }
+
+    .stp-v122-table tr:hover td {
+      background: #182235;
+    }
+
+    .stp-v122-form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 18px 0;
+    }
+
+    .stp-v122-result {
+      min-width: 36px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .stp-v122-chart {
+      overflow-x: auto;
+      background: #0d1422;
+      border: 1px solid #26344b;
+      border-radius: 12px;
+      margin: 15px 0;
+    }
+
+    .stp-v122-chart svg {
+      display: block;
+      width: 100%;
+      min-width: 600px;
+      height: auto;
+    }
+
+    .stp-v122-bar {
+      height: 10px;
+      border-radius: 8px;
+      background: #26344b;
+      overflow: hidden;
+      margin: 8px 0 18px;
+    }
+
+    .stp-v122-bar-fill {
+      height: 100%;
+      border-radius: 8px;
+    }
+
+    .stp-v122-compare {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin: 18px 0;
+    }
+
+    .stp-v122-team {
+      padding: 24px 16px;
+      text-align: center;
+      border: 1px solid #26344b;
+      border-radius: 12px;
+      font-weight: 800;
+      overflow-wrap: anywhere;
+    }
+
+    .stp-v122-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      font-size: 12px;
+      color: #9aa9bd;
+      margin: 12px 0;
+    }
+
+    @media(max-width:600px) {
+      .stp-v122-team {
+        padding: 18px 10px;
+        font-size: 14px;
+      }
+    }
+  `;
+
+  document.head.appendChild(v122Style);
+
+  function v122Seed(text) {
+    let hash = 2166136261;
+
+    for (const character of text) {
+      hash ^= character.charCodeAt(0);
+      hash = Math.imul(hash, 16777619);
+    }
+
+    return hash >>> 0;
+  }
+
+  function v122Random(seed) {
+    let state = seed >>> 0;
+
+    return function() {
+      state = (
+        Math.imul(1664525, state) +
+        1013904223
+      ) >>> 0;
+
+      return state / 4294967296;
+    };
+  }
+
+  function v122BuildGames(
+    name,
+    season = 2026,
+    count = 32
+  ) {
+    const random = v122Random(
+      v122Seed(name + season)
+    );
+
+    const opponents = nhl
+      .map(team => team[0])
+      .filter(team => team !== name);
+
+    const strength = 0.8 + random() * 0.5;
+
+    const games = [];
+
+    const integer = (min,max) =>
+      Math.floor(
+        random() * (max - min + 1)
+      ) + min;
+
+    let date = new Date(Date.UTC(
+      season, 9, 7
+    ));
+
+    for (let i = 0; i < count; i++) {
+
+      const rest = i === 0
+        ? null
+        : integer(0,3);
+
+      if (i > 0) {
+        date.setUTCDate(
+          date.getUTCDate() + rest + 1
+        );
+      }
+
+      const opponent = opponents[
+        integer(0, opponents.length - 1)
+      ];
+
+      const sf = integer(21,42);
+      const sa = integer(21,42);
+
+      let gf = Math.min(
+        9,
+        Math.round(
+          random() * 6 * strength
+        )
+      );
+
+      let ga = Math.min(
+        9,
+        Math.round(
+          random() * 6 / strength
+        )
+      );
+
+      let result;
+      let overtime = false;
+
+      if (gf === ga) {
+        overtime = true;
+
+        if (random() > 0.5) {
+          gf++;
+          result = "W";
+        } else {
+          ga++;
+          result = "OTL";
+        }
+
+      } else {
+        result = gf > ga ? "W" : "L";
+      }
+
+      const pp = integer(1,5);
+      const pk = integer(1,5);
+
+      const ppg = Math.min(
+        gf,
+        pp,
+        integer(0,2)
+      );
+
+      const ppga = Math.min(
+        ga,
+        pk,
+        integer(0,2)
+      );
+
+      games.push({
+        date: date.toISOString(),
+        opponent,
+        venue: random() > 0.5
+          ? "Home"
+          : "Away",
+        rest,
+        gf,
+        ga,
+        sf,
+        sa,
+        diff: gf - ga,
+        pp,
+        ppg,
+        pk,
+        ppga,
+        result,
+        overtime,
+        month: date.toLocaleDateString(
+          "en-US",
+          {
+            month: "long",
+            timeZone: "UTC"
+          }
+        )
+      });
+    }
+
+    return games.reverse();
+  }
+
+  function v122Current(name) {
+    return v122BuildGames(
+      name || selectedTeam.name
+    );
+  }
+
+  function v122Sum(list,key) {
+    return list.reduce(
+      (total,game) =>
+        total + Number(game[key] || 0),
+      0
+    );
+  }
+
+  function v122Calculate(list) {
+    const gp = list.length;
+
+    const wins = list.filter(
+      game => game.result === "W"
+    ).length;
+
+    const losses = list.filter(
+      game => game.result === "L"
+    ).length;
+
+    const otl = list.filter(
+      game => game.result === "OTL"
+    ).length;
+
+    const points = wins * 2 + otl;
+
+    const gf = v122Sum(list,"gf");
+    const ga = v122Sum(list,"ga");
+    const sf = v122Sum(list,"sf");
+    const sa = v122Sum(list,"sa");
+
+    const pp = v122Sum(list,"pp");
+    const ppg = v122Sum(list,"ppg");
+
+    const pk = v122Sum(list,"pk");
+    const ppga = v122Sum(list,"ppga");
+
+    const shPct = sf ? gf / sf * 100 : 0;
+
+    const svPct = sa
+      ? (sa - ga) / sa * 100
+      : 0;
+
+    return {
+      gp,
+      wins,
+      losses,
+      otl,
+      points,
+      record: wins + "-" + losses + "-" + otl,
+
+      pointPct: gp
+        ? points / (gp * 2) * 100
+        : 0,
+
+      winPct: gp
+        ? wins / gp * 100
+        : 0,
+
+      gf,
+      ga,
+      sf,
+      sa,
+
+      diff: gf - ga,
+
+      gpg: gp ? gf / gp : 0,
+      gapg: gp ? ga / gp : 0,
+      sfpg: gp ? sf / gp : 0,
+      sapg: gp ? sa / gp : 0,
+
+      ppPct: pp ? ppg / pp * 100 : 0,
+
+      pkPct: pk
+        ? (pk - ppga) / pk * 100
+        : 0,
+
+      shPct,
+      svPct,
+      pdo: shPct + svPct,
+
+      shotShare: sf + sa
+        ? sf / (sf + sa) * 100
+        : 0,
+
+      shutouts: list.filter(
+        game => game.ga === 0
+      ).length
+    };
+  }
+
+  function v122Format(value, digits = 2) {
+    return Number.isFinite(value)
+      ? value.toFixed(digits)
+      : "—";
+  }
+
+  function v122Pct(value) {
+    return v122Format(value,1) + "%";
+  }
+
+  function v122Signed(value) {
+    return (value > 0 ? "+" : "") + value;
+  }
+
+  function v122Demo(container) {
+    container.appendChild(el(
+      "div",
+      "stp-demo",
+      "DEMO MODE — All statistics in the NHL analytics sections below are fictional test data. They do not represent actual team performance, standings or historical results."
+    ));
+  }
+
+  function v122Cards(parent,items) {
+    const grid = el("div","stp-grid");
+
+    items.forEach(([label,value]) => {
+      grid.appendChild(stat(label,value));
+    });
+
+    parent.appendChild(grid);
+  }
+
+  function v122Table(parent,headers,rows) {
+    const wrap = el(
+      "div",
+      "stp-v122-table-wrap"
+    );
+
+    const table = el(
+      "table",
+      "stp-v122-table"
+    );
+
+    const head = el("thead");
+    const heading = el("tr");
+
+    headers.forEach(label => {
+      heading.appendChild(
+        el("th","",label)
+      );
+    });
+
+    head.appendChild(heading);
+    table.appendChild(head);
+
+    const body = el("tbody");
+
+    rows.forEach(values => {
+      const row = el("tr");
+
+      values.forEach(value => {
+        row.appendChild(
+          el("td","",value ?? "—")
+        );
+      });
+
+      body.appendChild(row);
+    });
+
+    table.appendChild(body);
+    wrap.appendChild(table);
+    parent.appendChild(wrap);
+  }
+
+  function v122Select(
+    parent,
+    label,
+    options,
+    value,
+    callback
+  ) {
+    const control = el(
+      "label",
+      "stp-v122-control",
+      label
+    );
+
+    const select = el("select");
+
+    options.forEach(([key,name]) => {
+      const option = el("option","",name);
+
+      option.value = key;
+      option.selected =
+        String(key) === String(value);
+
+      select.appendChild(option);
+    });
+
+    select.onchange = () => {
+      callback(select.value);
+      render();
+    };
+
+    control.appendChild(select);
+    parent.appendChild(control);
+  }
+
+  function v122RangeControl(parent) {
+    v122Select(
+      parent,
+      "Game Range",
+      [
+        [5,"Last 5 Games"],
+        [10,"Last 10 Games"],
+        [20,"Last 20 Games"],
+        [32,"Full Demo Season"]
+      ],
+      v122Range,
+      value => v122Range = Number(value)
+    );
+  }
+
+  function v122Selected() {
+    return v122Current().slice(
+      0,v122Range
+    );
+  }
+
+  function v122Date(value) {
+    return new Date(value)
+      .toLocaleDateString("en-US",{
+        month: "short",
+        day: "numeric",
+        timeZone: "UTC"
+      });
+  }
+
+  function v122Form(parent,list) {
+    const form = el(
+      "div",
+      "stp-v122-form"
+    );
+
+    list.slice(0,10)
+      .reverse()
+      .forEach(game => {
+        const result = el(
+          "div",
+          "stp-v122-result",
+          game.result
+        );
+
+        result.style.background =
+          game.result === "W"
+            ? "#166534"
+            : game.result === "L"
+              ? "#991b1b"
+              : "#854d0e";
+
+        result.title =
+          v122Date(game.date) +
+          " vs " + game.opponent +
+          " • " + game.gf +
+          "-" + game.ga;
+
+        form.appendChild(result);
+      });
+
+    parent.appendChild(form);
+
+    parent.appendChild(el(
+      "p",
+      "stp-muted",
+      "Oldest to newest • Most recent game on the right"
+    ));
+  }
+
+  function v122Overview(container) {
+    const list = v122Current();
+    const s = v122Calculate(list);
+
+    v122Demo(container);
+
+    const panel = section(
+      "Demonstration Season Overview"
+    );
+
+    v122Cards(panel,[
+      ["Record",s.record],
+      ["Games Played",s.gp],
+      ["Points",s.points],
+      ["Points Percentage",v122Pct(s.pointPct)],
+      ["Goal Differential",v122Signed(s.diff)],
+      ["Last 10",v122Calculate(
+        list.slice(0,10)
+      ).record]
+    ]);
+
+    panel.appendChild(el(
+      "h3","","Recent Form"
+    ));
+
+    v122Form(panel,list);
+
+    container.appendChild(panel);
+
+    const performance = section(
+      "Offensive & Defensive Performance"
+    );
+
+    v122Cards(performance,[
+      ["Goals / Game",v122Format(s.gpg)],
+      ["Goals Against / Game",v122Format(s.gapg)],
+      ["Shots / Game",v122Format(s.sfpg)],
+      ["Shots Against / Game",v122Format(s.sapg)],
+      ["Power Play",v122Pct(s.ppPct)],
+      ["Penalty Kill",v122Pct(s.pkPct)]
+    ]);
+
+    container.appendChild(performance);
+  }
+
+  function v122Season(container) {
+    v122Demo(container);
+
+    const panel = section(
+      "NHL Season Statistics"
+    );
+
+    const controls = el(
+      "div",
+      "stp-v122-controls"
+    );
+
+    v122RangeControl(controls);
+    panel.appendChild(controls);
+
+    const s = v122Calculate(
+      v122Selected()
+    );
+
+    v122Cards(panel,[
+      ["Games Played",s.gp],
+      ["Record",s.record],
+      ["Points",s.points],
+      ["Points %",v122Pct(s.pointPct)],
+      ["Win %",v122Pct(s.winPct)],
+      ["Goal Differential",v122Signed(s.diff)]
+    ]);
+
+    container.appendChild(panel);
+
+    const offense = section(
+      "Offensive Statistics"
+    );
+
+    v122Cards(offense,[
+      ["Goals For",s.gf],
+      ["Goals / Game",v122Format(s.gpg)],
+      ["Shots For",s.sf],
+      ["Shots / Game",v122Format(s.sfpg)],
+      ["Shooting %",v122Pct(s.shPct)],
+      ["Power Play %",v122Pct(s.ppPct)]
+    ]);
+
+    container.appendChild(offense);
+
+    const defense = section(
+      "Defensive Statistics"
+    );
+
+    v122Cards(defense,[
+      ["Goals Against",s.ga],
+      ["Goals Against / Game",v122Format(s.gapg)],
+      ["Shots Against",s.sa],
+      ["Shots Against / Game",v122Format(s.sapg)],
+      ["Save %",v122Pct(s.svPct)],
+      ["Penalty Kill %",v122Pct(s.pkPct)],
+      ["Shutouts",s.shutouts]
+    ]);
+
+    container.appendChild(defense);
+  }
+
+  function v122History(container) {
+    v122Demo(container);
+
+    const panel = section(
+      "Historical Season Performance"
+    );
+
+    const rows = [];
+
+    for (let year = 2026; year >= 2021; year--) {
+
+      const s = v122Calculate(
+        v122BuildGames(
+          selectedTeam.name,
+          year,
+          year === 2026 ? 32 : 82
+        )
+      );
+
+      rows.push([
+        year + "-" + String(year + 1).slice(-2),
+        s.gp,
+        s.record,
+        s.points,
+        v122Pct(s.pointPct),
+        s.gf,
+        s.ga,
+        v122Signed(s.diff),
+        v122Pct(s.ppPct),
+        v122Pct(s.pkPct)
+      ]);
+    }
+
+    v122Table(panel,[
+      "Season",
+      "GP",
+      "Record",
+      "PTS",
+      "PTS%",
+      "GF",
+      "GA",
+      "DIFF",
+      "PP%",
+      "PK%"
+    ],rows);
+
+    panel.appendChild(el(
+      "p",
+      "stp-muted",
+      "These are generated sample seasons, not historical NHL records."
+    ));
+
+    container.appendChild(panel);
+  }
+
+  function v122Splits(container) {
+    v122Demo(container);
+
+    const panel = section(
+      "Team Performance Splits"
+    );
+
+    const controls = el(
+      "div",
+      "stp-v122-controls"
+    );
+
+    v122Select(
+      controls,
+      "Split By",
+      [
+        ["venue","Home / Away"],
+        ["opponent","Opponent"],
+        ["month","Month"],
+        ["rest","Days of Rest"]
+      ],
+      v122Split,
+      value => v122Split = value
+    );
+
+    panel.appendChild(controls);
+
+    const groups = new Map();
+
+    v122Current().forEach(game => {
+
+      let key = game[v122Split];
+
+      if (v122Split === "rest") {
+        key = game.rest === null
+          ? "Season Opener"
+          : game.rest === 0
+            ? "Back-to-Back"
+            : game.rest + " Days Rest";
+      }
+
+      if (!groups.has(key)) {
+        groups.set(key,[]);
+      }
+
+      groups.get(key).push(game);
+    });
+
+    const rows = [...groups.entries()]
+      .map(([name,list]) => {
+
+        const s = v122Calculate(list);
+
+        return [
+          name,
+          s.gp,
+          s.record,
+          v122Pct(s.pointPct),
+          v122Format(s.gpg),
+          v122Format(s.gapg),
+          v122Format(s.sfpg),
+          v122Format(s.sapg),
+          v122Pct(s.ppPct),
+          v122Pct(s.pkPct)
+        ];
+      });
+
+    v122Table(panel,[
+      "Split",
+      "GP",
+      "Record",
+      "PTS%",
+      "GF/G",
+      "GA/G",
+      "SF/G",
+      "SA/G",
+      "PP%",
+      "PK%"
+    ],rows);
+
+    container.appendChild(panel);
+  }
+
+  function v122MetricValue(list,metric) {
+    if (!list.length) return 0;
+
+    const s = v122Calculate(list);
+
+    const values = {
+      gf: s.gpg,
+      ga: s.gapg,
+      sf: s.sfpg,
+      sa: s.sapg,
+      diff: s.diff / s.gp,
+      ppPct: s.ppPct,
+      pkPct: s.pkPct,
+      shPct: s.shPct,
+      svPct: s.svPct,
+      pdo: s.pdo
+    };
+
+    return values[metric] ?? 0;
+  }
+
+  function v122SVG(tag,attributes = {}) {
+    const node = document.createElementNS(
+      "http://www.w3.org/2000/svg",
+      tag
+    );
+
+    Object.entries(attributes)
+      .forEach(([key,value]) => {
+        node.setAttribute(key,value);
+      });
+
+    return node;
+  }
+
+  function v122SVGText(
+    svg,x,y,text,anchor = "middle"
+  ) {
+    const node = v122SVG("text",{
+      x,
+      y,
+      fill: "#9aa9bd",
+      "font-size": 11,
+      "text-anchor": anchor
+    });
+
+    node.textContent = text;
+
+    svg.appendChild(node);
+  }
+
+  function v122Chart(
+    parent,
+    list,
+    metric,
+    rollingSize
+  ) {
+    const ordered = [...list].reverse();
+
+    if (!ordered.length) return;
+
+    const values = ordered.map(game =>
+      v122MetricValue([game],metric)
+    );
+
+    const rolling = ordered.map((game,i) =>
+      v122MetricValue(
+        ordered.slice(
+          Math.max(0,i - rollingSize + 1),
+          i + 1
+        ),
+        metric
+      )
+    );
+
+    const width = 950;
+    const height = 330;
+
+    const left = 60;
+    const right = 25;
+    const top = 25;
+    const bottom = 60;
+
+    const plotWidth = width - left - right;
+    const plotHeight = height - top - bottom;
+
+    const minimum = Math.min(
+      0,...values,...rolling
+    );
+
+    const maximum = Math.max(
+      1,...values,...rolling
+    ) * 1.12;
+
+    const y = value =>
+      top +
+      (maximum - value) /
+      (maximum - minimum) *
+      plotHeight;
+
+    const spacing =
+      plotWidth / ordered.length;
+
+    const x = i =>
+      left + spacing * (i + 0.5);
+
+    const wrap = el(
+      "div",
+      "stp-v122-chart"
+    );
+
+    const svg = v122SVG("svg",{
+      viewBox: "0 0 " + width + " " + height,
+      role: "img",
+      "aria-label":
+        v122Metrics[metric] + " trend chart"
+    });
+
+    for (let i = 0; i <= 5; i++) {
+
+      const value = minimum +
+        (maximum - minimum) * i / 5;
+
+      svg.appendChild(v122SVG("line",{
+        x1: left,
+        x2: width - right,
+        y1: y(value),
+        y2: y(value),
+        stroke: "#26344b",
+        "stroke-dasharray": "4 4"
+      }));
+
+      v122SVGText(
+        svg,
+        left - 10,
+        y(value) + 4,
+        v122Format(value,1),
+        "end"
+      );
+    }
+
+    values.forEach((value,i) => {
+
+      const barWidth = Math.min(
+        34,
+        spacing * 0.68
+      );
+
+      const bar = v122SVG("rect",{
+        x: x(i) - barWidth / 2,
+        y: Math.min(y(value),y(0)),
+        width: barWidth,
+        height: Math.abs(y(value)-y(0)),
+        rx: 3,
+        fill: value < 0
+          ? "#ef4444"
+          : "#43a5ff"
+      });
+
+      const tooltip = v122SVG("title");
+
+      tooltip.textContent =
+        v122Date(ordered[i].date) +
+        " vs " + ordered[i].opponent +
+        ": " + v122Format(value);
+
+      bar.appendChild(tooltip);
+      svg.appendChild(bar);
+
+      if (
+        ordered.length <= 12 ||
+        i % 3 === 0
+      ) {
+        v122SVGText(
+          svg,
+          x(i),
+          height - 30,
+          v122Date(ordered[i].date)
+        );
+      }
+    });
+
+    svg.appendChild(v122SVG("polyline",{
+      points: rolling.map(
+        (value,i) => x(i) + "," + y(value)
+      ).join(" "),
+      fill: "none",
+      stroke: "#ffd166",
+      "stroke-width": 3,
+      "stroke-linejoin": "round"
+    }));
+
+    rolling.forEach((value,i) => {
+
+      const dot = v122SVG("circle",{
+        cx: x(i),
+        cy: y(value),
+        r: 3,
+        fill: "#ffd166"
+      });
+
+      const tooltip = v122SVG("title");
+
+      tooltip.textContent =
+        "Rolling average: " +
+        v122Format(value);
+
+      dot.appendChild(tooltip);
+      svg.appendChild(dot);
+    });
+
+    wrap.appendChild(svg);
+    parent.appendChild(wrap);
+
+    const legend = el(
+      "div",
+      "stp-v122-legend"
+    );
+
+    legend.append(
+      el("span","","🔵 Individual Game"),
+      el(
+        "span",
+        "",
+        "🟡 Rolling " + rollingSize + " Games"
+      )
+    );
+
+    parent.appendChild(legend);
+  }
+
+  function v122Trends(container) {
+    v122Demo(container);
+
+    const panel = section(
+      "Interactive Team Performance Trends"
+    );
+
+    const controls = el(
+      "div",
+      "stp-v122-controls"
+    );
+
+    v122RangeControl(controls);
+
+    v122Select(
+      controls,
+      "Statistic",
+      Object.entries(v122Metrics),
+      v122Metric,
+      value => v122Metric = value
+    );
+
+    v122Select(
+      controls,
+      "Rolling Average",
+      [
+        [3,"3 Games"],
+        [5,"5 Games"],
+        [10,"10 Games"]
+      ],
+      v122Rolling,
+      value => v122Rolling = Number(value)
+    );
+
+    panel.appendChild(controls);
+
+    const list = v122Selected();
+
+    const values = list.map(game =>
+      v122MetricValue([game],v122Metric)
+    );
+
+    v122Cards(panel,[
+      [
+        "Selected Range Average",
+        v122Format(
+          v122MetricValue(list,v122Metric)
+        )
+      ],
+      [
+        "Highest Game",
+        v122Format(Math.max(...values))
+      ],
+      [
+        "Lowest Game",
+        v122Format(Math.min(...values))
+      ],
+      [
+        "Most Recent Game",
+        v122Format(values[0])
+      ]
+    ]);
+
+    v122Chart(
+      panel,
+      list,
+      v122Metric,
+      v122Rolling
+    );
+
+    container.appendChild(panel);
+
+    const logs = section(
+      "Demonstration Game Logs"
+    );
+
+    v122Table(logs,[
+      "Date",
+      "Opponent",
+      "Venue",
+      "Result",
+      "GF",
+      "GA",
+      "SF",
+      "SA",
+      "PP%",
+      "PK%"
+    ],list.map(game => [
+      v122Date(game.date),
+      game.opponent,
+      game.venue,
+      game.result,
+      game.gf,
+      game.ga,
+      game.sf,
+      game.sa,
+      v122Pct(
+        v122MetricValue([game],"ppPct")
+      ),
+      v122Pct(
+        v122MetricValue([game],"pkPct")
+      )
+    ]));
+
+    container.appendChild(logs);
+  }
+
+  function v122Streak(list,condition) {
+    let current = 0;
+    let longest = 0;
+    let running = 0;
+
+    for (const game of list) {
+      if (!condition(game)) break;
+      current++;
+    }
+
+    list.forEach(game => {
+      if (condition(game)) {
+        running++;
+        longest = Math.max(
+          longest,running
+        );
+      } else {
+        running = 0;
+      }
+    });
+
+    return [current,longest];
+  }
+
+  function v122HitRates(container) {
+    const panel = section(
+      "Statistical Hit Rate Analysis"
+    );
+
+    const controls = el(
+      "div",
+      "stp-v122-controls"
+    );
+
+    v122Select(
+      controls,
+      "Statistic",
+      Object.entries(v122Metrics),
+      v122Metric,
+      value => {
+        v122Metric = value;
+
+        v122Target =
+          ["sf","sa"].includes(value)
+            ? 30
+            : value === "pdo"
+              ? 100
+              : value === "svPct"
+                ? 90
+                : value === "pkPct"
+                  ? 80
+                  : value === "ppPct"
+                    ? 20
+                    : value === "shPct"
+                      ? 10
+                      : value === "diff"
+                        ? 0
+                        : 3;
+      }
+    );
+
+    v122Select(
+      controls,
+      "Condition",
+      [
+        ["over","Over"],
+        ["under","Under"],
+        ["atleast","At Least"],
+        ["atmost","At Most"]
+      ],
+      v122Direction,
+      value => v122Direction = value
+    );
+
+    const targetControl = el(
+      "label",
+      "stp-v122-control",
+      "Statistical Target"
+    );
+
+    const target = el("input");
+
+    target.type = "number";
+    target.step = "0.5";
+    target.value = v122Target;
+
+    target.onchange = () => {
+      if (
+        target.value !== "" &&
+        Number.isFinite(Number(target.value))
+      ) {
+        v122Target = Number(target.value);
+        render();
+      }
+    };
+
+    targetControl.appendChild(target);
+    controls.appendChild(targetControl);
+
+    panel.appendChild(controls);
+
+    const list = v122Current();
+
+    [5,10,20,32].forEach(range => {
+
+      const sample = list.slice(0,range);
+
+      const hits = sample.filter(game => {
+
+        const value = v122MetricValue(
+          [game],v122Metric
+        );
+
+        if (v122Direction === "under") {
+          return value < v122Target;
+        }
+
+        if (v122Direction === "atleast") {
+          return value >= v122Target;
+        }
+
+        if (v122Direction === "atmost") {
+          return value <= v122Target;
+        }
+
+        return value > v122Target;
+      }).length;
+
+      const percentage =
+        hits / sample.length * 100;
+
+      panel.appendChild(el(
+        "div",
+        "",
+        (range === 32
+          ? "Full Demo Season"
+          : "Last " + range + " Games") +
+        " • " + hits + "/" + sample.length +
+        " • " + v122Pct(percentage)
+      ));
+
+      const bar = el(
+        "div",
+        "stp-v122-bar"
+      );
+
+      const fill = el(
+        "div",
+        "stp-v122-bar-fill"
+      );
+
+      fill.style.width = percentage + "%";
+      fill.style.background = "#43a5ff";
+
+      bar.appendChild(fill);
+      panel.appendChild(bar);
+    });
+
+    panel.appendChild(el(
+      "p",
+      "stp-muted",
+      "Demonstration hit rates are not predictions or actual betting probabilities."
+    ));
+
+    container.appendChild(panel);
+  }
+
+  function v122Analytics(container) {
+    v122Demo(container);
+
+    const list = v122Current();
+    const s = v122Calculate(list);
+
+    const panel = section(
+      "Advanced Team Metrics"
+    );
+
+    v122Cards(panel,[
+      ["PDO",v122Format(s.pdo,1)],
+      ["Shooting %",v122Pct(s.shPct)],
+      ["Save %",v122Pct(s.svPct)],
+      ["Shot Share",v122Pct(s.shotShare)],
+      ["Points %",v122Pct(s.pointPct)],
+      [
+        "Goal Differential / Game",
+        v122Format(s.diff / s.gp)
+      ],
+      [
+        "Special Teams Index",
+        v122Format(s.ppPct + s.pkPct,1)
+      ],
+      [
+        "Shot Differential / Game",
+        v122Format(s.sfpg - s.sapg)
+      ]
+    ]);
+
+    panel.appendChild(el(
+      "p",
+      "stp-muted",
+      "PDO = shooting percentage + save percentage. Shot share uses shots on goal, not all shot attempts. These are all-situation demo metrics, not five-on-five NHL metrics."
+    ));
+
+    container.appendChild(panel);
+
+    const consistency = section(
+      "Scoring Consistency"
+    );
+
+    const mean = s.gpg;
+
+    const deviation = Math.sqrt(
+      list.reduce(
+        (total,game) =>
+          total + Math.pow(game.gf - mean,2),
+        0
+      ) / list.length
+    );
+
+    v122Cards(consistency,[
+      [
+        "Average Goals",
+        v122Format(mean)
+      ],
+      [
+        "Goals Standard Deviation",
+        v122Format(deviation)
+      ],
+      [
+        "Games With 3+ Goals",
+        list.filter(game => game.gf >= 3).length
+      ],
+      [
+        "Games Allowing 2 or Fewer",
+        list.filter(game => game.ga <= 2).length
+      ],
+      [
+        "Highest Scoring Game",
+        Math.max(...list.map(game => game.gf))
+      ],
+      [
+        "Lowest Scoring Game",
+        Math.min(...list.map(game => game.gf))
+      ]
+    ]);
+
+    container.appendChild(consistency);
+
+    const streaks = section(
+      "Team Streaks"
+    );
+
+    const conditions = [
+      ["Winning Streak",game => game.result === "W"],
+      ["Losing Streak",game => game.result !== "W"],
+      ["Point Streak",game => game.result !== "L"],
+      ["3+ Goals",game => game.gf >= 3],
+      ["2 or Fewer Goals Against",game => game.ga <= 2]
+    ];
+
+    v122Table(streaks,[
+      "Streak",
+      "Current",
+      "Longest"
+    ],conditions.map(([label,condition]) => [
+      label,
+      ...v122Streak(list,condition)
+    ]));
+
+    container.appendChild(streaks);
+
+    const recent = section(
+      "Recent Performance Comparison"
+    );
+
+    v122Table(recent,[
+      "Range",
+      "Record",
+      "PTS%",
+      "GF/G",
+      "GA/G",
+      "SF/G",
+      "SA/G",
+      "PDO"
+    ],[5,10,20,32].map(range => {
+
+      const stats = v122Calculate(
+        list.slice(0,range)
+      );
+
+      return [
+        range === 32
+          ? "Season"
+          : "Last " + range,
+        stats.record,
+        v122Pct(stats.pointPct),
+        v122Format(stats.gpg),
+        v122Format(stats.gapg),
+        v122Format(stats.sfpg),
+        v122Format(stats.sapg),
+        v122Format(stats.pdo,1)
+      ];
+    }));
+
+    container.appendChild(recent);
+
+    v122HitRates(container);
+  }
+
+  function v122Compare(container) {
+    v122Demo(container);
+
+    const panel = section(
+      "NHL Team Comparison"
+    );
+
+    const opponents = nhl
+      .map(team => team[0])
+      .filter(name => name !== selectedTeam.name)
+      .sort();
+
+    if (!opponents.includes(v122Opponent)) {
+      v122Opponent = opponents[0];
+    }
+
+    const controls = el(
+      "div",
+      "stp-v122-controls"
+    );
+
+    v122Select(
+      controls,
+      "Compare Against",
+      opponents.map(name => [name,name]),
+      v122Opponent,
+      value => v122Opponent = value
+    );
+
+    v122RangeControl(controls);
+
+    panel.appendChild(controls);
+
+    const names = [
+      selectedTeam.name,
+      v122Opponent
+    ];
+
+    const teamCards = el(
+      "div",
+      "stp-v122-compare"
+    );
+
+    names.forEach(name => {
+
+      const card = el(
+        "div",
+        "stp-v122-team",
+        name
+      );
+
+      card.style.background =
+        "linear-gradient(135deg,#" +
+        (teamColors[name] || "26344B") +
+        ",#111827)";
+
+      teamCards.appendChild(card);
+    });
+
+    panel.appendChild(teamCards);
+
+    const a = v122Calculate(
+      v122Current(names[0]).slice(0,v122Range)
+    );
+
+    const b = v122Calculate(
+      v122Current(names[1]).slice(0,v122Range)
+    );
+
+    v122Table(panel,[
+      "Statistic",
+      names[0],
+      names[1]
+    ],[
+      ["Record",a.record,b.record],
+      ["Points",a.points,b.points],
+      ["Points %",v122Pct(a.pointPct),v122Pct(b.pointPct)],
+      ["Goals / Game",v122Format(a.gpg),v122Format(b.gpg)],
+      ["Goals Against / Game",v122Format(a.gapg),v122Format(b.gapg)],
+      ["Shots / Game",v122Format(a.sfpg),v122Format(b.sfpg)],
+      ["Shots Against / Game",v122Format(a.sapg),v122Format(b.sapg)],
+      ["Power Play %",v122Pct(a.ppPct),v122Pct(b.ppPct)],
+      ["Penalty Kill %",v122Pct(a.pkPct),v122Pct(b.pkPct)],
+      ["Shooting %",v122Pct(a.shPct),v122Pct(b.shPct)],
+      ["Save %",v122Pct(a.svPct),v122Pct(b.svPct)],
+      ["PDO",v122Format(a.pdo,1),v122Format(b.pdo,1)],
+      ["Goal Differential",v122Signed(a.diff),v122Signed(b.diff)]
+    ]);
+
+    container.appendChild(panel);
+
+    const charts = section(
+      "Visual Performance Comparison"
+    );
+
+    const comparisons = [
+      ["Goals / Game",a.gpg,b.gpg],
+      ["Goals Against / Game",a.gapg,b.gapg],
+      ["Shots / Game",a.sfpg,b.sfpg],
+      ["Shots Against / Game",a.sapg,b.sapg],
+      ["Power Play %",a.ppPct,b.ppPct],
+      ["Penalty Kill %",a.pkPct,b.pkPct],
+      ["Points %",a.pointPct,b.pointPct]
+    ];
+
+    const legend = el(
+      "div",
+      "stp-v122-legend"
+    );
+
+    legend.append(
+      el("span","","🔵 " + names[0]),
+      el("span","","🟠 " + names[1])
+    );
+
+    charts.appendChild(legend);
+
+    comparisons.forEach(([label,x,y]) => {
+
+      charts.appendChild(el(
+        "h3","",label
+      ));
+
+      const maximum = Math.max(x,y,1);
+
+      [x,y].forEach((value,i) => {
+
+        charts.appendChild(el(
+          "div",
+          "stp-muted",
+          names[i] + " • " + v122Format(value)
+        ));
+
+        const bar = el(
+          "div",
+          "stp-v122-bar"
+        );
+
+        const fill = el(
+          "div",
+          "stp-v122-bar-fill"
+        );
+
+        fill.style.width =
+          value / maximum * 100 + "%";
+
+        fill.style.background =
+          i === 0 ? "#43a5ff" : "#fb923c";
+
+        bar.appendChild(fill);
+        charts.appendChild(bar);
+      });
+    });
+
+    charts.appendChild(el(
+      "p",
+      "stp-muted",
+      "Bars compare statistical magnitude. A larger value is not necessarily better, particularly for defensive statistics."
+    ));
+
+    container.appendChild(charts);
+  }
+
+  /* CONNECT NHL ANALYTICS TO EXISTING TABS */
+
+  const v122PreviousOverview = renderOverview;
+
+  renderOverview = function(container) {
+
+    v122PreviousOverview(container);
+
+    if (selectedTeam?.league === "NHL") {
+      v122Overview(container);
+    }
+  };
+
+  const v122PreviousComingSoon =
+    renderComingSoon;
+
+  renderComingSoon = function(container) {
+
+    if (selectedTeam?.league !== "NHL") {
+      return v122PreviousComingSoon(container);
+    }
+
+    switch(activeTab) {
+
+      case "Season Stats":
+        return v122Season(container);
+
+      case "History":
+        return v122History(container);
+
+      case "Splits":
+        return v122Splits(container);
+
+      case "Trends":
+        return v122Trends(container);
+
+      case "Analytics":
+        return v122Analytics(container);
+
+      case "Compare":
+        return v122Compare(container);
+
+      default:
+        return v122PreviousComingSoon(container);
+    }
+  };
+
+  const v122PreviousOpen =
+    window.openSportsEdgeTeamProfile;
+
+  window.openSportsEdgeTeamProfile =
+    function(team) {
+
+      v122Range = 10;
+      v122Metric = "gf";
+      v122Rolling = 5;
+      v122Split = "venue";
+      v122Target = 3;
+      v122Direction = "over";
+
+      return v122PreviousOpen(team);
+    };
+
   console.log(
-    "Sports Edge Team Profiles V12.1 loaded successfully."
+    "Sports Edge Team Profiles V12.2 loaded successfully."
   );
+
+})();
+
 
 })();
