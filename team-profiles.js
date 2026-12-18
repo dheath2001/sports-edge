@@ -4447,9 +4447,1664 @@
       return v123PreviousOpen(team);
     };
 
+  
+  /* ==========================================
+     V12.4 — NCAA FOOTBALL TEAM ANALYTICS
+     FICTIONAL DEMONSTRATION DATA ONLY
+  ========================================== */
+
+  let v124Year = 2026;
+  let v124Range = 12;
+  let v124Metric = "pf";
+  let v124Rolling = 3;
+  let v124Split = "conferenceGame";
+  let v124Target = 28.5;
+  let v124Direction = "over";
+  let v124Opponent = "";
+  let v124DivisionFilter = "All";
+
+  function v124IsCollege() {
+    return selectedTeam?.league === "NCAA Football";
+  }
+
+  function v124Directory() {
+
+    const entries =
+      data["NCAA Football"] ||
+      data.NCAAF ||
+      [];
+
+    const teams = new Map();
+
+    entries.forEach(team => {
+
+      if (!team?.[0]) return;
+
+      teams.set(team[0],{
+        name: team[0],
+        group: String(team[1] || "")
+      });
+    });
+
+    if (v124IsCollege()) {
+      teams.set(selectedTeam.name,{
+        name: selectedTeam.name,
+        group: selectedTeam.group || ""
+      });
+    }
+
+    return [...teams.values()].sort(
+      (a,b) => a.name.localeCompare(b.name)
+    );
+  }
+
+  function v124Team(name) {
+
+    return v124Directory().find(
+      team => team.name === name
+    ) || {
+      name,
+      group: ""
+    };
+  }
+
+  function v124Division(team) {
+
+    const group = team.group || "";
+
+    if (/\bFCS\b/i.test(group)) {
+      return "FCS";
+    }
+
+    if (/\bFBS\b/i.test(group)) {
+      return "FBS";
+    }
+
+    if (
+      /SEC|ACC|Big Ten|Big 12|Mountain West|Sun Belt|Conference USA|C-USA|Mid-American|American Athletic|Pac-12/i.test(group)
+    ) {
+      return "FBS";
+    }
+
+    if (
+      /Big Sky|Big South|Missouri Valley|Ivy League|Patriot League|Pioneer|Southland|Southern Conference|SWAC|MEAC|United Athletic|CAA|Northeast Conference|Ohio Valley/i.test(group)
+    ) {
+      return "FCS";
+    }
+
+    return "Unknown";
+  }
+
+  function v124Conference(team) {
+
+    return String(team.group || "")
+      .replace(/\bFBS\b|\bFCS\b/gi,"")
+      .replace(/^[\s\-–—:|()]+/,"")
+      .replace(/[\s\-–—:|()]+$/,"")
+      .trim() || "Unknown";
+  }
+
+  function v124Demo(container) {
+
+    container.appendChild(el(
+      "div",
+      "stp-demo",
+      "DEMO MODE — All NCAA Football performance statistics, rankings, opponents and postseason outcomes below are fictional. They do not represent actual college football results."
+    ));
+  }
+
+  /* COLLEGE STATISTICAL METRICS */
+
+  const v124Metrics = {
+    ...v123Metrics,
+    totalTD: "Total Touchdowns",
+    opponentStrength: "Opponent Strength Index"
+  };
+
+  const v124Defaults = {
+    ...v123Defaults,
+    pf: 28.5,
+    pa: 24.5,
+    yards: 400,
+    pass: 250,
+    rush: 150,
+    totalTD: 3.5,
+    opponentStrength: 50
+  };
+
+  /* GENERATE REPEATABLE SAMPLE SEASONS */
+
+  function v124BuildGames(
+    name,
+    year = 2026
+  ) {
+
+    const team = v124Team(name);
+
+    const division = v124Division(team);
+
+    const conference =
+      v124Conference(team);
+
+    const random = v122Random(
+      v122Seed("COLLEGE"+name+year)
+    );
+
+    const integer = (min,max) =>
+      Math.floor(
+        random()*(max-min+1)
+      )+min;
+
+    const strength =
+      0.85+random()*0.3;
+
+    const directory = v124Directory()
+      .filter(item => item.name !== name);
+
+    const conferenceTeams =
+      directory.filter(item =>
+        conference !== "Unknown" &&
+        v124Conference(item) === conference &&
+        v124Division(item) === division
+      );
+
+    const otherTeams =
+      directory.filter(item =>
+        conference === "Unknown" ||
+        v124Conference(item) !== conference
+      );
+
+    const count =
+      division === "FCS" ? 11 : 12;
+
+    const list = [];
+
+    for (let i=0;i<count;i++) {
+
+      const conferenceGame =
+        i >= 3 && conferenceTeams.length > 0;
+
+      const pool = conferenceGame
+        ? conferenceTeams
+        : otherTeams;
+
+      const opponent = pool.length
+        ? pool[integer(0,pool.length-1)]
+        : {
+            name:"Demo Opponent "+(i+1),
+            group:""
+          };
+
+      const week =
+        i+1+(i>=6 ? 1 : 0);
+
+      const date = new Date(Date.UTC(
+        year,
+        8,
+        1+(week-1)*7
+      ));
+
+      const pass = Math.round(
+        integer(140,360)*strength
+      );
+
+      const rush = Math.round(
+        integer(65,240)*strength
+      );
+
+      const passAllowed =
+        integer(130,350);
+
+      const rushAllowed =
+        integer(60,220);
+
+      const plays = integer(55,85);
+
+      const thirdAttempts =
+        integer(9,18);
+
+      const thirdMade =
+        Math.round(
+          thirdAttempts*
+          (0.25+random()*0.4)
+        );
+
+      const redAttempts =
+        integer(1,7);
+
+      const redTD =
+        integer(0,redAttempts);
+
+      const touchdowns =
+        redTD+integer(0,2);
+
+      const fieldGoals =
+        integer(0,3);
+
+      let pf =
+        touchdowns*7+fieldGoals*3;
+
+      let pa =
+        integer(0,6)*7+
+        integer(0,3)*3;
+
+      let overtime = false;
+
+      if (pf === pa) {
+
+        overtime = true;
+
+        if (random()>0.5) {
+          pf += 3;
+        } else {
+          pa += 3;
+        }
+      }
+
+      const takeaways =
+        integer(0,4);
+
+      const giveaways =
+        integer(0,4);
+
+      const opponentStrength =
+        integer(25,95);
+
+      const opponentRank =
+        opponentStrength >= 80
+          ? integer(1,25)
+          : null;
+
+      list.push({
+
+        date:date.toISOString(),
+        week,
+
+        opponent:opponent.name,
+
+        opponentConference:
+          v124Conference(opponent),
+
+        opponentDivision:
+          v124Division(opponent),
+
+        opponentStrength,
+        opponentRank,
+
+        rankedOpponent:
+          opponentRank
+            ? "Ranked Opponent"
+            : "Unranked Opponent",
+
+        conferenceGame:
+          conference === "Unknown"
+            ? "Unknown"
+            : conferenceGame
+              ? "Conference"
+              : "Non-Conference",
+
+        venue:
+          i%2===0 ? "Home" : "Away",
+
+        month:date.toLocaleDateString(
+          "en-US",{
+            month:"long",
+            timeZone:"UTC"
+          }
+        ),
+
+        stage:"Regular Season",
+
+        pf,
+        pa,
+        diff:pf-pa,
+
+        result:pf>pa ? "W" : "L",
+
+        overtime,
+
+        pass,
+        rush,
+        yards:pass+rush,
+        plays,
+
+        passAllowed,
+        rushAllowed,
+
+        yardsAllowed:
+          passAllowed+rushAllowed,
+
+        thirdAttempts,
+        thirdMade,
+
+        redAttempts,
+        redTD,
+
+        touchdowns,
+        totalTD:touchdowns,
+        fieldGoals,
+
+        takeaways,
+        giveaways,
+
+        turnoverDiff:
+          takeaways-giveaways,
+
+        sacks:integer(0,7),
+
+        sacksAllowed:integer(0,7),
+
+        possession:
+          integer(1400,2200)/60,
+
+        penalties:integer(2,13),
+
+        penaltyYards:integer(15,110)
+      });
+    }
+
+    return list.reverse();
+  }
+
+  function v124Current(name) {
+
+    return v124BuildGames(
+      name || selectedTeam.name,
+      v124Year
+    );
+  }
+
+  function v124Selected() {
+
+    return v124Current().slice(
+      0,v124Range
+    );
+  }
+
+  function v124Calculate(list) {
+
+    const s = v123Calculate(list);
+
+    const conferenceGames =
+      list.filter(game =>
+        game.conferenceGame === "Conference"
+      );
+
+    const rankedGames =
+      list.filter(game =>
+        game.opponentRank !== null
+      );
+
+    return {
+      ...s,
+
+      conferenceRecord:
+        conferenceGames.length
+          ? v123Calculate(conferenceGames).record
+          : "—",
+
+      rankedRecord:
+        rankedGames.length
+          ? v123Calculate(rankedGames).record
+          : "—",
+
+      rankedGames:rankedGames.length,
+
+      rankedWins:rankedGames.filter(
+        game => game.result==="W"
+      ).length,
+
+      strength:list.length
+        ? v123Sum(list,"opponentStrength")/
+          list.length
+        : 0
+    };
+  }
+
+  function v124MetricValue(list,metric) {
+
+    if (!list.length) return 0;
+
+    if (metric==="opponentStrength") {
+      return v124Calculate(list).strength;
+    }
+
+    if (metric==="totalTD") {
+      return v123Sum(
+        list,"touchdowns"
+      )/list.length;
+    }
+
+    return v123MetricValue(list,metric);
+  }
+
+  /* SHARED CONTROLS */
+
+  function v124Controls(panel) {
+
+    const controls = el(
+      "div",
+      "stp-v122-controls"
+    );
+
+    panel.appendChild(controls);
+
+    return controls;
+  }
+
+  function v124SeasonControl(parent) {
+
+    v122Select(
+      parent,
+      "Demo Season",
+      [2026,2025,2024,2023,2022,2021]
+        .map(year=>[year,String(year)]),
+      v124Year,
+      value=>v124Year=Number(value)
+    );
+  }
+
+  function v124RangeControl(parent) {
+
+    v122Select(
+      parent,
+      "Game Range",
+      [
+        [3,"Last 3 Games"],
+        [5,"Last 5 Games"],
+        [10,"Last 10 Games"],
+        [12,"Full Demo Season"]
+      ],
+      v124Range,
+      value=>v124Range=Number(value)
+    );
+  }
+
+  function v124MetricControl(parent) {
+
+    v122Select(
+      parent,
+      "Statistic",
+      Object.entries(v124Metrics),
+      v124Metric,
+      value=>{
+        v124Metric=value;
+        v124Target=v124Defaults[value] ?? 0;
+      }
+    );
+  }
+
+  /* SAMPLE NATIONAL AND CONFERENCE RANKINGS */
+
+  function v124Rankings() {
+
+    const selected =
+      v124Team(selectedTeam.name);
+
+    const division =
+      v124Division(selected);
+
+    const conference =
+      v124Conference(selected);
+
+    if (division==="Unknown") {
+      return {
+        offense:"—",
+        defense:"—",
+        scoring:"—",
+        scoringDefense:"—",
+        win:"—",
+        conference:"—",
+        coverage:0
+      };
+    }
+
+    const teams = v124Directory()
+      .filter(team =>
+        v124Division(team)===division
+      )
+      .map(team=>({
+        ...team,
+        ...v124Calculate(
+          v124Current(team.name)
+        )
+      }));
+
+    function rank(
+      pool,
+      metric,
+      ascending=false
+    ) {
+
+      const current = pool.find(
+        team=>team.name===selectedTeam.name
+      );
+
+      if (!current || !pool.length) {
+        return "—";
+      }
+
+      const position =
+        1+pool.filter(team=>
+          ascending
+            ? team[metric]<current[metric]
+            : team[metric]>current[metric]
+        ).length;
+
+      return "#"+position+" / "+pool.length;
+    }
+
+    const conferencePool =
+      conference==="Unknown"
+        ? []
+        : teams.filter(team=>
+            v124Conference(team)===conference
+          );
+
+    return {
+      offense:rank(teams,"ypg"),
+      defense:rank(teams,"yapg",true),
+      scoring:rank(teams,"ppg"),
+
+      scoringDefense:
+        rank(teams,"papg",true),
+
+      win:rank(teams,"winPct"),
+
+      conference:
+        rank(conferencePool,"winPct"),
+
+      coverage:teams.length
+    };
+  }
+
+  /* OVERVIEW */
+
+  function v124Overview(container) {
+
+    v124Demo(container);
+
+    const team =
+      v124Team(selectedTeam.name);
+
+    const list = v124Current();
+
+    const s = v124Calculate(list);
+
+    const panel = section(
+      "College Football Season Overview"
+    );
+
+    v124SeasonControl(
+      v124Controls(panel)
+    );
+
+    v122Cards(panel,[
+      ["Subdivision",v124Division(team)],
+      ["Conference",v124Conference(team)],
+      ["Record",s.record],
+      ["Conference Record",s.conferenceRecord],
+      ["Games Played",s.gp],
+      ["Win Percentage",v122Pct(s.winPct)],
+      ["Point Differential",v122Signed(s.diff)],
+      ["Record vs Ranked Teams",s.rankedRecord],
+      ["Points / Game",v123Format(s.ppg)],
+      ["Points Allowed / Game",v123Format(s.papg)]
+    ]);
+
+    panel.appendChild(el(
+      "h3","","Recent Form"
+    ));
+
+    v122Form(panel,list);
+
+    container.appendChild(panel);
+
+    const rankings = section(
+      "Demonstration Subdivision Rankings"
+    );
+
+    const ranks = v124Rankings();
+
+    v122Cards(rankings,[
+      ["Win Percentage",ranks.win],
+      ["Conference Win % Rank",ranks.conference],
+      ["Total Offense",ranks.offense],
+      ["Total Defense",ranks.defense],
+      ["Scoring Offense",ranks.scoring],
+      ["Scoring Defense",ranks.scoringDefense],
+      ["Teams in Ranking Pool",ranks.coverage]
+    ]);
+
+    rankings.appendChild(el(
+      "p",
+      "stp-muted",
+      "Rankings are calculated using fictional statistics for teams in the available Sports Edge directory. They are not official national polls or conference standings."
+    ));
+
+    container.appendChild(rankings);
+  }
+
+  /* SEASON STATISTICS */
+
+  function v124Season(container) {
+
+    v124Demo(container);
+
+    const panel = section(
+      "College Football Season Statistics"
+    );
+
+    const controls = v124Controls(panel);
+
+    v124SeasonControl(controls);
+    v124RangeControl(controls);
+
+    const s = v124Calculate(
+      v124Selected()
+    );
+
+    v122Cards(panel,[
+      ["Games Played",s.gp],
+      ["Record",s.record],
+      ["Win %",v122Pct(s.winPct)],
+      ["Conference Record",s.conferenceRecord],
+      ["Points Scored",s.pf],
+      ["Points Allowed",s.pa],
+      ["Point Differential",v122Signed(s.diff)]
+    ]);
+
+    container.appendChild(panel);
+
+    const offense = section(
+      "Offensive Performance"
+    );
+
+    v122Cards(offense,[
+      ["Points / Game",v123Format(s.ppg)],
+      ["Total Offensive Yards",s.yards],
+      ["Yards / Game",v123Format(s.ypg)],
+      ["Passing Yards",s.pass],
+      ["Passing Yards / Game",v123Format(s.passpg)],
+      ["Rushing Yards",s.rush],
+      ["Rushing Yards / Game",v123Format(s.rushpg)],
+      ["Yards / Play",v123Format(s.ypp,2)],
+      ["Touchdowns",s.touchdowns],
+      ["Third Down %",v122Pct(s.thirdPct)],
+      ["Red Zone TD %",v122Pct(s.redPct)],
+      ["Sacks Allowed",s.sacksAllowed]
+    ]);
+
+    container.appendChild(offense);
+
+    const defense = section(
+      "Defensive Performance"
+    );
+
+    v122Cards(defense,[
+      ["Points Allowed / Game",v123Format(s.papg)],
+      ["Total Yards Allowed",s.yardsAllowed],
+      ["Yards Allowed / Game",v123Format(s.yapg)],
+      ["Passing Yards Allowed / Game",v123Format(s.passAllowedpg)],
+      ["Rushing Yards Allowed / Game",v123Format(s.rushAllowedpg)],
+      ["Defensive Sacks",s.sacks],
+      ["Sacks / Game",v123Format(s.sackspg)],
+      ["Takeaways",s.takeaways]
+    ]);
+
+    container.appendChild(defense);
+
+    const discipline = section(
+      "Turnovers & Discipline"
+    );
+
+    v122Cards(discipline,[
+      ["Takeaways",s.takeaways],
+      ["Giveaways",s.giveaways],
+      ["Turnover Differential",v122Signed(s.turnoverDiff)],
+      ["Possession Minutes / Game",v123Format(s.possession,2)],
+      ["Penalties",s.penalties],
+      ["Penalty Yards",s.penaltyYards],
+      ["Field Goals Made",s.fieldGoals]
+    ]);
+
+    container.appendChild(discipline);
+  }
+
+  /* HISTORICAL PERFORMANCE */
+
+  function v124History(container) {
+
+    v124Demo(container);
+
+    const panel = section(
+      "Historical College Football Performance"
+    );
+
+    const rows = [];
+
+    for(let year=2026;year>=2021;year--) {
+
+      const s = v124Calculate(
+        v124BuildGames(
+          selectedTeam.name,year
+        )
+      );
+
+      rows.push([
+        year,
+        s.gp,
+        s.record,
+        s.conferenceRecord,
+        v122Pct(s.winPct),
+        s.pf,
+        s.pa,
+        v122Signed(s.diff),
+        v123Format(s.ypg),
+        v123Format(s.yapg),
+        s.rankedRecord
+      ]);
+    }
+
+    v122Table(panel,[
+      "Season",
+      "GP",
+      "Record",
+      "Conference",
+      "Win %",
+      "PF",
+      "PA",
+      "DIFF",
+      "YDS/G",
+      "YA/G",
+      "Ranked Record"
+    ],rows);
+
+    container.appendChild(panel);
+
+    const postseason = section(
+      "Bowl & Playoff History"
+    );
+
+    v122Table(postseason,[
+      "Season",
+      "Postseason Type",
+      "Opponent",
+      "Result"
+    ],[2025,2024,2023,2022,2021]
+      .map(year=>{
+
+        const random = v122Random(
+          v122Seed(
+            selectedTeam.name+
+            "postseason"+year
+          )
+        );
+
+        const division = v124Division(
+          v124Team(selectedTeam.name)
+        );
+
+        if (
+          division==="Unknown" ||
+          random()<0.35
+        ) {
+          return [
+            year,
+            "No demo appearance",
+            "—",
+            "—"
+          ];
+        }
+
+        return [
+          year,
+          division==="FCS"
+            ? "FCS Playoffs"
+            : "Demo Bowl / Playoff",
+          "Fictional Opponent",
+          random()>0.5 ? "W" : "L"
+        ];
+      })
+    );
+
+    postseason.appendChild(el(
+      "p",
+      "stp-muted",
+      "These are fictional postseason examples. Actual bowl appearances, playoff rounds and championships will be added with verified historical data."
+    ));
+
+    container.appendChild(postseason);
+  }
+
+  /* COLLEGE-SPECIFIC SPLITS */
+
+  function v124Splits(container) {
+
+    v124Demo(container);
+
+    const panel = section(
+      "College Football Performance Splits"
+    );
+
+    const controls = v124Controls(panel);
+
+    v124SeasonControl(controls);
+
+    v122Select(
+      controls,
+      "Split By",
+      [
+        ["venue","Home / Away"],
+        ["conferenceGame","Conference / Non-Conference"],
+        ["rankedOpponent","Ranked / Unranked Opponents"],
+        ["opponentDivision","Opponent Subdivision"],
+        ["opponentConference","Opponent Conference"],
+        ["opponent","Opponent"],
+        ["month","Month"],
+        ["result","Wins / Losses"]
+      ],
+      v124Split,
+      value=>v124Split=value
+    );
+
+    const groups = new Map();
+
+    v124Current().forEach(game=>{
+
+      const key =
+        game[v124Split] || "Unknown";
+
+      if (!groups.has(key)) {
+        groups.set(key,[]);
+      }
+
+      groups.get(key).push(game);
+    });
+
+    v122Table(panel,[
+      "Split",
+      "GP",
+      "Record",
+      "Win %",
+      "PF/G",
+      "PA/G",
+      "PASS/G",
+      "RUSH/G",
+      "YA/G",
+      "3RD%",
+      "RZ%",
+      "TO DIFF"
+    ],[...groups.entries()]
+      .map(([label,list])=>{
+
+        const s = v124Calculate(list);
+
+        return [
+          label,
+          s.gp,
+          s.record,
+          v122Pct(s.winPct),
+          v123Format(s.ppg),
+          v123Format(s.papg),
+          v123Format(s.passpg),
+          v123Format(s.rushpg),
+          v123Format(s.yapg),
+          v122Pct(s.thirdPct),
+          v122Pct(s.redPct),
+          v122Signed(s.turnoverDiff)
+        ];
+      })
+    );
+
+    container.appendChild(panel);
+  }
+
+  /* INTERACTIVE TRENDS */
+
+  function v124Trends(container) {
+
+    v124Demo(container);
+
+    const panel = section(
+      "College Football Performance Trends"
+    );
+
+    const controls = v124Controls(panel);
+
+    v124SeasonControl(controls);
+    v124RangeControl(controls);
+    v124MetricControl(controls);
+
+    v122Select(
+      controls,
+      "Rolling Average",
+      [
+        [3,"3 Games"],
+        [5,"5 Games"],
+        [10,"10 Games"]
+      ],
+      v124Rolling,
+      value=>v124Rolling=Number(value)
+    );
+
+    const list = v124Selected();
+
+    const values = list.map(game=>
+      v124MetricValue([game],v124Metric)
+    );
+
+    v122Cards(panel,[
+      [
+        "Selected Range Average",
+        v123MetricFormat(
+          v124MetricValue(list,v124Metric),
+          v124Metric
+        )
+      ],
+      [
+        "Highest Game",
+        v123MetricFormat(
+          Math.max(...values),
+          v124Metric
+        )
+      ],
+      [
+        "Lowest Game",
+        v123MetricFormat(
+          Math.min(...values),
+          v124Metric
+        )
+      ],
+      [
+        "Most Recent Game",
+        v123MetricFormat(
+          values[0],
+          v124Metric
+        )
+      ]
+    ]);
+
+    /* REUSE EXISTING NFL CHART */
+
+    const originalLabel =
+      v123Metrics[v124Metric];
+
+    v123Metrics[v124Metric] =
+      v124Metrics[v124Metric];
+
+    try {
+
+      v123Chart(
+        panel,
+        list,
+        v124Metric,
+        v124Rolling
+      );
+
+    } finally {
+
+      if (originalLabel===undefined) {
+        delete v123Metrics[v124Metric];
+      } else {
+        v123Metrics[v124Metric]=originalLabel;
+      }
+    }
+
+    container.appendChild(panel);
+
+    const logs = section(
+      "Demonstration College Game Logs"
+    );
+
+    v122Table(logs,[
+      "Week",
+      "Date",
+      "Opponent",
+      "Rank",
+      "Venue",
+      "Conference",
+      "Result",
+      "PF",
+      "PA",
+      "YDS",
+      "PASS",
+      "RUSH",
+      "YA",
+      "TO DIFF"
+    ],list.map(game=>[
+      game.week,
+      v122Date(game.date),
+      game.opponent,
+      game.opponentRank
+        ? "#"+game.opponentRank
+        : "—",
+      game.venue,
+      game.conferenceGame,
+      game.result,
+      game.pf,
+      game.pa,
+      game.yards,
+      game.pass,
+      game.rush,
+      game.yardsAllowed,
+      v122Signed(game.turnoverDiff)
+    ]));
+
+    container.appendChild(logs);
+  }
+
+  /* STATISTICAL HIT RATES */
+
+  function v124HitRates(container) {
+
+    const panel = section(
+      "College Football Statistical Hit Rates"
+    );
+
+    const controls = v124Controls(panel);
+
+    v124MetricControl(controls);
+
+    v122Select(
+      controls,
+      "Condition",
+      [
+        ["over","Over"],
+        ["under","Under"],
+        ["atleast","At Least"],
+        ["atmost","At Most"]
+      ],
+      v124Direction,
+      value=>v124Direction=value
+    );
+
+    const label = el(
+      "label",
+      "stp-v122-control",
+      "Statistical Target"
+    );
+
+    const input = el("input");
+
+    input.type="number";
+    input.step="0.5";
+    input.value=v124Target;
+
+    input.onchange=()=>{
+
+      if (
+        input.value!=="" &&
+        Number.isFinite(Number(input.value))
+      ) {
+        v124Target=Number(input.value);
+        render();
+      }
+    };
+
+    label.appendChild(input);
+    controls.appendChild(label);
+
+    const list = v124Current();
+
+    [3,5,10,12].forEach(range=>{
+
+      const sample = list.slice(0,range);
+
+      const hits = sample.filter(game=>{
+
+        const value =
+          v124MetricValue([game],v124Metric);
+
+        switch(v124Direction) {
+
+          case "under":
+            return value<v124Target;
+
+          case "atleast":
+            return value>=v124Target;
+
+          case "atmost":
+            return value<=v124Target;
+
+          default:
+            return value>v124Target;
+        }
+      }).length;
+
+      const pct =
+        hits/sample.length*100;
+
+      panel.appendChild(el(
+        "div",
+        "",
+        (range===12
+          ? "Full Demo Season"
+          : "Last "+range+" Games")+
+        " • "+hits+"/"+sample.length+
+        " • "+v122Pct(pct)
+      ));
+
+      const bar = el(
+        "div",
+        "stp-v122-bar"
+      );
+
+      const fill = el(
+        "div",
+        "stp-v122-bar-fill"
+      );
+
+      fill.style.width=pct+"%";
+      fill.style.background="#43a5ff";
+
+      bar.appendChild(fill);
+      panel.appendChild(bar);
+    });
+
+    panel.appendChild(el(
+      "p",
+      "stp-muted",
+      "Fictional historical hit rates are not predictions or actual betting probabilities."
+    ));
+
+    container.appendChild(panel);
+  }
+
+  /* ADVANCED ANALYTICS */
+
+  function v124Analytics(container) {
+
+    v124Demo(container);
+
+    const list = v124Current();
+
+    const s = v124Calculate(list);
+
+    const panel = section(
+      "Advanced College Football Metrics"
+    );
+
+    v124SeasonControl(
+      v124Controls(panel)
+    );
+
+    v122Cards(panel,[
+      ["Point Differential / Game",v123Format(s.diff/s.gp,2)],
+      ["Yard Differential / Game",v123Format(s.ypg-s.yapg)],
+      ["Yards / Play",v123Format(s.ypp,2)],
+      ["Third Down Efficiency",v122Pct(s.thirdPct)],
+      ["Red Zone TD Efficiency",v122Pct(s.redPct)],
+      ["Turnover Differential",v122Signed(s.turnoverDiff)],
+      ["Passing Yard Share",v122Pct(s.pass/s.yards*100)],
+      ["Rushing Yard Share",v122Pct(s.rush/s.yards*100)],
+      ["Sack Differential",v122Signed(s.sacks-s.sacksAllowed)]
+    ]);
+
+    container.appendChild(panel);
+
+    const schedule = section(
+      "Strength of Schedule & Ranked Opponents"
+    );
+
+    v122Cards(schedule,[
+      ["Demo Schedule Strength",v123Format(s.strength)+" / 100"],
+      ["Ranked Opponents Faced",s.rankedGames],
+      ["Ranked Opponent Wins",s.rankedWins],
+      ["Ranked Opponent Record",s.rankedRecord],
+      ["Conference Record",s.conferenceRecord]
+    ]);
+
+    v122Table(schedule,[
+      "Opponent",
+      "Subdivision",
+      "Conference",
+      "Demo Rank",
+      "Strength Index",
+      "Result"
+    ],list.map(game=>[
+      game.opponent,
+      game.opponentDivision,
+      game.opponentConference,
+      game.opponentRank
+        ? "#"+game.opponentRank
+        : "—",
+      game.opponentStrength,
+      game.result
+    ]));
+
+    schedule.appendChild(el(
+      "p",
+      "stp-muted",
+      "The demo schedule strength index is the average of fictional opponent strength scores. It is not an official NCAA strength-of-schedule rating."
+    ));
+
+    container.appendChild(schedule);
+
+    const consistency = section(
+      "Scoring Consistency"
+    );
+
+    const deviation = Math.sqrt(
+      list.reduce(
+        (total,game)=>
+          total+Math.pow(game.pf-s.ppg,2),
+        0
+      )/list.length
+    );
+
+    const close = list.filter(
+      game=>Math.abs(game.diff)<=8
+    );
+
+    v122Cards(consistency,[
+      ["Average Points",v123Format(s.ppg)],
+      ["Scoring Standard Deviation",v123Format(deviation,2)],
+      ["Highest Scoring Game",Math.max(...list.map(game=>game.pf))],
+      ["Lowest Scoring Game",Math.min(...list.map(game=>game.pf))],
+      ["Games Scoring 30+",list.filter(game=>game.pf>=30).length],
+      ["Games Allowing 20 or Fewer",list.filter(game=>game.pa<=20).length],
+      ["One-Score Games",close.length],
+      ["One-Score Record",v123Calculate(close).record]
+    ]);
+
+    container.appendChild(consistency);
+
+    const streaks = section(
+      "College Football Team Streaks"
+    );
+
+    const conditions = [
+      ["Winning Streak",game=>game.result==="W"],
+      ["Losing Streak",game=>game.result==="L"],
+      ["30+ Points",game=>game.pf>=30],
+      ["400+ Offensive Yards",game=>game.yards>=400],
+      ["150+ Rushing Yards",game=>game.rush>=150],
+      ["250+ Passing Yards",game=>game.pass>=250],
+      ["Positive Turnover Differential",game=>game.turnoverDiff>0],
+      ["20 or Fewer Points Allowed",game=>game.pa<=20]
+    ];
+
+    v122Table(streaks,[
+      "Streak",
+      "Current",
+      "Longest"
+    ],conditions.map(([label,condition])=>[
+      label,
+      ...v122Streak(list,condition)
+    ]));
+
+    container.appendChild(streaks);
+
+    const recent = section(
+      "Recent Performance Comparison"
+    );
+
+    v122Table(recent,[
+      "Range",
+      "GP",
+      "Record",
+      "PF/G",
+      "PA/G",
+      "YDS/G",
+      "YA/G",
+      "3RD%",
+      "RZ%",
+      "TO DIFF"
+    ],[3,5,10,12].map(range=>{
+
+      const stats = v124Calculate(
+        list.slice(0,range)
+      );
+
+      return [
+        range===12
+          ? "Season"
+          : "Last "+range,
+        stats.gp,
+        stats.record,
+        v123Format(stats.ppg),
+        v123Format(stats.papg),
+        v123Format(stats.ypg),
+        v123Format(stats.yapg),
+        v122Pct(stats.thirdPct),
+        v122Pct(stats.redPct),
+        v122Signed(stats.turnoverDiff)
+      ];
+    }));
+
+    container.appendChild(recent);
+
+    v124HitRates(container);
+  }
+
+  /* FBS AND FCS TEAM COMPARISONS */
+
+  function v124Compare(container) {
+
+    v124Demo(container);
+
+    const panel = section(
+      "College Football Team Comparison"
+    );
+
+    const controls = v124Controls(panel);
+
+    v122Select(
+      controls,
+      "Opponent Subdivision",
+      [
+        ["All","All Available Teams"],
+        ["FBS","FBS"],
+        ["FCS","FCS"],
+        ["Unknown","Unclassified"]
+      ],
+      v124DivisionFilter,
+      value=>{
+        v124DivisionFilter=value;
+        v124Opponent="";
+      }
+    );
+
+    const opponents = v124Directory()
+      .filter(team=>
+        team.name!==selectedTeam.name &&
+        (
+          v124DivisionFilter==="All" ||
+          v124Division(team)===v124DivisionFilter
+        )
+      );
+
+    if (!opponents.length) {
+
+      panel.appendChild(el(
+        "p",
+        "stp-muted",
+        "No comparison teams are currently available for this subdivision in the loaded directory."
+      ));
+
+      container.appendChild(panel);
+
+      return;
+    }
+
+    if (!opponents.some(
+      team=>team.name===v124Opponent
+    )) {
+      v124Opponent=opponents[0].name;
+    }
+
+    v122Select(
+      controls,
+      "Compare Against",
+      opponents.map(team=>[
+        team.name,
+        team.name+" • "+v124Division(team)
+      ]),
+      v124Opponent,
+      value=>v124Opponent=value
+    );
+
+    v124SeasonControl(controls);
+    v124RangeControl(controls);
+
+    const names = [
+      selectedTeam.name,
+      v124Opponent
+    ];
+
+    const cards = el(
+      "div",
+      "stp-v122-compare"
+    );
+
+    names.forEach((name,i)=>{
+
+      const team = v124Team(name);
+
+      const card = el(
+        "div",
+        "stp-v122-team"
+      );
+
+      const color =
+        teamColors[name] ||
+        (i===0 ? "164E85" : "854D24");
+
+      card.style.background=
+        "linear-gradient(135deg,#"+
+        color+",#111827)";
+
+      card.append(
+        el("div","",name),
+        el(
+          "div",
+          "stp-muted",
+          v124Division(team)+" • "+
+          v124Conference(team)
+        )
+      );
+
+      cards.appendChild(card);
+    });
+
+    panel.appendChild(cards);
+
+    const a = v124Calculate(
+      v124Current(names[0]).slice(
+        0,v124Range
+      )
+    );
+
+    const b = v124Calculate(
+      v124Current(names[1]).slice(
+        0,v124Range
+      )
+    );
+
+    v122Table(panel,[
+      "Statistic",
+      names[0],
+      names[1]
+    ],[
+      ["Games Played",a.gp,b.gp],
+      ["Record",a.record,b.record],
+      ["Conference Record",a.conferenceRecord,b.conferenceRecord],
+      ["Ranked Opponent Record",a.rankedRecord,b.rankedRecord],
+      ["Win %",v122Pct(a.winPct),v122Pct(b.winPct)],
+      ["Points / Game",v123Format(a.ppg),v123Format(b.ppg)],
+      ["Points Allowed / Game",v123Format(a.papg),v123Format(b.papg)],
+      ["Offensive Yards / Game",v123Format(a.ypg),v123Format(b.ypg)],
+      ["Passing Yards / Game",v123Format(a.passpg),v123Format(b.passpg)],
+      ["Rushing Yards / Game",v123Format(a.rushpg),v123Format(b.rushpg)],
+      ["Yards Allowed / Game",v123Format(a.yapg),v123Format(b.yapg)],
+      ["Yards / Play",v123Format(a.ypp,2),v123Format(b.ypp,2)],
+      ["Third Down %",v122Pct(a.thirdPct),v122Pct(b.thirdPct)],
+      ["Red Zone TD %",v122Pct(a.redPct),v122Pct(b.redPct)],
+      ["Turnover Differential",v122Signed(a.turnoverDiff),v122Signed(b.turnoverDiff)],
+      ["Defensive Sacks",a.sacks,b.sacks],
+      ["Demo Schedule Strength",v123Format(a.strength),v123Format(b.strength)]
+    ]);
+
+    container.appendChild(panel);
+
+    const charts = section(
+      "Visual Team Performance Comparison"
+    );
+
+    const comparisons = [
+      ["Points / Game",a.ppg,b.ppg],
+      ["Points Allowed / Game",a.papg,b.papg],
+      ["Passing Yards / Game",a.passpg,b.passpg],
+      ["Rushing Yards / Game",a.rushpg,b.rushpg],
+      ["Yards Allowed / Game",a.yapg,b.yapg],
+      ["Third Down %",a.thirdPct,b.thirdPct],
+      ["Red Zone TD %",a.redPct,b.redPct],
+      ["Win %",a.winPct,b.winPct],
+      ["Demo Schedule Strength",a.strength,b.strength]
+    ];
+
+    comparisons.forEach(([label,x,y])=>{
+
+      charts.appendChild(
+        el("h3","",label)
+      );
+
+      const maximum = Math.max(x,y,1);
+
+      [x,y].forEach((value,i)=>{
+
+        charts.appendChild(el(
+          "div",
+          "stp-muted",
+          names[i]+" • "+
+          v123Format(value)
+        ));
+
+        const bar = el(
+          "div",
+          "stp-v122-bar"
+        );
+
+        const fill = el(
+          "div",
+          "stp-v122-bar-fill"
+        );
+
+        fill.style.width=
+          value/maximum*100+"%";
+
+        fill.style.background=
+          i===0 ? "#43a5ff" : "#fb923c";
+
+        bar.appendChild(fill);
+        charts.appendChild(bar);
+      });
+    });
+
+    charts.appendChild(el(
+      "p",
+      "stp-muted",
+      "These bars compare statistical magnitude. Cross-subdivision comparisons are not adjusted for actual competition strength."
+    ));
+
+    container.appendChild(charts);
+
+    const history = section(
+      "Historical Team Comparison"
+    );
+
+    const rows = [];
+
+    for(let year=2026;year>=2021;year--) {
+
+      const first = v124Calculate(
+        v124BuildGames(names[0],year)
+      );
+
+      const second = v124Calculate(
+        v124BuildGames(names[1],year)
+      );
+
+      rows.push([
+        year,
+        first.record,
+        second.record,
+        v123Format(first.ppg),
+        v123Format(second.ppg),
+        v123Format(first.papg),
+        v123Format(second.papg)
+      ]);
+    }
+
+    v122Table(history,[
+      "Season",
+      names[0]+" Record",
+      names[1]+" Record",
+      names[0]+" PF/G",
+      names[1]+" PF/G",
+      names[0]+" PA/G",
+      names[1]+" PA/G"
+    ],rows);
+
+    container.appendChild(history);
+  }
+
+  /* CONNECT COLLEGE FOOTBALL ANALYTICS */
+
+  const v124PreviousOverview =
+    renderOverview;
+
+  renderOverview = function(container) {
+
+    v124PreviousOverview(container);
+
+    if (v124IsCollege()) {
+      v124Overview(container);
+    }
+  };
+
+  const v124PreviousComingSoon =
+    renderComingSoon;
+
+  renderComingSoon = function(container) {
+
+    if (!v124IsCollege()) {
+      return v124PreviousComingSoon(
+        container
+      );
+    }
+
+    switch(activeTab) {
+
+      case "Season Stats":
+        return v124Season(container);
+
+      case "History":
+        return v124History(container);
+
+      case "Splits":
+        return v124Splits(container);
+
+      case "Trends":
+        return v124Trends(container);
+
+      case "Analytics":
+        return v124Analytics(container);
+
+      case "Compare":
+        return v124Compare(container);
+
+      default:
+        return v124PreviousComingSoon(
+          container
+        );
+    }
+  };
+
+  const v124PreviousOpen =
+    window.openSportsEdgeTeamProfile;
+
+  window.openSportsEdgeTeamProfile =
+    function(team) {
+
+      v124Year=2026;
+      v124Range=12;
+      v124Metric="pf";
+      v124Rolling=3;
+      v124Split="conferenceGame";
+      v124Target=28.5;
+      v124Direction="over";
+      v124Opponent="";
+      v124DivisionFilter="All";
+
+      return v124PreviousOpen(team);
+    };
+
   console.log(
-    "Sports Edge Team Profiles V12.3 loaded successfully."
+    "Sports Edge Team Profiles V12.4 loaded successfully."
   );
 
 })();
+
 
